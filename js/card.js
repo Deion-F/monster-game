@@ -20,7 +20,7 @@ class Card {
         this.active = false; // For traps
         this.attackedThisTurn = false;
         this.justPlaced = false;
-        this.kingWeakened = false; // Temporary flag set by King trap until end of battle
+        this.kingWeakened = false; // How many Kings halved it this battle (false/0: none); cleared at the end of battle
     }
 
     /**
@@ -31,8 +31,8 @@ class Card {
      */
     static createFusion(card1, card2) {
         // Use higher value card's suit and value for the fusion card
-        const value1 = getCardNumericValue(card1.value);
-        const value2 = getCardNumericValue(card2.value);
+        const value1 = calculateMonsterStrength(card1);
+        const value2 = calculateMonsterStrength(card2);
         
         const higherValueCard = value1 > value2 ? card1 : card2;
         const lowerValueCard = value1 > value2 ? card2 : card1;
@@ -70,21 +70,40 @@ class Card {
             cardElement.classList.add('face-down');
             return cardElement;
         }
-        
-        // Add card value
-        const valueElement = document.createElement('div');
-        valueElement.classList.add('card-value');
-        valueElement.classList.add(this.getSuitColor());
-        valueElement.textContent = this.value;
-        cardElement.appendChild(valueElement);
-        
-        // Add card type label
-        const typeElement = document.createElement('div');
-        typeElement.classList.add('card-type');
-        
+
+        // A fusion shows its two cards stacked and tilted so both values read, plus its strength badge
         if (this.isFusion) {
-            typeElement.textContent = 'Fusion';
-        } else {
+            cardElement.classList.add('fusion-stack');
+            const [stronger, weaker] = this.fusionCards;
+            [weaker, stronger].forEach((part, i) => {
+                const view = part.clone();
+                view.flipFaceUp();
+                view.kingWeakened = false;
+                const el = view.getElement(true);
+                delete el.dataset.cardId; // the stack as a whole is the card on the field
+                el.classList.add('fusion-part', i === 0 ? 'fusion-back' : 'fusion-front');
+                cardElement.appendChild(el);
+            });
+        }
+
+        // Illustrated faces show their artwork, which already carries the rank and suit
+        const art = this.isFusion ? null : getCardArt(this);
+        if (art) {
+            cardElement.classList.add('has-art');
+            cardElement.style.backgroundImage = `url("${art}")`;
+        }
+        
+        if (!this.isFusion) {
+            // Add card value
+            const valueElement = document.createElement('div');
+            valueElement.classList.add('card-value');
+            valueElement.classList.add(this.getSuitColor());
+            valueElement.textContent = this.value;
+            cardElement.appendChild(valueElement);
+
+            // Add card type label
+            const typeElement = document.createElement('div');
+            typeElement.classList.add('card-type');
             const cardType = getCardType(this.value);
             if (cardType === CARD_TYPES.MONSTER_NORMAL) {
                 typeElement.textContent = 'Monster';
@@ -95,24 +114,24 @@ class Card {
             } else {
                 typeElement.textContent = 'Joker';
             }
+            cardElement.appendChild(typeElement);
+
+            // Add card content (suit symbol)
+            const contentElement = document.createElement('div');
+            contentElement.classList.add('card-content');
+            contentElement.classList.add(this.getSuitColor());
+            contentElement.textContent = this.getSuitSymbol();
+            cardElement.appendChild(contentElement);
         }
-        cardElement.appendChild(typeElement);
-        
-        // Add card content (suit symbol)
-        const contentElement = document.createElement('div');
-        contentElement.classList.add('card-content');
-        contentElement.classList.add(this.getSuitColor());
-        contentElement.textContent = this.getSuitSymbol();
-        cardElement.appendChild(contentElement);
-        
+
         // Compute and render strength (fusion or monster). If King weakened, apply halved value
         if (isMonsterCard(this) && !inHand) {
             const baseStrength = this.isFusion ? this.fusionStrength : getCardNumericValue(this.value);
-            const displayStrength = this.kingWeakened ? applyKingEffect(baseStrength) : baseStrength;
+            const displayStrength = applyKingHalvings(baseStrength, Number(this.kingWeakened) || 0);
 
             const strengthElement = document.createElement('div');
             strengthElement.classList.add(this.isFusion ? 'fusion-value' : 'monster-strength');
-            strengthElement.textContent = this.isFusion ? `STR: ${displayStrength}` : displayStrength;
+            strengthElement.textContent = displayStrength;
             cardElement.appendChild(strengthElement);
 
             if (this.kingWeakened) {
@@ -138,7 +157,7 @@ class Card {
             // Add a small status badge
             const statusBadge = document.createElement('div');
             statusBadge.classList.add('trap-status-badge');
-            statusBadge.textContent = this.active ? 'Active' : 'Disabled';
+            statusBadge.textContent = this.active ? 'Armed' : 'Next turn';
             cardElement.appendChild(statusBadge);
         }
         
@@ -206,13 +225,17 @@ class Card {
      */
     resetForNewTurn() {
         this.attackedThisTurn = false;
-        
-        // Active traps remain active
-        if (this.state === CARD_STATES.ON_FIELD && getCardType(this.value) === CARD_TYPES.TRAP) {
-            this.active = true;
-        }
-        
         this.justPlaced = false;
+    }
+
+    /**
+     * Forget everything that happened to the card on the field, including a fusion's cards
+     */
+    clearBattleState() {
+        this.resetForNewTurn();
+        this.kingWeakened = false;
+        this.active = false;
+        this.fusionCards.forEach(card => card.clearBattleState());
     }
 
     /**
@@ -231,6 +254,7 @@ class Card {
         clone.active = this.active;
         clone.attackedThisTurn = this.attackedThisTurn;
         clone.justPlaced = this.justPlaced;
+        clone.kingWeakened = this.kingWeakened;
         return clone;
     }
 }
