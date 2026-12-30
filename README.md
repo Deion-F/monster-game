@@ -110,6 +110,7 @@ The code is organized into modular components:
 - `assets/cards/`: Illustrated card faces, mapped to cards by `CARD_ART` in `js/constants.js`. **To do:** the Aces of Hearts, Diamonds and Clubs temporarily reuse the Ace of Spades art for testing and need their own images
 - `js/bot.js`: AI opponent logic (tuning in `BOT_SETTINGS` and `BOT_LEVELS`, `js/constants.js`)
 - `tools/simulate.js`: plays the bot against simulated opponents in Node to measure its win rate (`node tools/simulate.js 500 --level=easy|medium|hard --opponent=casual|expert`)
+- `tools/balance.js`: the balance lab. The bot plays itself thousands of times to show which cards, or which side, win too often (`node tools/balance.js 20000 --level=medium|hard`)
 - `js/game.js`: Main game controller
 - `tests/`: the rules above as automated tests, run on the real game code with nothing to install (`node --test`, Node 22 or later). Run them before every commit. The screen tests also need jsdom (`npm install --no-save jsdom`) and are skipped without it
 - `js/tutorial.js`: Tutorial system
