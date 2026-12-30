@@ -45,6 +45,7 @@ function pressSomething(page, random) {
         ...page.$$('.bot-area .monster-space.highlight'),
         ...(page.$('.bot-area.direct-target') ? [page.$('.bot-area')] : [])
     ];
+    if (!page.$('#undo-btn').disabled && random() < 0.08) return press(page.$('#undo-btn'));
     if (options.length === 0 || random() < 0.12) return press(page.$('#end-phase-btn'));
     return press(pick(options));
 }

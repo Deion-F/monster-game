@@ -1006,11 +1006,16 @@ button.pile:hover .pile-label {
     cursor: pointer;
 }
 
-.icon-button:hover,
+.icon-button:hover:not(:disabled),
 .icon-button[aria-expanded="true"] {
     background: var(--surface);
     border-color: var(--you);
     color: var(--you);
+}
+
+.icon-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
 }
 
 .icon-button.small {
@@ -1358,6 +1363,7 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
 /* While choosing, the hint and the turn controls step aside; the battle log stays available */
 .prompting .hint-line,
 .prompting #end-phase-btn,
+.prompting #undo-btn,
 .prompting .menu-wrap {
     display: none;
 }
