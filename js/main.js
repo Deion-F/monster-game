@@ -40,6 +40,8 @@ function renderModeOptions() {
         input.name = 'match-mode';
         input.value = key;
         input.checked = key === DEFAULT_MATCH_MODE;
+        input.disabled = !!mode.needsTablet && !fitsTablet();
+        label.classList.toggle('mode-later', input.disabled);
         const body = document.createElement('span');
         body.className = 'mode-body';
         const name = document.createElement('span');
@@ -47,13 +49,20 @@ function renderModeOptions() {
         name.textContent = mode.label;
         const note = document.createElement('span');
         note.className = 'check-note';
-        note.textContent = mode.note;
+        note.textContent = input.disabled ? `${mode.note} Needs a bigger screen than this one.` : mode.note;
         body.append(name, note);
         label.append(input, body);
         options.appendChild(label);
     });
     options.onchange = showModeFields;
     showModeFields();
+}
+
+/**
+ * Whether the screen has room for a board that faces two people, whichever way it is turned
+ */
+function fitsTablet() {
+    return Math.max(window.innerWidth, window.innerHeight) > 900 && Math.min(window.innerWidth, window.innerHeight) >= 600;
 }
 
 /**

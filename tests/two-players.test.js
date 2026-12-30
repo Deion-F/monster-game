@@ -26,6 +26,67 @@ test('against the bot, you still start', () => {
     }
 });
 
+/** Empty both sides, then lay out exactly what a test needs */
+function layOut(page, { attacker, field = [], defended = [], traps = [], attackerTraps = [] }) {
+    const { game } = page.window;
+    const defender = game.getOpponent(attacker);
+    const all = [game.player, game.bot];
+    all.forEach(p => {
+        [...p.monsterSpaces, ...p.trapSpaces].forEach(s => { if (s.card) game.deck.cards.push(s.card); s.card = null; });
+        game.deck.cards.push(...p.hand.splice(0));
+    });
+    const suits = { '♥': 'hearts', '♦': 'diamonds', '♣': 'clubs', '♠': 'spades' };
+    const take = name => game.deck.cards.splice(game.deck.cards.findIndex(c =>
+        c.suit === suits[name.slice(-1)] && c.value === name.slice(0, -1)), 1)[0];
+    const monsters = (p, names) => names.forEach((n, i) => { const c = take(n); c.flipFaceUp(); p.monsterSpaces[i].card = c; });
+    const armed = (p, names) => names.forEach((n, i) => { const c = take(n); c.flipFaceDown(); c.active = true; p.trapSpaces[i].card = c; });
+    monsters(attacker, field);
+    monsters(defender, defended);
+    armed(defender, traps);
+    armed(attacker, attackerTraps);
+    attacker.addCardsToHand([take('2♣')]);
+    defender.addCardsToHand([take('3♣')]);
+    game.turnCounter = 5;
+    game.currentPlayer = attacker;
+    game.currentPhase = 'Battle';
+    game.setViewer(attacker);
+    return defender;
+}
+
+/** Whole matches, pressing at random what is on the screen */
+async function playMatches(mode) {
+    for (let seed = 1; seed <= 12; seed++) {
+        const page = openPage();
+        const random = seeded(seed);
+        page.window.Math.random = seeded(seed + 1000);
+        startMatch(page, mode);
+        const { game } = page.window;
+        const everyCard = () => {
+            const of = c => (c.isFusion ? c.fusionCards : [c]);
+            return [...game.deck.cards, ...game.deck.discardPile, ...game.seats.flatMap(p => [...p.hand,
+                ...[...p.monsterSpaces, ...p.trapSpaces].flatMap(s => (s.card ? of(s.card) : []))])].map(c => c.id);
+        };
+        let holder = null;
+        for (let step = 0; step < 60000 && !game.gameOver && game.turnCounter < 60; step++) {
+            if (mode === 'tabletop') {
+                assert.equal(page.$('#cover').hidden, true, 'no covers at a table');
+                assert.equal(page.document.body.classList.contains('flipped'), game.player === game.seats[1]);
+            } else if (page.$('#cover').hidden) {
+                assert.equal(game.player.name, holder, `seed ${seed}: ${holder} has the phone`);
+            } else {
+                holder = /^I'm (\w+)/.exec((page.$('#cover-look').hidden ? page.$('#cover-open-label') : page.$('#cover-look')).textContent)[1];
+            }
+            if (page.$('#cover').hidden && !game.attackInProgress) assert.equal(game.currentPlayer, game.player);
+            pressSomething(page, random);
+            await new Promise(resolve => setImmediate(resolve));
+        }
+        assert.ok(game.gameOver || game.turnCounter >= 60, `seed ${seed} stuck on turn ${game.turnCounter} (${game.currentPhase})`);
+        assert.equal(new Set(everyCard()).size + game.jokersPlayed, 54, `seed ${seed}: every card is somewhere, once`);
+        assert.deepEqual(page.errors, []);
+        page.close();
+    }
+}
+
 describe('Pass & Play', { skip }, () => {
     /** Start a match and hand it to whoever won the flip */
     async function begin(options) {
@@ -38,33 +99,6 @@ describe('Pass & Play', { skip }, () => {
         page.click(page.$('#cover-open').hidden ? '#cover-look' : '#cover-open');
         await page.until(() => page.$('#cover').hidden, 'the cover to lift');
     };
-    /** Empty both sides, then lay out exactly what a test needs */
-    function layOut(page, { attacker, field = [], defended = [], traps = [], attackerTraps = [] }) {
-        const { game } = page.window;
-        const defender = game.getOpponent(attacker);
-        const all = [game.player, game.bot];
-        all.forEach(p => {
-            [...p.monsterSpaces, ...p.trapSpaces].forEach(s => { if (s.card) game.deck.cards.push(s.card); s.card = null; });
-            game.deck.cards.push(...p.hand.splice(0));
-        });
-        const suits = { '♥': 'hearts', '♦': 'diamonds', '♣': 'clubs', '♠': 'spades' };
-        const take = name => game.deck.cards.splice(game.deck.cards.findIndex(c =>
-            c.suit === suits[name.slice(-1)] && c.value === name.slice(0, -1)), 1)[0];
-        const monsters = (p, names) => names.forEach((n, i) => { const c = take(n); c.flipFaceUp(); p.monsterSpaces[i].card = c; });
-        const armed = (p, names) => names.forEach((n, i) => { const c = take(n); c.flipFaceDown(); c.active = true; p.trapSpaces[i].card = c; });
-        monsters(attacker, field);
-        monsters(defender, defended);
-        armed(defender, traps);
-        armed(attacker, attackerTraps);
-        attacker.addCardsToHand([take('2♣')]);
-        defender.addCardsToHand([take('3♣')]);
-        game.turnCounter = 5;
-        game.currentPlayer = attacker;
-        game.currentPhase = 'Battle';
-        game.setViewer(attacker);
-        return defender;
-    }
-
     test('the board stays covered until the first player takes the phone', async () => {
         const { page, game } = await begin();
         assert.equal(page.$('#cover-title').textContent, `${game.firstPlayer.name} goes first`);
@@ -182,35 +216,90 @@ describe('Pass & Play', { skip }, () => {
         page.close();
     });
 
-    test('whole matches: the hand on screen always belongs to whoever last took the phone', async () => {
-        for (let seed = 1; seed <= 12; seed++) {
-            const page = openPage();
-            const random = seeded(seed);
-            page.window.Math.random = seeded(seed + 1000);
-            startMatch(page, 'pass');
-            const { game } = page.window;
-            const everyCard = () => {
-                const of = c => (c.isFusion ? c.fusionCards : [c]);
-                return [...game.deck.cards, ...game.deck.discardPile, ...game.seats.flatMap(p => [...p.hand,
-                    ...[...p.monsterSpaces, ...p.trapSpaces].flatMap(s => (s.card ? of(s.card) : []))])].map(c => c.id);
-            };
-            let holder = null;
-            let presses = 0;
-            for (let step = 0; step < 60000 && !game.gameOver && game.turnCounter < 60; step++) {
-                const cover = page.$('#cover');
-                if (cover.hidden) {
-                    assert.equal(game.player.name, holder, `seed ${seed}: ${holder} has the phone`);
-                    if (!game.attackInProgress) assert.equal(game.currentPlayer.name, holder);
-                } else {
-                    holder = /^I'm (\w+)/.exec((page.$('#cover-look').hidden ? page.$('#cover-open-label') : page.$('#cover-look')).textContent)[1];
-                }
-                if (pressSomething(page, random)) presses++;
-                await new Promise(resolve => setImmediate(resolve));
-            }
-            assert.ok(game.gameOver || game.turnCounter >= 60, `seed ${seed} stuck on turn ${game.turnCounter} (${game.currentPhase}) after ${presses} presses`);
-            assert.equal(new Set(everyCard()).size + game.jokersPlayed, 54, `seed ${seed}: every card is somewhere, once`);
-            assert.deepEqual(page.errors, []);
+    test('whole matches: the hand on screen always belongs to whoever last took the phone', () => playMatches('pass'));
+});
+
+describe('Tabletop', { skip }, () => {
+    async function begin() {
+        const page = openPage({ width: 1180, height: 820 });
+        startMatch(page, 'tabletop');
+        const { game } = page.window;
+        await page.until(() => game.currentPhase === 'Setup' && !page.$('#end-phase-btn').disabled, 'the first turn');
+        return { page, game, body: page.document.body.classList };
+    }
+
+    test('is offered only where two sides fit', () => {
+        const offered = (width, height) => {
+            const page = openPage({ width, height });
+            const input = page.$('input[name="match-mode"][value="tabletop"]');
+            page.close();
+            return !input.disabled;
+        };
+        assert.equal(offered(1180, 820), true);
+        assert.equal(offered(820, 1180), true, 'a tablet held upright can be turned');
+        assert.equal(offered(390, 844), false);
+        assert.equal(offered(932, 430), false, 'a phone on its side');
+    });
+
+    test('the board turns to whoever is acting, with no cover', async () => {
+        const { page, game, body } = await begin();
+        const first = game.player;
+        assert.equal(body.contains('flipped'), first === game.seats[1]);
+        page.click('#end-phase-btn');
+        await page.until(() => game.currentPlayer !== first && game.currentPhase === 'Setup', 'the other turn');
+        assert.equal(page.$('#cover').hidden, true);
+        assert.equal(body.contains('flipped'), first === game.seats[0]);
+        assert.equal(page.$('#bot-name').textContent, first.name);
+        page.close();
+    });
+
+    test('hands stay face down until their owner looks', async () => {
+        const { page, game, body } = await begin();
+        assert.equal(body.contains('show-mine'), false);
+        assert.equal(page.$('#show-hand').textContent, 'Show hand (6)');
+        page.click('#player-hand .card');
+        assert.equal(body.contains('show-mine'), true, 'tapping the face-down hand turns it up');
+        assert.equal(game.ui.selectedCard, null, 'and picks nothing yet');
+        assert.equal(page.$('#show-hand').textContent, 'Hide hand (6)');
+        page.click('#show-hand');
+        assert.equal(body.contains('show-mine'), false);
+        const press = type => page.$('#peek-hand').dispatchEvent(new page.window.MouseEvent(type, { button: 0 }));
+        press('pointerdown');
+        assert.equal(body.contains('show-theirs'), true);
+        press('pointerup');
+        assert.equal(body.contains('show-theirs'), false);
+        page.click('#show-hand');
+        page.click('#end-phase-btn');
+        await page.until(() => game.turnCounter === 2, 'the other turn');
+        assert.equal(body.contains('show-mine'), false, 'the next player starts with their cards down');
+        page.close();
+    });
+
+    test('the trap question opens on the defender’s side and reads the same whatever the trap is', async () => {
+        const words = [];
+        for (const trap of ['K♦', 'Q♦']) {
+            const { page, game, body } = await begin();
+            const ash = game.player;
+            const rowan = layOut(page, { attacker: ash, field: ['9♣'], defended: ['6♠'], traps: [trap] });
+            page.click('#player-monster-0');
+            page.click('#bot-monster-0');
+            await page.until(() => !page.$('#prompt-panel').hidden, 'the trap question');
+            assert.equal(game.player, rowan);
+            assert.equal(body.contains('flipped'), rowan === game.seats[1]);
+            assert.equal(page.$('#bot-sub').textContent, `Waiting for ${rowan.name}`);
+            words.push(page.$('#prompt-panel .prompt-text').textContent);
+            page.click('#player-trap-0');
+            assert.equal(body.contains('show-mine'), true, 'the first tap only turns the cards up');
+            assert.equal(page.$('#prompt-panel').hidden, false);
+            page.click('#player-trap-0');
+            if (trap === 'Q♦') page.click('#prompt-panel button');
+            await page.until(() => !game.attackInProgress, 'the attack to resolve');
+            assert.equal(game.player, ash);
+            assert.equal(ash.health, trap === 'K♦' ? 39 : 40);
             page.close();
         }
+        assert.equal(words[0], words[1]);
     });
+
+    test('whole matches', () => playMatches('tabletop'));
 });

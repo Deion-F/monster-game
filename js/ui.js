@@ -33,6 +33,7 @@ class UI {
         this._attackStart = 0; // index in _events of the latest attack
         this._cover = null; // open cover screen {resolve}, see showCover
         this._redrawing = false; // drawing the other person's view: nothing moved, so animate nothing
+        this._mineShown = false; // Tabletop: the hand and traps nearest the player are face up
 
         // A new UI is created for every match, but the page's elements persist.
         // Bind listeners once and route them to whichever UI is current.
@@ -72,6 +73,10 @@ class UI {
         });
         on('log-close', () => ui().toggleLog(false));
         on('game-over-log', () => ui().toggleLog(true));
+
+        // Tabletop: hands lie face down until their owner looks
+        this.bindPeek(document.getElementById('show-hand'), shown => ui().showMine(shown));
+        this.bindPeek(document.getElementById('peek-hand'), shown => ui().showTheirs(shown));
 
         // Cover screen between two people sharing a phone
         this.bindHold(document.getElementById('cover-open'), () => ui().answerCover('open'));
@@ -265,6 +270,8 @@ class UI {
     initialize() {
         this.renderPrompt(); // clears any prompt left over from a previous match
         this.hideCover();
+        document.body.classList.remove('flipped');
+        this.showMine(false);
         Object.keys(MATCH_MODES).forEach(mode => document.body.classList.toggle(`mode-${mode}`, mode === this.game.mode));
         this.updateGameState();
         TutorialManager.initializeTutorial();
@@ -363,8 +370,7 @@ class UI {
     /**
      * Spread the hand into a fan that fits its corner: overlap grows with the number of cards
      */
-    layoutHand() {
-        const hand = document.getElementById('player-hand');
+    layoutHand(hand = document.getElementById('player-hand')) {
         const cards = [...hand.querySelectorAll('.card')];
         const n = cards.length;
         if (n === 0) return;
@@ -575,7 +581,7 @@ class UI {
                     view.active = true;
                     ghostEl = view.getElement();
                 }
-                Fx.ghost(ghostEl, old.rect, slotClass, kind);
+                Fx.ghost(ghostEl, old.rect, slotClass, kind, Fx.turned(space));
                 if (kind === 'destroy') sounds.add('destroy');
             }
             if (el) {
@@ -856,6 +862,7 @@ class UI {
         const turnChanged = !previousKey || previousKey.split('-')[0] !== String(this.game.turnCounter);
         if (turnChanged && !this.game.gameOver) Sfx.play('turn');
         else if (phaseChanged && !this.game.gameOver) Sfx.play('phase');
+        if (phaseChanged && phase !== PHASES.SETUP && this._mineShown) this.showMine(false); // Setup is over: cards down
         if (turnChanged && !this.game.gameOver) {
             Fx.announce({
                 text: this.turnLabel(this.game.currentPlayer),
@@ -981,12 +988,15 @@ class UI {
         let next = null;
         if (x !== null) {
             const box = hand.getBoundingClientRect();
+            const turned = Fx.turned(hand);
+            const px = turned ? box.left + box.right - x : x;
+            const py = turned ? box.top + box.bottom - y : y;
             // Resting spots, ignoring the fan's slight tilt (see .player-hand .card for the offsets)
             for (let i = cards.length - 1; i >= 0 && !next; i--) {
                 const card = cards[i];
                 const left = box.left + (parseFloat(card.style.getPropertyValue('--fan-x')) || 0);
                 const bottom = box.bottom + card.offsetHeight * 0.16 + (parseFloat(card.style.getPropertyValue('--fan-y')) || 0);
-                if (x >= left && x <= left + card.offsetWidth && y >= bottom - card.offsetHeight && y <= bottom) next = card;
+                if (px >= left && px <= left + card.offsetWidth && py >= bottom - card.offsetHeight && py <= bottom) next = card;
             }
             if (!next && current) {
                 const r = current.getBoundingClientRect();
@@ -1022,6 +1032,12 @@ class UI {
     renderBotHand() {
         const fan = document.getElementById('bot-hand-fan');
         const n = this.game.bot.hand.length;
+        if (this.isTabletop()) {
+            // The other person's own hand, facing them: face down (css) until they look
+            fan.replaceChildren(...this.game.bot.hand.map(card => card.getElement(true)));
+            this.layoutHand(fan);
+            return;
+        }
         if (fan.children.length !== n) {
             fan.innerHTML = '';
             for (let i = 0; i < n; i++) {
@@ -1074,8 +1090,12 @@ class UI {
         sub.textContent = `Upkeep: ${fusions} card${fusions === 1 ? '' : 's'}`;
         document.getElementById('player-sub').textContent = fusions > 0 ? `Fusion upkeep ${fusions}` : '';
         const held = g.bot.hand.length;
-        document.getElementById('bot-sub').textContent = g.twoPlayer
-            ? `${held} card${held === 1 ? '' : 's'} in hand`
+        const mine = g.player.hand.length;
+        document.getElementById('show-hand').textContent = `${this._mineShown ? 'Hide' : 'Show'} hand (${mine})`;
+        document.getElementById('peek-hand').textContent = `Hold to peek at hand (${held})`;
+        document.getElementById('bot-sub').textContent = this.isTabletop()
+            ? (g.currentPlayer === g.player ? this.turnLabel(g.player) : `Waiting for ${g.player.name}`)
+            : g.twoPlayer ? `${held} card${held === 1 ? '' : 's'} in hand`
             : `${BOT_LEVELS[g.botLevel].label} difficulty`;
     }
 
@@ -1090,6 +1110,8 @@ class UI {
 
         switch (g.currentPhase) {
             case PHASES.SETUP: {
+                if (this.isHiding()) return 'Show your hand to play a card, or end the phase.';
+                if (this.selectedCard && this.isTabletop()) return 'Tap a glowing space, or the card again to place it.';
                 if (this.selectedCard) {
                     return `${describeCard(this.selectedCard)}: ${this.describeCardRole(this.selectedCard)}. Click a glowing space, or the card again to place it.`;
                 }
@@ -1221,6 +1243,9 @@ class UI {
             }
             return;
         }
+
+        // Tabletop: a trap lying face down stays that way
+        if (space && space.id.startsWith('player-trap') && this.isTabletop()) return this.cancelZoom();
 
         // A short pause over a face-up card shows it larger
         const card = space && space.querySelector('.card:not(.face-down)');
@@ -1390,6 +1415,7 @@ class UI {
      * @param {string} cardId - Selected card ID
      */
     handleCardSelection(cardId) {
+        if (this.isHiding()) return this.showMine(true);
         if (this.prompt) {
             const card = this.game.player.hand.find(c => c.id === cardId);
             this.promptPick(card, { zone: 'hand', owner: this.game.player, index: null });
@@ -1641,6 +1667,7 @@ class UI {
      */
     handlePlayerTrapSpaceClick(spaceIndex) {
         if (this.prompt) {
+            if (this.isHiding() && this.game.player.trapSpaces[spaceIndex].card) return this.showMine(true);
             this.promptPick(this.game.player.trapSpaces[spaceIndex].card, { zone: 'trap', owner: this.game.player, index: spaceIndex });
             return;
         }
@@ -1791,6 +1818,82 @@ class UI {
             if (this.prompt === p) this.renderPrompt(); // onPick may have ended or replaced the prompt
         }
         return true;
+    }
+
+    // ------------------------------------------------------------------
+    // Two people at a tablet lying flat. Each side is drawn facing its owner, and the whole
+    // board turns with `game.player` (body class `flipped`), so nothing changes place on the
+    // table. Hands and set traps lie face down (css) until their owner looks.
+    // ------------------------------------------------------------------
+
+    isTabletop() {
+        return this.game.mode === 'tabletop';
+    }
+
+    /**
+     * Whether the player's own cards are lying face down right now
+     */
+    isHiding() {
+        return this.isTabletop() && !this._mineShown;
+    }
+
+    /**
+     * Turn the player's hand and traps face up or down
+     */
+    showMine(shown) {
+        this._mineShown = shown;
+        document.body.classList.toggle('show-mine', shown);
+        if (!shown) {
+            this.hoverHandCard(null, null);
+            if (this.isTabletop() && this.selectedCard && !this.prompt) {
+                this.selectedCard = null;
+                this.updatePlayerHand();
+            }
+        }
+        if (this.game.player && this.game.seats) this.updateSidePanels();
+    }
+
+    /**
+     * Turn the hand across the table face up or down, for the person sitting there
+     */
+    showTheirs(shown) {
+        document.body.classList.toggle('show-theirs', shown);
+    }
+
+    /**
+     * Hold a button to look, let go to hide. A quick tap on your own keeps your cards up until
+     * the next tap, to leave a hand free for playing them.
+     * @param {HTMLElement} button
+     * @param {(shown: boolean) => void} show
+     */
+    bindPeek(button, show) {
+        const canStay = button.id === 'show-hand';
+        let shown = false;
+        let since = 0;
+        let pressed = false;
+        const isShown = () => (canStay ? UI.active._mineShown : shown);
+        const set = (value) => { shown = value; show(value); };
+        button.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            if (isShown()) return set(false);
+            pressed = true;
+            since = Date.now();
+            set(true);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(name => button.addEventListener(name, () => {
+            if (!pressed) return;
+            pressed = false;
+            if (!canStay || Date.now() - since > UI.PEEK_MS) set(false);
+        }));
+        button.addEventListener('contextmenu', e => e.preventDefault());
+        button.addEventListener('click', (e) => { if (e.detail === 0) set(!isShown()); }); // keyboard
+    }
+
+    /**
+     * Two people at a table: say who won the coin flip
+     */
+    showCoinFlip(first) {
+        Fx.announce({ text: `Coin flip: ${first.name} goes first`, tone: 'you', duration: 2200 });
     }
 
     // ------------------------------------------------------------------
@@ -1965,7 +2068,10 @@ class UI {
         this.cancelZoom();
         this.clearRedirectTarget();
         this.clearAttackHighlights();
-        Fx.clearBanners();
+        if (this.isTabletop()) document.body.classList.toggle('flipped', this.game.player === this.game.seats[1]);
+        else Fx.clearBanners(); // the cover screen tells what happened
+        this.showTheirs(false);
+        this.showMine(false);
         // A sprung trap keeps its slot, which is now on the other side of the screen
         this._heldTraps = new Map([...this._heldTraps].map(([id, card]) => [
             id.startsWith('player') ? id.replace('player', 'bot') : id.replace('bot', 'player'), card]));
@@ -2271,7 +2377,9 @@ class UI {
             kind: 'trap',
             tone: 'react',
             kicker: `${attackerLabel}${halved} attacks ${targetLabel}`,
-            text: context.traps.length
+            text: this.isTabletop()
+                ? 'Show your cards: a trap that can answer glows. Tap it, or let the attack through.'
+                : context.traps.length
                 ? `Click a glowing trap to respond: ${names}. Or let the attack through.`
                 : 'None of your set traps can answer this attack.',
             canPick: (c, where) => where.zone === 'trap' && where.owner === player && context.traps.some(t => t.id === c.id),
@@ -2357,7 +2465,9 @@ class UI {
                 kicker: base
                     ? `${bot}'s Queen cancels your ${getTrapName(base.value)}`
                     : `${bot} springs ${describeCard(trap)}: ${getTrapName(trap.value)}`,
-                text: queens.length === 0
+                text: this.isTabletop()
+                    ? 'Show your cards: a Queen that can cancel it glows. Tap it, or let it happen.'
+                    : queens.length === 0
                     ? 'You have no armed Queen to cancel it with.'
                     : base
                     ? `Click your glowing Queen to cancel their Queen, so your ${getTrapName(base.value)} goes through. Or let it be cancelled.`
@@ -2859,3 +2969,6 @@ class UI {
 
 // How long to hold the cover screen's button before it opens
 UI.HOLD_MS = 600;
+
+// Tabletop: a press on "Show hand" longer than this only shows it while held
+UI.PEEK_MS = 350;
