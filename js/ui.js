@@ -55,6 +55,10 @@ class UI {
         };
 
         on('end-phase-btn', () => ui().game.endCurrentPhase());
+        on('undo-btn', () => {
+            ui().selectedCard = null;
+            if (ui().game.undoSetup()) Sfx.play('select');
+        });
 
         // Battle log drawer
         on('log-btn', () => ui().toggleLog());
@@ -1090,6 +1094,7 @@ class UI {
         sub.textContent = `Upkeep: ${fusions} card${fusions === 1 ? '' : 's'}`;
         document.getElementById('player-sub').textContent = fusions > 0 ? `Fusion upkeep ${fusions}` : '';
         const held = g.bot.hand.length;
+        document.getElementById('undo-btn').disabled = !g.canUndo();
         const mine = g.player.hand.length;
         document.getElementById('show-hand').textContent = `${this._mineShown ? 'Hide' : 'Show'} hand (${mine})`;
         document.getElementById('peek-hand').textContent = `Hold to peek at hand (${held})`;

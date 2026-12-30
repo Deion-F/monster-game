@@ -66,7 +66,7 @@ Monster Card Battle is a 2-player strategic card game where each player tries to
 ### Turn Structure
 
 1. **Draw Phase**: Draw 1 card (or 5 if hand is empty); discard down to 10
-2. **Setup Phase**: Play monsters, set traps, create fusions, play Joker
+2. **Setup Phase**: Play monsters, set traps, create fusions, play Joker. Undo takes back any card you placed this phase, one at a time, except a Joker
 3. **Battle Phase**: Attack with your monsters (the first player can't attack on turn 1)
 4. **End Phase**: Pay fusion upkeep; traps set this turn become armed
 

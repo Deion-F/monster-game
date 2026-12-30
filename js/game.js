@@ -41,6 +41,7 @@ class Game {
         this.battleEnded = false; // set when an Ace ends the current Battle phase
         this.attackInProgress = false;
         this.awaitingDiscard = false;
+        this.setupSteps = [];
         this.jokersPlayed = 0; // Jokers leave the match once played
 
         // Deal starting hands
@@ -112,6 +113,7 @@ class Game {
         if (this.gameOver) return;
 
         this.battleEnded = false;
+        this.setupSteps = []; // what undoSetup can take back, oldest first
         // The one-trap-of-each-type limit applies per player, per turn
         this.player.usedTrapTypes.clear();
         this.bot.usedTrapTypes.clear();
@@ -371,8 +373,10 @@ class Game {
         const player = isBot ? this.bot : this.player;
         if (!this.canActInSetup(player) || getCardType(card.value) !== CARD_TYPES.MONSTER_NORMAL) return false;
 
+        const before = this.snapshotSetup(player);
         const res = player.playCard(card, spaceIndex);
         if (res.success) {
+            this.setupSteps.push({ ...before, what: describeCard(card) });
             this.ui.addLogMessage(`${player.name} summons ${describeCard(card)}`);
             this.ui.announcePlay(player, `${player.name} summons ${describeCard(card)}`, [card]);
             this.ui.updateGameState();
@@ -384,13 +388,54 @@ class Game {
         const player = isBot ? this.bot : this.player;
         if (!this.canActInSetup(player) || getCardType(card.value) !== CARD_TYPES.TRAP) return false;
 
+        const before = this.snapshotSetup(player);
         const res = player.playCard(card, spaceIndex);
         if (res.success) {
+            this.setupSteps.push({ ...before, what: 'a trap' });
             this.ui.addLogMessage(`${player.name} sets a trap`);
             this.ui.announcePlay(player, `${player.name} sets a trap`, [{ card, faceDown: true }]);
             this.ui.updateGameState();
         }
         return res.success;
+    }
+
+    /**
+     * Everything placing a card can change: the player's cards, the discard pile and the cards' own state
+     * @param {Player} player
+     */
+    snapshotSetup(player) {
+        const field = [...player.monsterSpaces, ...player.trapSpaces];
+        const cards = [...player.hand, ...field.map(s => s.card).filter(Boolean)];
+        return {
+            player,
+            hand: [...player.hand],
+            field: field.map(s => s.card),
+            discardPile: [...this.deck.discardPile],
+            cards: cards.flatMap(c => [c, ...c.fusionCards]).map(c => [c, { ...c }])
+        };
+    }
+
+    /**
+     * Whether the player has a card from this Setup phase to take back
+     */
+    canUndo() {
+        return this.canActInSetup(this.player) && this.setupSteps.length > 0;
+    }
+
+    /**
+     * Take back the player's latest card of this Setup phase, with its sacrifices or fusion.
+     * Works step by step until the phase ends. A Joker can't be taken back.
+     */
+    undoSetup() {
+        if (!this.canUndo()) return false;
+        const { player, hand, field, discardPile, cards, what } = this.setupSteps.pop();
+        player.hand = [...hand];
+        [...player.monsterSpaces, ...player.trapSpaces].forEach((space, i) => { space.card = field[i]; });
+        this.deck.discardPile = [...discardPile];
+        cards.forEach(([card, state]) => Object.assign(card, state));
+        this.ui.addLogMessage(`${player.name} takes back ${what}`);
+        this.ui.updateGameState();
+        return true;
     }
 
     /**
@@ -411,6 +456,7 @@ class Game {
         player.skipBattleThisTurn = true;
         this.board.handleJokerEffect(player, card);
         this.jokersPlayed++;
+        this.setupSteps = []; // a Joker, and everything before it, stands
 
         this.ui.addLogMessage(`${player.name} played Joker: board and hands reset, Joker removed from play`);
         this.ui.playSound('joker');
@@ -442,6 +488,7 @@ class Game {
         const freesSpace = sacrifices.some(c => player.monsterSpaces.some(s => s.card && s.card.id === c.id));
         if (!player.hasAvailableMonsterSpace() && !freesSpace) return false;
 
+        const before = this.snapshotSetup(player);
         player.sacrificeCards(sacrifices, this.deck);
 
         let target = spaceIndex;
@@ -451,6 +498,7 @@ class Game {
 
         const res = player.playCard(card, target);
         if (res.success) {
+            this.setupSteps.push({ ...before, what: describeCard(card) });
             this.ui.addLogMessage(`${player.name} summons ${describeCard(card)} (big monster), sacrificing ${sacrifices.map(describeCard).join(' + ')}`);
             this.ui.announcePlay(player, `${player.name} summons big monster ${describeCard(card)}`, [card]);
             this.ui.updateGameState();
@@ -470,8 +518,10 @@ class Game {
         const player = isBot ? this.bot : this.player;
         if (!this.canActInSetup(player)) return { success: false, message: 'Fusions can only be made in your Setup phase' };
 
+        const before = this.snapshotSetup(player);
         const res = player.createFusion(monster1, monster2, targetSpaceIndex);
         if (res.success) {
+            this.setupSteps.push({ ...before, what: `the fusion with STR ${res.fusion.fusionStrength}` });
             this.ui.addLogMessage(`${player.name} fuses monsters into a fusion with STR ${res.fusion.fusionStrength}`);
             this.ui.announcePlay(player, `${player.name} fuses ${describeCard(monster1)} + ${describeCard(monster2)} into STR ${res.fusion.fusionStrength}`, [monster1, '+', monster2]);
             this.ui.updateGameState();
