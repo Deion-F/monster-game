@@ -25,7 +25,7 @@ class TutorialManager {
                         <li>Each player has 3 Trap Spaces (for setting traps face-down)</li>
                         <li>Players draw from the same deck</li>
                         <li>Used/destroyed cards go to a shared Discard Pile</li>
-                        <li>When the deck runs out, the discard pile is shuffled into a new deck and both players take 10 damage</li>
+                        <li>When the deck runs out, the discard pile is shuffled into a new deck</li>
                     </ul>
                 `
             },
@@ -85,7 +85,7 @@ class TutorialManager {
                 title: "Fusion System",
                 content: `
                     <h3>Creating Fusions</h3>
-                    <p>Fuse two monsters with different values; at least one must be on your field. Fusion strength equals the sum of both.</p>
+                    <p>Fuse a monster on your field with a lower one from your hand. Fusion strength equals the sum of both. A big monster fused from your hand still needs its sacrifices first.</p>
                     <p>A fusion occupies one monster space and holds exactly 2 cards; it can't be fused again.</p>
                     
                     <h3>Fusion Upkeep</h3>
