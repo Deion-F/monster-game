@@ -21,7 +21,7 @@ Monster Card Battle is a 2-player strategic card game where each player tries to
 - Battle log in a drawer (log button), with this turn first and earlier turns collapsed
 - Turn-based gameplay with clear phase indicators
 - A bot that plans a few turns ahead: for each way to use its Setup phase it plays out its attacks, your likely reply and its next turn, weighs the risk from your face-down traps by counting unseen cards, and now and then misjudges a close call
-- Bot levels on the start screen: Medium is the bot described above; Hard weighs every plan, never slips, and forces the fight when a match goes quiet
+- Bot levels on the start screen: Medium is the bot described above; Easy only thinks about the current turn, misjudges often and forgets traps; Hard weighs every plan, never slips, and forces the fight when a match goes quiet
 - Comprehensive tutorial system
 - Strategic mechanics including fusions, traps, and sacrifices
 
@@ -106,7 +106,7 @@ The code is organized into modular components:
 - `js/fx.js`: Visual effects (banners, attack arrows, card animations)
 - `assets/cards/`: Illustrated card faces, mapped to cards by `CARD_ART` in `js/constants.js`. **To do:** the Aces of Hearts, Diamonds and Clubs temporarily reuse the Ace of Spades art for testing and need their own images
 - `js/bot.js`: AI opponent logic (tuning in `BOT_SETTINGS` and `BOT_LEVELS`, `js/constants.js`)
-- `tools/simulate.js`: plays the bot against simulated opponents in Node to measure its win rate (`node tools/simulate.js 500 --level=medium|hard --opponent=casual|expert`)
+- `tools/simulate.js`: plays the bot against simulated opponents in Node to measure its win rate (`node tools/simulate.js 500 --level=easy|medium|hard --opponent=casual|expert`)
 - `js/game.js`: Main game controller
 - `tests/`: the rules above as automated tests, run on the real game code with nothing to install (`node --test`, Node 22 or later). Run them before every commit. The screen tests also need jsdom (`npm install --no-save jsdom`) and are skipped without it
 - `js/tutorial.js`: Tutorial system

@@ -38,6 +38,7 @@ class Bot {
         this.unseen = null;        // per-turn card counts the bot hasn't seen
         this.lastHealths = null;   // both healths at the start of the bot's last turn
         this.quietTurns = 0;       // its turns in a row since either changed
+        this.forgotten = new Set(); // traps it doesn't think of setting this turn
     }
 
     /**
@@ -59,6 +60,7 @@ class Bot {
         if (game.gameOver || game.currentPlayer !== game.bot) return;
         this.countUnseenCards();
         this.countQuietTurns();
+        this.forgetTraps();
         await delay(500);
 
         await this.runSetup();
@@ -341,6 +343,15 @@ class Bot {
     }
 
     /**
+     * Pick the traps in hand that the bot leaves there this turn (levels with forgetTrap)
+     */
+    forgetTraps() {
+        const chance = this.level.forgetTrap;
+        this.forgotten = new Set(!chance ? [] : this.game.bot.hand.filter(c =>
+            getCardType(c.value) === CARD_TYPES.TRAP && Math.random() < chance));
+    }
+
+    /**
      * How much worse than holding back an attack may look and still be made, in health points.
      * Grows once the match has been quiet for longer than the level's patience.
      */
@@ -436,6 +447,7 @@ class Bot {
         for (const t of ordered) {
             const slot = S.me.traps.indexOf(null);
             if (slot === -1) break;
+            if (this.forgotten.has(t.card)) continue;
             S.me.traps[slot] = { card: t.card, value: t.card.value, armed: false };
             S.me.hand = S.me.hand.filter(h => h.card !== t.card);
             actions.push({ type: 'trap', card: t.card });
@@ -486,7 +498,7 @@ class Bot {
             state = mine.S;
             risk += mine.risk;
         }
-        if (this.isOver(state)) return this.evaluate(state) - risk;
+        if (this.isOver(state) || this.level.thisTurnOnly) return this.evaluate(state) - risk;
 
         // The human's turn: they summon, then attack; the bot's traps (now armed) defend
         state = this.oppBattle(this.humanSummons(state), { fresh: true });

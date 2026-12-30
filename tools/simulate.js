@@ -2,7 +2,7 @@
 /**
  * Play the bot against a human stand-in, headless, using the real game code.
  *
- *   node tools/simulate.js [games=200] [--seed=1] [--level=medium|hard] [--mistakes=0.05] [--noise=4] [--opponent=casual|expert] [--quiet] [--trace]
+ *   node tools/simulate.js [games=200] [--seed=1] [--level=easy|medium|hard] [--mistakes=0.05] [--noise=4] [--opponent=casual|expert] [--quiet] [--trace]
  *
  * Opponents:
  *   casual - tools/sim/human-proxy.js: sound rules of thumb, plays to win (default)

@@ -38,6 +38,24 @@ test('Hard starts forcing attacks once nobody has lost health for a while', () =
     assert.equal(bot.impatience(), 0);
 });
 
+test('Easy leaves some of its traps in hand and judges only its own battle', () => {
+    const m = createMatch();
+    m.game.startNewGame('Player', 'easy');
+    [m.game.player, m.game.bot].forEach(p => m.game.deck.cards.push(...p.hand.splice(0)));
+    m.hand(m.game.bot, 'K♥');
+    const bot = m.game.botPlayer;
+    bot.countUnseenCards();
+    const setsTrap = () => bot.chooseSetupPlan(true).actions.some(a => a.type === 'trap');
+    bot.forgotten = new Set(m.game.bot.hand);
+    assert.equal(setsTrap(), false);
+    bot.forgotten = new Set();
+    assert.equal(setsTrap(), true);
+
+    let kept = 0;
+    for (let i = 0; i < 400; i++) { bot.forgetTraps(); kept += bot.forgotten.size; }
+    assert.ok(kept > 120 && kept < 200, `forgot ${kept} of 400`);
+});
+
 describe('Start screen', { skip }, () => {
     test('offers each level, Medium first picked, and starts the one chosen', () => {
         const page = openPage();
