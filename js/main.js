@@ -21,8 +21,74 @@ function initializeGame() {
     document.getElementById('welcome-dialog').showModal();
     
     // Set default game settings
-    document.getElementById('player-name').value = 'Player';
+    renderModeOptions();
     renderLevelOptions();
+}
+
+/**
+ * Fill the start screen's list of ways to play from MATCH_MODES
+ */
+function renderModeOptions() {
+    const options = document.getElementById('mode-options');
+    if (!options) return;
+    options.innerHTML = '';
+    Object.entries(MATCH_MODES).forEach(([key, mode]) => {
+        const label = document.createElement('label');
+        label.className = 'mode';
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = 'match-mode';
+        input.value = key;
+        input.checked = key === DEFAULT_MATCH_MODE;
+        const body = document.createElement('span');
+        body.className = 'mode-body';
+        const name = document.createElement('span');
+        name.className = 'mode-label';
+        name.textContent = mode.label;
+        const note = document.createElement('span');
+        note.className = 'check-note';
+        note.textContent = mode.note;
+        body.append(name, note);
+        label.append(input, body);
+        options.appendChild(label);
+    });
+    options.onchange = showModeFields;
+    showModeFields();
+}
+
+/**
+ * Show the names and settings that fit the way to play that is picked
+ */
+function showModeFields() {
+    const { twoPlayer } = MATCH_MODES[chosenMode()];
+    document.querySelectorAll('.only-bot').forEach(el => { el.hidden = twoPlayer; });
+    document.querySelectorAll('.only-two').forEach(el => { el.hidden = !twoPlayer; });
+    document.getElementById('player-name-title').textContent = twoPlayer ? 'First player' : 'Your name';
+    document.getElementById('player-name').placeholder = twoPlayer ? 'Player 1' : 'Player';
+}
+
+/**
+ * The way to play picked on the start screen
+ * @returns {string} key of MATCH_MODES
+ */
+function chosenMode() {
+    const picked = document.querySelector('input[name="match-mode"]:checked');
+    return picked ? picked.value : DEFAULT_MATCH_MODE;
+}
+
+/**
+ * The names typed on the start screen, or stand-ins. Two people need two different names.
+ * @returns {[string, string]}
+ */
+function chosenNames() {
+    const typed = id => {
+        const input = document.getElementById(id);
+        return input ? input.value.trim() : '';
+    };
+    const { twoPlayer } = MATCH_MODES[chosenMode()];
+    const first = typed('player-name') || (twoPlayer ? 'Player 1' : 'Player');
+    const second = typed('second-name') || 'Player 2';
+    return [first, second.toLowerCase() === first.toLowerCase() ? `${second} (2)` : second];
 }
 
 /**
@@ -67,16 +133,16 @@ function setupEventListeners() {
     const startBtn = document.getElementById('start-game');
     if (startBtn) {
         startBtn.addEventListener('click', () => {
-            const playerInput = document.getElementById('player-name');
-            const playerName = (playerInput && playerInput.value.trim()) ? playerInput.value.trim() : 'Player';
+            const [playerName, secondName] = chosenNames();
+            const mode = chosenMode();
 
             const godMode = document.getElementById('god-mode');
-            window.game.godMode = !!(godMode && godMode.checked);
+            window.game.godMode = !MATCH_MODES[mode].twoPlayer && !!(godMode && godMode.checked);
             document.body.classList.toggle('god-mode', window.game.godMode);
 
             const welcomeDialog = document.getElementById('welcome-dialog');
             if (welcomeDialog && typeof welcomeDialog.close === 'function') welcomeDialog.close();
-            startNewGame(playerName, chosenLevel());
+            startNewGame(playerName, chosenLevel(), { mode, secondName });
         });
     }
 
@@ -100,7 +166,7 @@ function setupEventListeners() {
     const newGameBtn = document.getElementById('new-game');
     if (newGameBtn) {
         newGameBtn.addEventListener('click', () => {
-            startNewGame(window.game.player ? window.game.player.name : 'Player');
+            startNewGame(window.game.seats[0].name);
         });
     }
 
@@ -130,12 +196,12 @@ function setupEventListeners() {
         // Let Space activate a focused button normally instead of also ending the phase
         const active = document.activeElement;
         const typing = active && (['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT'].includes(active.tagName) || active.getAttribute('role') === 'button');
-        const dialogOpen = document.querySelector('.dialog.visible, dialog[open]') || document.body.classList.contains('prompting');
+        const dialogOpen = document.querySelector('.dialog.visible, dialog[open]') || ['prompting', 'covered'].some(c => document.body.classList.contains(c));
         if (e.code === 'Space' && !typing && !dialogOpen) {
             e.preventDefault();
             window.game.endCurrentPhase();
         }
-        if (e.code === 'KeyH' && document.activeElement && document.activeElement.tagName !== 'INPUT') {
+        if (e.code === 'KeyH' && !document.body.classList.contains('covered') && document.activeElement && document.activeElement.tagName !== 'INPUT') {
             const tutorialDialog = document.getElementById('tutorial-dialog');
             if (tutorialDialog && typeof tutorialDialog.showModal === 'function') tutorialDialog.showModal();
         }
@@ -210,8 +276,9 @@ function backToWelcome() {
  * Start a new game with the given settings
  * @param {string} playerName - Name of the human player
  * @param {string} [botLevel] - key of BOT_LEVELS; the current level when left out
+ * @param {{mode: string, secondName: string}} [match] - who plays, see Game.setupMatch; the same again when left out
  */
-function startNewGame(playerName, botLevel) {
+function startNewGame(playerName, botLevel, match) {
     const logContent = document.getElementById('log-content');
     if (logContent) logContent.innerHTML = '';
     const gameOverPop = document.getElementById('game-over-pop');
@@ -219,7 +286,7 @@ function startNewGame(playerName, botLevel) {
 
     // Reuse the same Game; startNewGame resets all match state and starts turn 1
     Sfx.play('shuffle');
-    window.game.startNewGame(playerName, botLevel);
+    window.game.startNewGame(playerName, botLevel, match);
 
     const helpBtn = document.getElementById('help-button');
     if (helpBtn) helpBtn.disabled = false;

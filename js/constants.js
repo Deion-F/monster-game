@@ -97,6 +97,21 @@ const BOT_LEVELS = {
 };
 const DEFAULT_BOT_LEVEL = 'medium';
 
+// Ways to play, as offered on the start screen
+const MATCH_MODES = {
+    bot: {
+        label: 'Vs Bot',
+        note: 'You against the computer',
+        twoPlayer: false
+    },
+    pass: {
+        label: 'Pass & Play',
+        note: '2 players, one phone. A cover screen hides hands between turns.',
+        twoPlayer: true
+    }
+};
+const DEFAULT_MATCH_MODE = 'bot';
+
 const PLAYER_TYPES = {
     HUMAN: 'human',
     BOT: 'bot'

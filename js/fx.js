@@ -57,6 +57,14 @@ class Fx {
         return new Promise(resolve => Fx._readWaiters.push(resolve));
     }
 
+    /**
+     * Drop the banner on screen and any still waiting
+     */
+    static clearBanners() {
+        Fx._queue.length = 0;
+        document.querySelector('.fx-banner')?.remove();
+    }
+
     static _showNextBanner() {
         if (Fx._bannerLocked) return;
         const next = Fx._queue.shift();
