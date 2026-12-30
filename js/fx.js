@@ -29,6 +29,15 @@ class Fx {
         return el.animate(keyframes, options).finished.catch(() => {});
     }
 
+    /**
+     * Whether something is drawn upside down on this screen: on a tabletop each side faces its owner
+     */
+    static turned(el) {
+        const body = document.body.classList;
+        if (!el || !body.contains('mode-tabletop')) return false;
+        return body.contains('flipped') !== !!el.closest('.bot-area, .bot-stats, .bot-hand-corner');
+    }
+
     static center(rect) {
         return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
     }
@@ -275,6 +284,7 @@ class Fx {
             const b = Fx.center(targetEl.getBoundingClientRect());
             dx = (b.x - a.x) * 0.42;
             dy = (b.y - a.y) * 0.42;
+            if (Fx.turned(el)) { dx = -dx; dy = -dy; } // the card moves in its own upside-down space
         }
         el.classList.add('fx-lifted');
         return Fx.play(el, [
@@ -322,6 +332,10 @@ class Fx {
         el.textContent = text;
         el.style.left = `${r.left + r.width / 2}px`;
         el.style.top = `${r.top}px`;
+        if (Fx.turned(anchorEl)) {
+            el.classList.add('turned');
+            el.style.top = `${r.bottom}px`;
+        }
         Fx.layer().appendChild(el);
         const rise = Fx.reducedMotion() ? 0 : 34;
         Fx.play(el, [
@@ -338,11 +352,12 @@ class Fx {
      * @param {DOMRect} rect - the slot's position
      * @param {string} slotClass - 'monster-space' or 'trap-space', so the card keeps its slot styling
      * @param {'destroy'|'leave'|'reveal'} kind
+     * @param {boolean} [turned] - draw it upside down, see Fx.turned
      */
-    static ghost(cardEl, rect, slotClass, kind = 'leave') {
+    static ghost(cardEl, rect, slotClass, kind = 'leave', turned = false) {
         if (!cardEl || !rect || rect.width === 0) return Promise.resolve();
         const wrap = document.createElement('div');
-        wrap.className = `fx-ghost ${slotClass} fx-${kind}`;
+        wrap.className = `fx-ghost ${slotClass} fx-${kind}${turned ? ' turned' : ''}`;
         Object.assign(wrap.style, {
             left: `${rect.left}px`,
             top: `${rect.top}px`,

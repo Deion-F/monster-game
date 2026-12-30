@@ -69,6 +69,7 @@ class Game {
         this.ui.addLogMessage(`${first.name} wins the coin flip and goes first`);
         if (this.mode === 'pass') await this.ui.showCover({ kind: 'start', to: first });
         this.setViewer(first);
+        if (this.mode !== 'pass') this.ui.showCoinFlip(first);
         this.startTurn();
     }
 

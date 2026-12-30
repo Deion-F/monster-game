@@ -108,6 +108,12 @@ const MATCH_MODES = {
         label: 'Pass & Play',
         note: '2 players, one phone. A cover screen hides hands between turns.',
         twoPlayer: true
+    },
+    tabletop: {
+        label: 'Tabletop',
+        note: 'Lay a tablet flat. Each side faces its owner.',
+        twoPlayer: true,
+        needsTablet: true // a phone has no room for two people's sides
     }
 };
 const DEFAULT_MATCH_MODE = 'bot';

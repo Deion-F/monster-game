@@ -1953,6 +1953,164 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
 }
 
 /* ------------------------------------------------------------------ */
+/* Tabletop: a tablet lying flat between two people.                   */
+/* The far side is turned to face its owner. When the other person is  */
+/* the one acting, the whole board turns (.flipped), so each side      */
+/* keeps its place on the table.                                       */
+/* ------------------------------------------------------------------ */
+
+body:not(.mode-tabletop) .only-tabletop {
+    display: none;
+}
+
+.peek-button {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.mode-tabletop .bot-stats,
+.mode-tabletop .bot-hand-corner,
+.mode-tabletop .bot-area {
+    rotate: 180deg;
+}
+
+/* Turning the area puts its rows in the wrong order, so swap them back: monsters face monsters */
+.mode-tabletop .bot-area {
+    flex-direction: column-reverse;
+}
+
+.mode-tabletop .bot-stats .crest { order: 2; }
+.mode-tabletop .bot-stats .crest-label { align-items: flex-end; }
+
+/* Both hands are the same size, each a fan in its owner's bottom-left corner */
+.mode-tabletop .bot-hand-fan {
+    --card-height: calc(var(--c) * 0.85);
+    left: calc(var(--card-width) * 0.35);
+    right: 0;
+    top: auto;
+    bottom: -16px;
+    width: auto;
+}
+
+.mode-tabletop .bot-hand-fan .card {
+    left: var(--fan-x, 0px);
+    right: auto;
+    top: auto;
+    bottom: calc(var(--card-height) * -0.16);
+    z-index: var(--fan-z, 1);
+    transform-origin: 50% 100%;
+}
+
+/* Face down until the owner looks */
+.mode-tabletop:not(.show-mine) .player-hand .card,
+.mode-tabletop:not(.show-mine) .player-area-human .trap-space .card.set-face-down {
+    opacity: 1 !important; /* choices dim or light the cards they concern */
+    filter: none;
+    outline: 0;
+}
+
+.mode-tabletop:not(.show-mine) .player-hand .card::after,
+.mode-tabletop:not(.show-mine) .player-area-human .trap-space .card.set-face-down::after,
+.mode-tabletop:not(.show-theirs) .bot-hand-fan .card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line-strong);
+    border-radius: inherit;
+    background: var(--card-back);
+    color: var(--text-soft);
+    font: 700 13px var(--font-body);
+}
+
+.mode-tabletop:not(.show-mine) .player-area-human .trap-space .card.set-face-down::after { content: 'Set'; }
+.mode-tabletop:not(.show-mine) .player-area-human .trap-space .card.trap-active::after { content: 'Armed'; border-color: var(--you); }
+
+/* ...and nothing hints at which card or trap could be used */
+.mode-tabletop:not(.show-mine) .player-hand .card.pickable,
+.mode-tabletop:not(.show-mine) .player-hand .card.hovered,
+.mode-tabletop:not(.show-mine) .player-hand .card:focus-visible {
+    z-index: var(--fan-z, 1);
+    transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg));
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+
+.mode-tabletop:not(.show-mine) .player-area-human .trap-space.pickable,
+.mode-tabletop:not(.show-mine) .player-area-human .trap-space.pickable .card {
+    outline: 0;
+    box-shadow: none;
+    animation: none;
+}
+
+/* The other person's turn to act: turn the board and what opens over it */
+.flipped .game-board,
+.flipped .dialog-content,
+.flipped .game-over-pop,
+.flipped .log-drawer,
+.flipped .attack-preview,
+.flipped .card-zoom {
+    rotate: 180deg;
+}
+
+.flipped .log-drawer {
+    left: auto;
+    right: 0;
+}
+
+.flipped .game-over-pop {
+    transform: translate(50%, 50%); /* also turned */
+}
+
+/* Deck and discard stay where they lie */
+.flipped .deck-cell { grid-column: 3; justify-self: start; }
+.flipped .discard-cell { grid-column: 1; justify-self: end; }
+
+/* Colors belong to the people, not to the side of the board */
+.flipped {
+    --you: var(--forgotten-purple);
+    --you-hover: #B5A2FC;
+    --bot: var(--sunflower);
+}
+
+/* A narrow window stacks the board, which can't face two people */
+@media (max-width: 900px) {
+    .mode-tabletop .game-container::after {
+        content: 'Turn the tablet sideways to keep playing';
+        position: fixed;
+        inset: 0;
+        z-index: 600;
+        display: grid;
+        place-items: center;
+        padding: 32px;
+        background: var(--ground);
+        font: 700 24px/1.3 var(--font-display);
+        text-align: center;
+    }
+}
+
+.fx-ghost.turned {
+    rotate: 180deg;
+}
+
+.fx-float.turned {
+    rotate: 180deg;
+    transform-origin: 0 0;
+}
+
+/* ------------------------------------------------------------------ */
 /* Action effects (js/fx.js)                                           */
 /* ------------------------------------------------------------------ */
 
