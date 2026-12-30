@@ -34,6 +34,8 @@ class UI {
         this._cover = null; // open cover screen {resolve}, see showCover
         this._redrawing = false; // drawing the other person's view: nothing moved, so animate nothing
         this._mineShown = false; // Tabletop: the hand and traps nearest the player are face up
+        this._touch = false; // the last press was a finger, not a mouse or key
+        this._tappedTarget = null; // attack target tapped once, showing its damage; a second tap attacks
 
         // A new UI is created for every match, but the page's elements persist.
         // Bind listeners once and route them to whichever UI is current.
@@ -94,8 +96,18 @@ class UI {
             if (!e.target.closest('.menu-wrap')) ui().toggleMenu(false);
         });
 
+        // Touch and mouse work differently in a few places (see isTouching)
+        document.addEventListener('pointerdown', (e) => { ui()._touch = e.pointerType === 'touch'; }, true);
+        document.addEventListener('keydown', () => { ui()._touch = false; }, true);
+
         // Fans, arrows and popups are placed in window coordinates, so redo them when the window changes
+        let wasPhone = ui().isPhone();
         window.addEventListener('resize', () => {
+            if (wasPhone !== ui().isPhone()) {
+                wasPhone = !wasPhone;
+                if (ui().prompt) ui().renderPrompt();
+                ui().updateGameState();
+            }
             ui().layoutHand();
             ui().renderBotHand();
             ui().hideAttackPreview();
@@ -140,7 +152,9 @@ class UI {
         // Card selection in hand
         const handEl = document.getElementById('player-hand');
         // Hover follows the fan slot under the pointer, not the zoomed card, which covers its neighbours
-        handEl.addEventListener('pointermove', (e) => ui().hoverHandCard(e.clientX, e.clientY));
+        handEl.addEventListener('pointermove', (e) => {
+            if (e.pointerType !== 'touch') ui().hoverHandCard(e.clientX, e.clientY);
+        });
         handEl.addEventListener('pointerleave', () => ui().hoverHandCard(null, null));
         handEl.addEventListener('click', (e) => {
             const cardElement = e.target.closest('.card');
@@ -200,6 +214,29 @@ class UI {
     }
 
     /**
+     * The one-screen layout for phones and tall narrow windows (same query as in css/styles.css)
+     * @returns {boolean}
+     */
+    isPhone() {
+        return window.matchMedia(UI.PHONE).matches;
+    }
+
+    /**
+     * Fingers can't hover: the damage preview opens on a first tap, and the zoom stays away
+     * @returns {boolean}
+     */
+    isTouching() {
+        return this._touch || window.matchMedia('(hover: none)').matches;
+    }
+
+    /**
+     * "Click" for a mouse, "Tap" for a finger
+     */
+    pressWords(text) {
+        return this.isTouching() ? text.replace(/\bClick\b/g, 'Tap').replace(/\bclick\b/g, 'tap') : text;
+    }
+
+    /**
      * Show what is left in the deck, as card faces grouped by suit
      */
     showDeckListDialog() {
@@ -221,6 +258,10 @@ class UI {
         document.getElementById('discard-list-note').textContent = latest
             ? `Grouped by suit, high to low. Last discarded: ${describeCard(latest)}, outlined.`
             : '';
+        // The phone layout has no room for the Joker pile
+        if (this.isPhone()) {
+            document.getElementById('discard-list-note').textContent += ` Jokers played: ${this.game.jokersPlayed || 0} of ${GAME_SETTINGS.JOKER_COUNT}.`;
+        }
         this.renderCardGrid(document.getElementById('discard-list'), pile, 'The discard pile is empty.', latest);
         dialog.classList.add('visible');
     }
@@ -307,6 +348,7 @@ class UI {
             const hpEl = document.getElementById(`${prefix}-health`);
             hpEl.textContent = p.health;
             const fraction = Math.max(0, Math.min(1, p.health / GAME_SETTINGS.STARTING_HEALTH));
+            document.querySelector(`.${prefix}-stats`).style.setProperty('--health', fraction); // the phone layout's bar
             const ring = document.getElementById(`${prefix}-health-ring`);
             ring.style.strokeDasharray = `${(fraction * circumference).toFixed(1)} ${circumference.toFixed(1)}`;
             ring.style.opacity = fraction > 0 ? '1' : '0';
@@ -379,14 +421,16 @@ class UI {
         const n = cards.length;
         if (n === 0) return;
         const width = cards[0].offsetWidth;
-        const room = Math.max(0, hand.clientWidth - width * 1.45); // the last card tilts outward
-        const step = n > 1 ? Math.min(width * 0.6, room / (n - 1)) : 0;
-        const spread = Math.min(36, 7 * (n - 1)); // total angle across the fan, in degrees
+        // On a phone the hand is a flat strip, overlapping only when it has to
+        const flat = this.isPhone();
+        const room = Math.max(0, hand.clientWidth - width * (flat ? 1 : 1.45)); // a fan's last card tilts outward
+        const step = n > 1 ? Math.min(flat ? width + 6 : width * 0.6, room / (n - 1)) : 0;
+        const spread = flat ? 0 : Math.min(36, 7 * (n - 1)); // total angle across the fan, in degrees
         cards.forEach((card, i) => {
             const t = n > 1 ? i / (n - 1) - 0.5 : 0; // -0.5 (left) to 0.5 (right)
             card.style.setProperty('--fan-x', `${(i * step).toFixed(1)}px`);
             card.style.setProperty('--fan-rot', `${(t * spread).toFixed(1)}deg`);
-            card.style.setProperty('--fan-y', `${(t * t * width * 0.5).toFixed(1)}px`);
+            card.style.setProperty('--fan-y', `${(flat ? 0 : t * t * width * 0.5).toFixed(1)}px`);
             card.style.setProperty('--fan-z', String(i + 1));
         });
     }
@@ -883,7 +927,8 @@ class UI {
         if (isPlayerTurn && !this.game.gameOver) {
             endPhaseBtn.disabled = false;
             const endsTurn = phase === PHASES.END || (phase === PHASES.SETUP && this.game.willSkipBattle(this.game.player));
-            endPhaseLabel.textContent = endsTurn ? 'End turn' : `End ${phase}`;
+            endPhaseLabel.textContent = endsTurn ? 'End turn'
+                : phase === PHASES.SETUP && this.isPhone() ? 'Go to Battle' : `End ${phase}`;
         } else {
             endPhaseBtn.disabled = true;
             endPhaseLabel.textContent = this.game.gameOver ? 'Game over' : `${this.game.bot.name}'s turn`;
@@ -1036,6 +1081,7 @@ class UI {
     renderBotHand() {
         const fan = document.getElementById('bot-hand-fan');
         const n = this.game.bot.hand.length;
+        document.getElementById('bot-hand-count').textContent = String(n);
         if (this.isTabletop()) {
             // The other person's own hand, facing them: face down (css) until they look
             fan.replaceChildren(...this.game.bot.hand.map(card => card.getElement(true)));
@@ -1118,9 +1164,10 @@ class UI {
                 if (this.isHiding()) return 'Show your hand to play a card, or end the phase.';
                 if (this.selectedCard && this.isTabletop()) return 'Tap a glowing space, or the card again to place it.';
                 if (this.selectedCard) {
-                    return `${describeCard(this.selectedCard)}: ${this.describeCardRole(this.selectedCard)}. Click a glowing space, or the card again to place it.`;
+                    return `${describeCard(this.selectedCard)}: ${this.describeCardRole(this.selectedCard)}. ${this.pressWords('Click')} a glowing space, or the card again to place it.`;
                 }
-                const setupHint = 'Pick a card, then a glowing space. Click a monster on your field to fuse it.';
+                const setupHint = this.pressWords('Pick a card, then a glowing space. Click a monster on your field to fuse it.');
+                if (this.isPhone() && !g.isAttackAllowedThisTurn(g.player)) return `No attacks this turn. ${setupHint}`;
                 return g.isAttackAllowedThisTurn(g.player)
                     ? setupHint
                     : `No attacks on the first turn: your Battle phase is skipped. ${setupHint}`;
@@ -1133,6 +1180,11 @@ class UI {
                     return g.player.monsterSpaces.some(s => s.card && s.card.canAttack())
                         ? 'Pick a glowing monster to attack with.'
                         : 'No monsters can attack. End the Battle phase.';
+                }
+                if (this.isTouching()) {
+                    return this.isDirectOnly()
+                        ? `Tap ${bot}'s side to attack directly, or your monster to cancel.`
+                        : `Tap a ${bot} monster to see the damage, then again to attack.`;
                 }
                 return this.isDirectOnly()
                     ? `Click ${bot}'s side to attack directly. Esc cancels.`
@@ -1192,8 +1244,18 @@ class UI {
         matchup.append(mine, ` vs ${target ? describeCard(target) : `${g.bot.name} directly`}`);
         line('preview-damage', outcome.damage);
         line('preview-result', outcome.result);
-        line('preview-action', target ? 'Click to attack' : `Click ${g.bot.name}'s side to attack`);
+        line('preview-action', this.pressWords(target
+            ? (this.isTouching() ? 'Tap again to attack' : 'Click to attack')
+            : `Click ${g.bot.name}'s side to attack`));
         tip.hidden = false;
+
+        // On a phone, over your trap row: nothing there matters while choosing a target
+        if (this.isPhone()) {
+            const row = document.querySelector('.player-area-human .trap-row').getBoundingClientRect();
+            tip.style.left = '12px';
+            tip.style.top = `${row.top}px`;
+            return;
+        }
 
         // Just outside the board on the target's side, level with it, so it never covers another card
         const anchor = target ? document.getElementById(`bot-monster-${index}`) : document.querySelector('.bot-area .monster-row');
@@ -1224,6 +1286,7 @@ class UI {
 
         if (this.isPickingAttack()) {
             this.cancelZoom();
+            if (this.isTouching()) return; // taps choose the target, see handleBotMonsterSpaceClick
             if (this.isDirectOnly()) return; // the direct-attack preview stays up until you act
             const index = space && space.id.startsWith('bot-monster') && space.classList.contains('highlight')
                 ? Number(space.dataset.index) : null;
@@ -1248,6 +1311,8 @@ class UI {
             }
             return;
         }
+
+        if (this.isTouching()) return this.cancelZoom();
 
         // Tabletop: a trap lying face down stays that way
         if (space && space.id.startsWith('player-trap') && this.isTabletop()) return this.cancelZoom();
@@ -1329,6 +1394,7 @@ class UI {
         const targetIndex = this.attackTarget.index;
         this.selectedSpace = null;
         this.attackTarget = null;
+        this._tappedTarget = null;
         this.hideAttackPreview();
         // The game handles the bot's trap response and resolves the attack
         this.game.processAttack(attackerIndex, targetIndex);
@@ -1572,6 +1638,7 @@ class UI {
 
             this.selectedSpace = spaceIndex;
             this.attackTarget = null;
+            this._tappedTarget = null;
 
             // With no monsters in the way, the only target is the bot itself: preview it straight away
             if (this.isDirectOnly()) this.attackTarget = { index: null };
@@ -1596,6 +1663,13 @@ class UI {
         } else {
             if (!this.game.board.getValidAttackTargets(this.game.player, this.game.bot).includes(spaceIndex)) return;
             this.attackTarget = { index: spaceIndex };
+            const tapped = `${this.selectedSpace}>${spaceIndex}`;
+            if (this.isTouching() && this._tappedTarget !== tapped) {
+                this._tappedTarget = tapped;
+                this.applyAttackSelectionHighlights();
+                this.showAttackPreview();
+                return;
+            }
         }
         this.confirmAttack();
     }
@@ -1744,9 +1818,14 @@ class UI {
             document.body.classList.toggle(`prompt-${tone}`, !!p && p.tone === tone);
         });
 
+        // On a phone, choices between a few cards open as a sheet that lists them
+        const sheet = !!p && this.isPhone() && !!(p.choices || p.tray);
+        document.body.classList.toggle('sheet-open', sheet);
+
         const panel = document.getElementById('prompt-panel');
         if (panel) {
             panel.hidden = !p;
+            panel.classList.toggle('sheet', sheet);
             panel.innerHTML = '';
             if (p) {
                 const make = (tag, cls, text) => {
@@ -1755,7 +1834,10 @@ class UI {
                     if (text) el.textContent = text;
                     return el;
                 };
-                panel.append(make('div', 'prompt-kicker', p.kicker), make('p', 'prompt-text', p.text));
+                panel.append(make('div', 'prompt-kicker', p.kicker),
+                    make('p', 'prompt-text', this.pressWords(sheet && p.sheetText ? p.sheetText : p.text)));
+                if (sheet && p.choices) panel.appendChild(this.renderChoices(p.choices()));
+                if (sheet && p.tray) panel.append(...this.renderTray(p));
                 const row = make('div', 'prompt-row');
                 row.appendChild(make('span', 'prompt-status', p.status ? p.status() : ''));
                 const actions = make('div', 'prompt-actions');
@@ -1809,6 +1891,84 @@ class UI {
         const i = Number(index);
         const card = (type === 'monster' ? player.monsterSpaces : player.trapSpaces)[i].card;
         return { zone: type === 'monster' ? 'field' : 'trap', owner: player, index: i, card };
+    }
+
+    /**
+     * A sheet's list of cards to answer with, each with what it would do
+     * @param {{card: Card, title: string, note: string, run: Function}[]} choices
+     * @returns {HTMLElement}
+     */
+    renderChoices(choices) {
+        const list = document.createElement('div');
+        list.className = 'sheet-choices';
+        choices.forEach(choice => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'sheet-choice';
+            const words = document.createElement('span');
+            words.className = 'sheet-words';
+            const title = document.createElement('span');
+            title.className = 'sheet-title';
+            title.textContent = choice.title;
+            const note = document.createElement('span');
+            note.className = 'sheet-note';
+            note.textContent = choice.note;
+            words.append(title, note);
+            const chip = Fx.chip(choice.card);
+            chip.setAttribute('aria-hidden', 'true');
+            button.append(chip, words);
+            button.addEventListener('click', () => choice.run());
+            list.appendChild(button);
+        });
+        return list;
+    }
+
+    /**
+     * A sheet's cards to pick several from, with a meter of their value so far
+     * @param {Object} p - the open prompt; its tray() gives {total, needed, groups: {label, zone, cards}[]}
+     * @returns {HTMLElement[]}
+     */
+    renderTray(p) {
+        const { total, needed, groups } = p.tray();
+        const picked = p.picked();
+        const meter = document.createElement('div');
+        meter.className = 'tray-meter';
+        meter.setAttribute('role', 'meter');
+        meter.setAttribute('aria-label', 'Sacrifice value');
+        meter.setAttribute('aria-valuemin', '0');
+        meter.setAttribute('aria-valuemax', String(needed));
+        meter.setAttribute('aria-valuenow', String(Math.min(total, needed)));
+        meter.classList.toggle('full', total >= needed);
+        meter.style.setProperty('--filled', String(Math.min(1, total / needed)));
+
+        const rows = groups.filter(group => group.cards.length > 0).map(group => {
+            const section = document.createElement('div');
+            section.className = 'tray-group';
+            const label = document.createElement('p');
+            label.className = 'tray-label';
+            label.textContent = group.label;
+            const row = document.createElement('div');
+            row.className = 'tray-cards';
+            group.cards.forEach(card => {
+                const value = getTotalCardValue([card]);
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'tray-card';
+                button.setAttribute('aria-pressed', String(picked.has(card.id)));
+                button.setAttribute('aria-label', `${describeCard(card)}, worth ${value}`);
+                const face = card.getElement(true);
+                face.setAttribute('aria-hidden', 'true');
+                const worth = document.createElement('span');
+                worth.className = 'tray-worth';
+                worth.textContent = `+${value}`;
+                button.append(face, worth);
+                button.addEventListener('click', () => this.promptPick(card, group.where(card)));
+                row.appendChild(button);
+            });
+            section.append(label, row);
+            return section;
+        });
+        return [meter, ...rows];
     }
 
     /**
@@ -2123,6 +2283,24 @@ class UI {
             canPick: (c, where) => isMonsterCard(c) && c.id !== card.id &&
                 (where.zone === 'hand' || (where.zone === 'field' && where.owner === player && !(fusing && c.id === fusing.id))),
             onPick: (c) => this.toggleSacrificeCard(c.id),
+            tray: () => ({
+                total: getTotalCardValue(this.sacrificeCards),
+                needed: required,
+                groups: [
+                    {
+                        label: 'From your field, frees its space',
+                        cards: player.monsterSpaces.map(s => s.card).filter(c => c && !(fusing && c.id === fusing.id)),
+                        where: c => ({ zone: 'field', owner: player, index: player.monsterSpaces.findIndex(s => s.card === c) })
+                    },
+                    {
+                        label: 'From your hand',
+                        cards: player.hand.filter(c => isMonsterCard(c) && c.id !== card.id),
+                        where: () => ({ zone: 'hand', owner: player, index: null })
+                    }
+                ]
+            }),
+            sheetText: `Pick monsters worth ${required} or more.` +
+                (this._requireFieldSacrifice ? ' Your field is full, so at least one must be on the field.' : ''),
             picked: () => new Set(this.sacrificeCards.map(c => c.id)),
             status: () => `${getTotalCardValue(this.sacrificeCards)} / ${required}`,
             actions: () => [
@@ -2389,8 +2567,62 @@ class UI {
                 : 'None of your set traps can answer this attack.',
             canPick: (c, where) => where.zone === 'trap' && where.owner === player && context.traps.some(t => t.id === c.id),
             onPick: (c) => this._chooseReactionTrap(context.traps.find(t => t.id === c.id)),
+            choices: () => context.traps.map(trap => ({
+                card: trap,
+                title: this.trapTitle(trap),
+                note: this.trapOutcome(trap, context),
+                run: () => this._chooseReactionTrap(trap)
+            })),
+            sheetText: `If you let it through: ${this.attackOutcome(context, context.halved || 0)}.`,
             actions: () => [{ label: 'Let it through', run: () => this._finishReaction(null) }]
         });
+    }
+
+    /**
+     * e.g. "King: Halve Attack"
+     */
+    trapTitle(trap) {
+        const names = { [CARD_VALUES.ACE]: 'Ace', [CARD_VALUES.JACK]: 'Jack', [CARD_VALUES.QUEEN]: 'Queen', [CARD_VALUES.KING]: 'King' };
+        return `${names[trap.value]}: ${getTrapName(trap.value)}`;
+    }
+
+    /**
+     * What an attack does if no other trap answers it, by the same rules as Board.handleAttack
+     * @param {Object} context - see promptTrapResponse
+     * @param {number} kings - how many Kings halve it
+     * @returns {string} - e.g. "your 6♥ is destroyed, you take 3"
+     */
+    attackOutcome({ attacker, attackerIndex, defender, defenderIndex }, kings) {
+        const attacking = attacker.monsterSpaces[attackerIndex].card;
+        const defending = defenderIndex === null ? null : defender.monsterSpaces[defenderIndex].card;
+        const strength = applyKingHalvings(calculateMonsterStrength(attacking), kings);
+        const takes = (player, damage) => this.isYou(player) ? `you take ${damage}` : `${player.name} takes ${damage}`;
+        const whose = (player, card) => `${this.isYou(player) ? 'your' : `${player.name}'s`} ${describeCard(card)}`;
+        if (!defending) return takes(defender, strength);
+        const defense = calculateMonsterStrength(defending);
+        if (strength > defense) return `${whose(defender, defending)} is destroyed, ${takes(defender, strength - defense)}`;
+        if (strength < defense) return `${whose(attacker, attacking)} is destroyed, ${takes(attacker, defense - strength)}`;
+        return `${whose(attacker, attacking)} and ${whose(defender, defending)} are both destroyed`;
+    }
+
+    /**
+     * What answering an attack with this trap would do
+     */
+    trapOutcome(trap, context) {
+        const attacking = context.attacker.monsterSpaces[context.attackerIndex].card;
+        const kings = context.halved || 0;
+        switch (trap.value) {
+            case CARD_VALUES.KING: {
+                const now = applyKingHalvings(calculateMonsterStrength(attacking), kings);
+                return `${now} becomes ${applyKingHalvings(calculateMonsterStrength(attacking), kings + 1)}: ${this.attackOutcome(context, kings + 1)}.`;
+            }
+            case CARD_VALUES.JACK:
+                return `Pick another monster for ${describeCard(attacking)} to hit.`;
+            default: {
+                const more = context.attacker.monsterSpaces.filter((s, i) => i !== context.attackerIndex && s.card && s.card.canAttack()).length;
+                return more > 0 ? `Stops this attack and the ${more} that could follow.` : 'Stops this attack and ends the Battle phase.';
+            }
+        }
     }
 
     /**
@@ -2479,6 +2711,15 @@ class UI {
                     : 'Click your glowing Queen to cancel it, or let it happen.',
                 canPick: (c, where) => where.zone === 'trap' && where.owner === player && queens.some(q => q.id === c.id),
                 onPick: (c) => this._finishQueenPrompt(queens.find(q => q.id === c.id)),
+                choices: () => queens.map(queen => ({
+                    card: queen,
+                    title: this.trapTitle(queen),
+                    note: base
+                        ? `Cancels their Queen, so your ${getTrapName(base.value)} goes through.`
+                        : `Cancels ${describeCard(trap)}.`,
+                    run: () => this._finishQueenPrompt(queen)
+                })),
+                sheetText: queens.length ? 'Cancel it with a Queen?' : 'You have no armed Queen to cancel it with.',
                 actions: () => [{ label: 'Don’t cancel', run: () => this._finishQueenPrompt(null) }]
             });
         });
@@ -2977,3 +3218,6 @@ UI.HOLD_MS = 600;
 
 // Tabletop: a press on "Show hand" longer than this only shows it while held
 UI.PEEK_MS = 350;
+
+// When the phone layout is on; keep it the same as the media query in css/styles.css
+UI.PHONE = '(max-width: 900px) and (min-height: 540px)';

@@ -11,3 +11,13 @@ Choices the designs and rules don't settle. Each works now and is easy to change
 | 05 | "Show hand" stays open after a quick tap, and only while pressed when held; the design says "Hold to show hand" | Playing a card while holding the button takes two hands, and many tablets ignore the second finger |
 | 05 | Set traps are face down for their owner too, until they show their hand | The other person sees the same screen |
 | 05 | Phones can't pick Tabletop | Two sides don't fit |
+| 06 | Undo goes back one card at a time, latest first | A later card can rest on an earlier one, like a fusion |
+| 06 | A Joker also locks what was placed before it | The Joker clears the board, so there is nothing to give back |
+| 06 | Undoing is written in the battle log, but a trap taken back isn't named | The other person shouldn't learn which trap it was |
+| 07 | No countdown or pause on the trap sheet, which the design shows | The rules have no time limit |
+| 07 | No "Best" tag on a trap and no suggested sacrifices | A wrong pick would mislead |
+| 07 | Attacking by touch takes two taps | There is no hover on a phone to preview the damage |
+| 07 | The sheets lie over the board instead of replacing it | You can still see the monsters you are deciding about |
+| 07 | Jokers played are listed in the discard viewer, and small cards have no type label | Room |
+| 07 | A full hand overlaps instead of scrolling | Every card stays in view |
+| 07 | Phones held sideways keep the older stacked page | The one-screen board needs the height |

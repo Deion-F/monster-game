@@ -24,6 +24,7 @@ Monster Card Battle is a 2-player strategic card game where each player tries to
 - Bot levels on the start screen: Medium is the bot described above; Easy only thinks about the current turn, misjudges often and forgets traps; Hard weighs every plan, never slips, and forces the fight when a match goes quiet
 - Pass & Play: two people share one device. A coin flip decides who starts, and a cover screen hides the board each time it changes hands: at the end of a turn, when an armed trap could answer an attack, and when the attacker gets it back
 - Tabletop: a tablet lies flat between two people and each side faces its owner. The board turns to whoever has to act, and hands and set traps stay face down until their owner looks (tap Show hand, or hold it for a quick look)
+- Phone layout: the whole duel on one screen held upright, with traps and sacrifices picked in a sheet at the bottom. The first tap on a target shows the damage and the second attacks
 - Comprehensive tutorial system
 - Strategic mechanics including fusions, traps, and sacrifices
 
