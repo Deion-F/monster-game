@@ -11,11 +11,14 @@
  *
  * The human stand-in (tools/sim/human-proxy.js) plays to win with sound rules of thumb.
  * The human always takes the first turn, as in the real game. --trace prints the battle log of each game.
+ * --balance is for tools/balance.js: the expert plays at the bot's own level, the two take turns going first,
+ * and the counts from tools/sim/tally.js are printed instead.
  * --level picks one of BOT_LEVELS in js/constants.js; --mistakes and --noise override its settings.
  */
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const { emptyTally, watchMatch } = require('./sim/tally');
 
 const args = process.argv.slice(2);
 const games = Number(args.find(a => /^\d+$/.test(a)) || 200);
@@ -24,6 +27,7 @@ const option = (name, fallback) => {
     return hit ? Number(hit.split('=')[1]) : fallback;
 };
 const quiet = args.includes('--quiet');
+const balance = args.includes('--balance') ? emptyTally() : null;
 const opponent = (args.find(a => a.startsWith('--opponent=')) || '--opponent=casual').split('=')[1];
 let seed = option('seed', 1);
 const mistakes = option('mistakes', NaN);
@@ -52,6 +56,7 @@ sandbox.window = sandbox;
 // Settings for the expert opponent's own mistakes (none by default)
 sandbox.expertMistakes = option('expert-mistakes', 0);
 sandbox.expertNoise = option('expert-noise', 0);
+sandbox.expertLevel = balance ? level : null;
 sandbox.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
 vm.createContext(sandbox);
 
@@ -115,14 +120,18 @@ class ExpertHuman {
                 };
             }
         });
-        this.engine = window.expertEngine === 'baseline' ? new BaselineBot(view) : new Bot(view);
-        this.engine.setMistakeRate(window.expertMistakes || 0, window.expertNoise || 0);
+        this.engine = window.expertEngine === 'baseline' ? new BaselineBot(view) : new Bot(view, window.expertLevel || undefined);
+        if (!window.expertLevel) this.engine.setMistakeRate(window.expertMistakes || 0, window.expertNoise || 0);
     }
     // Plays through the same path as a person: Setup, the End phase button, the upkeep prompt
     async playTurn() {
         const engine = this.engine;
         const game = this.game;
         engine.countUnseenCards();
+        if (window.expertLevel) {
+            engine.countQuietTurns();
+            engine.forgetTraps();
+        }
         await engine.runSetup();
         if (game.gameOver) return;
         game.endCurrentPhase();
@@ -143,13 +152,21 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 const stats = { botAttacks: 0, badAttacks: 0 };
 const calc = (card) => sandbox.calculateMonsterStrength ? sandbox.calculateMonsterStrength(card) : vm.runInContext('calculateMonsterStrength', sandbox)(card);
 
-async function playGame() {
+async function playGame(number) {
     const game = vm.runInContext('new Game()', sandbox);
     sandbox.game = game;
     sandbox.traceLog = args.includes('--trace') ? [] : null;
     sandbox.human = vm.runInContext(opponent === 'expert' ? 'new ExpertHuman(game)' : 'new HumanProxy(game)', sandbox);
     if (!Number.isNaN(mistakes) && game.botPlayer.setMistakeRate) game.botPlayer.setMistakeRate(mistakes, Number.isNaN(noise) ? undefined : noise);
-    game.startNewGame('Player', level);
+    let count = null;
+    if (balance) {
+        game.setupMatch('Player', level);
+        if (number % 2) game.currentPlayer = game.firstPlayer = game.bot;
+        count = watchMatch(game, c => c.value);
+        game.startTurn();
+    } else {
+        game.startNewGame('Player', level);
+    }
     if (!Number.isNaN(mistakes) && game.botPlayer.setMistakeRate) game.botPlayer.setMistakeRate(mistakes, Number.isNaN(noise) ? undefined : noise);
 
     // Count the bot's attacks, and those aimed at a monster stronger than the attacker
@@ -181,6 +198,7 @@ async function playGame() {
     const outcome = !game.gameOver ? 'unfinished'
         : game.bot.health > 0 && game.player.health <= 0 ? 'bot'
         : game.player.health > 0 && game.bot.health <= 0 ? 'human' : 'draw';
+    if (count) count(balance, game.gameOver);
     if (args.includes('--trace')) console.log(sandbox.traceLog.join('\n'));
     return { outcome, turns: game.turnCounter, botHp: game.bot.health, humanHp: game.player.health, jokers: game.jokersPlayed };
 }
@@ -190,13 +208,17 @@ async function playGame() {
     let turns = 0;
     const started = Date.now();
     for (let i = 0; i < games; i++) {
-        const r = await playGame();
+        const r = await playGame(i);
         tally[r.outcome]++;
         turns += r.turns;
         if (!quiet && (i + 1) % 50 === 0) {
             const done = i + 1;
             console.log(`${done} games: bot ${(100 * tally.bot / done).toFixed(1)}%, human ${(100 * tally.human / done).toFixed(1)}%`);
         }
+    }
+    if (balance) {
+        console.log(JSON.stringify(balance));
+        return;
     }
     const finished = games - tally.unfinished;
     console.log(JSON.stringify({
