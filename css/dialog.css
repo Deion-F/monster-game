@@ -101,6 +101,70 @@
     outline-offset: 1px;
 }
 
+/* A row of choices where one is picked: native radio buttons drawn as a segmented control */
+.choice-group {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.choice-group legend {
+    margin-bottom: 8px;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.choice-options {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--ground);
+}
+
+.choice {
+    position: relative;
+    flex: 1;
+    cursor: pointer;
+}
+
+.choice input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.choice span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-soft);
+}
+
+.choice input:checked + span {
+    background: var(--you);
+    color: var(--on-you);
+}
+
+.choice input:focus-visible + span {
+    outline: 2px solid var(--react);
+    outline-offset: 2px;
+}
+
+.choice-group .check-note {
+    min-height: 1.5em;
+    margin: 8px 0 0;
+}
 
 .modal-dialog .dialog-buttons {
     justify-content: stretch;

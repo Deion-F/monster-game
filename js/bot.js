@@ -28,12 +28,16 @@ const BOT_WEIGHTS = {
 class Bot {
     /**
      * @param {Game} game
+     * @param {string} [level] - key of BOT_LEVELS
      */
-    constructor(game) {
+    constructor(game, level = DEFAULT_BOT_LEVEL) {
         this.game = game;
-        this.mistakeRate = BOT_SETTINGS.MISTAKE_RATE;
-        this.noise = BOT_SETTINGS.JUDGEMENT_NOISE;
+        this.level = BOT_LEVELS[level];
+        this.mistakeRate = this.level.mistakeRate;
+        this.noise = this.level.noise;
         this.unseen = null;        // per-turn card counts the bot hasn't seen
+        this.lastHealths = null;   // both healths at the start of the bot's last turn
+        this.quietTurns = 0;       // its turns in a row since either changed
     }
 
     /**
@@ -54,6 +58,7 @@ class Bot {
         const game = this.game;
         if (game.gameOver || game.currentPlayer !== game.bot) return;
         this.countUnseenCards();
+        this.countQuietTurns();
         await delay(500);
 
         await this.runSetup();
@@ -118,7 +123,8 @@ class Bot {
             // Once an attack looks at least as good as holding back, attack: judgement noise only varies
             // which attack, so a close call never talks the bot out of thinning the human's field
             const stop = choices.find(c => c.stop);
-            const worthIt = choices.filter(c => !c.stop && c.value >= stop.value);
+            const worthIt = choices.filter(c => !c.stop && (c.value >= stop.value ||
+                (!c.reckless && c.value >= stop.value - this.impatience())));
             const choice = this.pick(worthIt.length > 0 ? worthIt : choices);
             if (!choice || choice.stop) break;
 
@@ -325,6 +331,23 @@ class Bot {
         return Math.random() < this.mistakeRate;
     }
 
+    /**
+     * Count the bot's turns in a row in which nobody lost health
+     */
+    countQuietTurns() {
+        const healths = `${this.game.player.health}/${this.game.bot.health}`;
+        this.quietTurns = healths === this.lastHealths ? this.quietTurns + 1 : 0;
+        this.lastHealths = healths;
+    }
+
+    /**
+     * How much worse than holding back an attack may look and still be made, in health points.
+     * Grows once the match has been quiet for longer than the level's patience.
+     */
+    impatience() {
+        return this.level.patience ? Math.max(0, this.quietTurns - this.level.patience) * 2 : 0;
+    }
+
     // ------------------------------------------------------------------
     // Setup planning
     // ------------------------------------------------------------------
@@ -387,7 +410,7 @@ class Bot {
         plans.forEach(p => this.addTraps(p));
         plans.forEach(p => { p.quick = this.evaluate(p.S); });
         plans.sort((a, b) => b.quick - a.quick);
-        const shortlist = plans.slice(0, BOT_SETTINGS.PLAN_SHORTLIST);
+        const shortlist = plans.slice(0, this.level.planShortlist);
         if (!shortlist.includes(plans.find(p => p.actions.length === p.trapActions))) {
             const idle = plans.find(p => p.actions.length === p.trapActions);
             if (idle) shortlist.push(idle);

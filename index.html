@@ -20,6 +20,12 @@
                     <label for="player-name">Your Name:</label>
                     <input type="text" id="player-name" name="player-name" maxlength="20" placeholder="Enter your name" value="Player" autocomplete="off" />
                 </div>
+                <fieldset class="choice-group">
+                    <legend>Bot level</legend>
+                    <!-- One radio button per level in BOT_LEVELS, added by js/main.js -->
+                    <div id="level-options" class="choice-options"></div>
+                    <p id="level-note" class="check-note" aria-live="polite"></p>
+                </fieldset>
                 <label class="check-group" for="god-mode">
                     <input type="checkbox" id="god-mode" name="god-mode" />
                     <span>
@@ -52,7 +58,7 @@
                 </div>
                 <div class="crest-label">
                     <span id="bot-name" class="player-name">Bot</span>
-                    <span id="bot-sub" class="crest-sub">Plans a few turns ahead</span>
+                    <span id="bot-sub" class="crest-sub"></span>
                 </div>
             </section>
 

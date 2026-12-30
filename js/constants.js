@@ -67,6 +67,27 @@ const BOT_SETTINGS = {
     PLAN_SHORTLIST: 24    // Setup plans looked ahead in full each turn
 };
 
+// The levels offered on the start screen. Win rates are from tools/simulate.js (see README.md).
+const BOT_LEVELS = {
+    medium: {
+        label: 'Medium',
+        note: 'Plans a few turns ahead, with the odd mistake',
+        mistakeRate: BOT_SETTINGS.MISTAKE_RATE,
+        noise: BOT_SETTINGS.JUDGEMENT_NOISE,
+        planShortlist: BOT_SETTINGS.PLAN_SHORTLIST
+    },
+    hard: {
+        label: 'Hard',
+        note: 'Weighs every plan and never slips',
+        mistakeRate: 0,
+        noise: 0,
+        planShortlist: 200,
+        patience: 6    // turns of its own with no damage to anyone before it starts forcing attacks,
+                       // so two careful sides can't wait each other out for the rest of the match
+    }
+};
+const DEFAULT_BOT_LEVEL = 'medium';
+
 const PLAYER_TYPES = {
     HUMAN: 'human',
     BOT: 'bot'

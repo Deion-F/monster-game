@@ -2,7 +2,7 @@
 /**
  * Play the bot against a human stand-in, headless, using the real game code.
  *
- *   node tools/simulate.js [games=200] [--seed=1] [--mistakes=0.05] [--noise=4] [--opponent=casual|expert] [--quiet] [--trace]
+ *   node tools/simulate.js [games=200] [--seed=1] [--level=medium|hard] [--mistakes=0.05] [--noise=4] [--opponent=casual|expert] [--quiet] [--trace]
  *
  * Opponents:
  *   casual - tools/sim/human-proxy.js: sound rules of thumb, plays to win (default)
@@ -11,7 +11,7 @@
  *
  * The human stand-in (tools/sim/human-proxy.js) plays to win with sound rules of thumb.
  * The human always takes the first turn, as in the real game. --trace prints the battle log of each game.
- * Bot settings default to BOT_SETTINGS in js/constants.js; --mistakes and --noise override them.
+ * --level picks one of BOT_LEVELS in js/constants.js; --mistakes and --noise override its settings.
  */
 const fs = require('fs');
 const path = require('path');
@@ -28,6 +28,7 @@ const opponent = (args.find(a => a.startsWith('--opponent=')) || '--opponent=cas
 let seed = option('seed', 1);
 const mistakes = option('mistakes', NaN);
 const noise = option('noise', NaN);
+const level = (args.find(a => a.startsWith('--level=')) || '--level=medium').split('=')[1];
 
 // Seeded random numbers so runs are repeatable
 function random() {
@@ -85,6 +86,10 @@ const baselineFile = path.join(__dirname, 'sim', 'bot-baseline.js');
 if (fs.existsSync(baselineFile)) {
     const source = fs.readFileSync(baselineFile, 'utf8').replace(/\bclass Bot\b/, 'class BaselineBot').replace(/\bBOT_WEIGHTS\b/g, 'BASELINE_WEIGHTS');
     vm.runInContext(source, sandbox, { filename: 'bot-baseline.js' });
+}
+if (!vm.runInContext('Object.keys(BOT_LEVELS)', sandbox).includes(level)) {
+    console.error(`Unknown level "${level}"`);
+    process.exit(1);
 }
 sandbox.expertEngine = (args.find(a => a.startsWith('--expert-engine=')) || '--expert-engine=current').split('=')[1];
 
@@ -144,7 +149,7 @@ async function playGame() {
     sandbox.traceLog = args.includes('--trace') ? [] : null;
     sandbox.human = vm.runInContext(opponent === 'expert' ? 'new ExpertHuman(game)' : 'new HumanProxy(game)', sandbox);
     if (!Number.isNaN(mistakes) && game.botPlayer.setMistakeRate) game.botPlayer.setMistakeRate(mistakes, Number.isNaN(noise) ? undefined : noise);
-    game.startNewGame('Player');
+    game.startNewGame('Player', level);
     if (!Number.isNaN(mistakes) && game.botPlayer.setMistakeRate) game.botPlayer.setMistakeRate(mistakes, Number.isNaN(noise) ? undefined : noise);
 
     // Count the bot's attacks, and those aimed at a monster stronger than the attacker
