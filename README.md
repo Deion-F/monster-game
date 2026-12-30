@@ -76,7 +76,7 @@ Monster Card Battle is a 2-player strategic card game where each player tries to
 
 ### Special Mechanics
 
-- **Fusions**: Fuse two monsters of different values, at least one on your field; strength is the sum. A fusion can't be fused again
+- **Fusions**: Fuse a monster on your field with a lower one from your hand; strength is the sum. A big monster fused from your hand still needs its sacrifices. A fusion can't be fused again
 - **Fusion upkeep**: One monster card per fusion each End Phase; an unpaid fusion breaks apart, leaving its stronger card on the field and discarding the weaker one
 - **Deck reshuffle**: When the deck runs out, the discard pile becomes the new deck
 - **Draws**: If both players reach 0 health together, the game is a draw
@@ -107,5 +107,6 @@ The code is organized into modular components:
 - `js/bot.js`: AI opponent logic (tuning in `BOT_SETTINGS`, `js/constants.js`)
 - `tools/simulate.js`: plays the bot against simulated opponents in Node to measure its win rate (`node tools/simulate.js 500 --opponent=casual|expert`)
 - `js/game.js`: Main game controller
+- `tests/`: the rules above as automated tests, run on the real game code with nothing to install (`node --test`, Node 22 or later). Run them before every commit
 - `js/tutorial.js`: Tutorial system
 - `js/main.js`: Game initialization and event handlers
