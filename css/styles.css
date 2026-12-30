@@ -136,7 +136,12 @@ button:focus-visible,
 /* Layout: the board in the middle, each player owning two corners     */
 /* ------------------------------------------------------------------ */
 
+.bot-hand-count {
+    display: none; /* only the phone layout is too small to count the cards */
+}
+
 .game-container {
+    touch-action: manipulation; /* two quick taps are two taps, not a zoom */
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
@@ -1922,10 +1927,10 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
 }
 
 /* ------------------------------------------------------------------ */
-/* Narrow screens: stack everything and let the page scroll            */
+/* Phones held sideways: stack everything and let the page scroll      */
 /* ------------------------------------------------------------------ */
 
-@media (max-width: 900px) {
+@media (max-width: 900px) and (max-height: 539.98px) {
     :root {
         --c: 104px;
     }
@@ -1956,6 +1961,489 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     .hint-line { text-align: center; }
     .center-rule { display: none; }
     .phase-steps li { padding: 0 10px; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Phones and tall narrow windows: the whole duel on one screen.       */
+/* The corners are taken apart (display: contents), so each piece gets */
+/* its own row in a single column. Same query as UI.PHONE in js/ui.js. */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 900px) and (min-height: 540px) {
+    /*
+     * The rows other than cards take about 342px. The cards take 3.5 card heights on the
+     * board and 1 in the hand.
+     */
+    :root {
+        --c: clamp(58px, min(calc((100vh - 342px) / 4.5), calc((100vw - 48px) / 2.54)), 180px);
+    }
+
+    @supports (height: 100dvh) {
+        :root {
+            --c: clamp(58px, min(calc((100dvh - 342px) / 4.5), calc((100vw - 48px) / 2.54)), 180px);
+        }
+    }
+
+    .game-container {
+        height: auto;
+        overflow: visible;
+    }
+
+    .game-board {
+        position: relative;
+        height: auto;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 4px max(12px, calc((100vw - 560px) / 2)) max(10px, env(safe-area-inset-bottom));
+        grid-template-columns: 52px minmax(0, 1fr) 70px;
+        grid-template-rows: none;
+        grid-template-areas:
+            "menu turn log"
+            "bot bot backs"
+            "theirs theirs theirs"
+            "deck phases discard"
+            "mine mine mine"
+            "me me me"
+            "hint hint hint"
+            "hand hand hand"
+            "undo end end";
+        gap: 6px 8px;
+        align-content: space-between;
+        align-items: center;
+    }
+
+    .board-panel,
+    .center-area,
+    .turn-tracker,
+    .hand-corner,
+    .player-corner,
+    .corner-controls {
+        display: contents;
+    }
+
+    .center-rule,
+    .crest-ring,
+    .joker-pile,
+    .key-hint,
+    .monster-space .card-type,
+    .player-hand .card-type {
+        display: none;
+    }
+
+    /* Top bar */
+    .menu-wrap { grid-area: menu; }
+    .turn-caption { grid-area: turn; justify-content: center; font-size: 14px; }
+    #log-btn { grid-area: log; justify-self: end; }
+
+    .menu-wrap .icon-button,
+    #log-btn {
+        width: 44px;
+        height: 44px;
+        border-color: transparent;
+    }
+
+    .game-menu {
+        left: 0;
+        right: auto;
+        top: calc(100% + 4px);
+        bottom: auto;
+        z-index: 70;
+    }
+
+    /* Health: a bar with the name and number over it */
+    .crest-group {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: baseline;
+        gap: 4px 8px;
+    }
+
+    .bot-stats { grid-area: bot; align-self: center; }
+    .player-stats { grid-area: me; }
+
+    .crest-group::after {
+        content: '';
+        grid-column: 1 / -1;
+        height: 6px;
+        border-radius: 3px;
+        background: linear-gradient(var(--bar), var(--bar)) 0 0 / calc(var(--health, 1) * 100%) 100% no-repeat var(--line);
+        transition: background-size 0.5s ease;
+    }
+
+    .bot-stats { --bar: var(--bot); }
+    .player-stats { --bar: var(--you); }
+    .crest-group.low { --bar: var(--danger); }
+
+    .crest {
+        grid-column: 2;
+        grid-row: 1;
+        width: auto;
+        height: auto;
+        border-radius: 8px;
+    }
+
+    .crest-value {
+        position: static;
+        flex-direction: row;
+        align-items: baseline;
+        gap: 4px;
+    }
+
+    .health-value { font-size: 20px; }
+
+    .crest-label,
+    .player-stats .crest-label {
+        grid-column: 1;
+        grid-row: 1;
+        flex-direction: row;
+        align-items: baseline;
+        gap: 8px;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+    .player-name {
+        font-size: 16px;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .low-tag { font-size: 10px; }
+
+    /* Their hand: a few small backs and a number */
+    .bot-hand-corner {
+        grid-area: backs;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+    }
+
+    .bot-hand-fan {
+        --card-height: 26px;
+        --card-width: 18px;
+        position: relative;
+        right: auto;
+        top: auto;
+        flex: 1;
+        width: auto;
+    }
+
+    .bot-hand-fan .card {
+        top: 0;
+        box-shadow: none;
+    }
+
+    .bot-hand-count {
+        display: block;
+        font: 700 15px var(--font-display);
+        color: var(--text-soft);
+    }
+
+    /* Board */
+    .bot-area { grid-area: theirs; }
+    .player-area-human { grid-area: mine; }
+
+    .player-area {
+        padding: 4px 0;
+    }
+
+    .monster-space,
+    .trap-space {
+        border-radius: 8px;
+    }
+
+    .deck-cell { grid-area: deck; justify-self: center; }
+    .discard-cell { grid-area: discard; justify-self: center; }
+
+    .pile {
+        gap: 0;
+        padding: 2px 6px;
+    }
+
+    .pile-stack,
+    #deck-stack {
+        --card-height: 40px;
+        --card-width: 28px;
+        width: 38px;
+        height: 46px;
+    }
+
+    /* The words are in the buttons' labels; the number is enough here */
+    .pile-label {
+        font-size: 0;
+        letter-spacing: 0;
+    }
+
+    .pile-count { font-size: 13px; }
+
+    .phase-steps {
+        grid-area: phases;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .phase-steps li {
+        padding: 0;
+        font-size: 12px;
+        line-height: 30px;
+        text-align: center;
+    }
+
+    /* Small cards: larger ranks and strengths, no type label */
+    .card-value { font-size: calc(var(--card-height) * 0.22); }
+    .card-content { font-size: calc(var(--card-height) * 0.32); }
+
+    .monster-strength,
+    .fusion-value {
+        min-width: calc(var(--card-height) * 0.25);
+        height: calc(var(--card-height) * 0.25);
+        font-size: calc(var(--card-height) * 0.15);
+        line-height: calc(var(--card-height) * 0.25);
+    }
+
+    .trap-space .card { padding: 4px 2px 30%; }
+    .trap-space .card-value { font-size: calc(var(--trap-height) * 0.26); }
+    .trap-space .trap-status-badge { bottom: 5%; letter-spacing: 0; }
+
+    /* The rank painted into an illustration is too small to read here */
+    .player-hand .card.has-art .card-value {
+        visibility: visible;
+        padding: 1px 4px;
+        border-radius: 4px;
+        background: var(--card-face);
+    }
+
+    /* Two lines, kept free, so the board doesn't move when the hint changes */
+    .hint-line {
+        grid-area: hint;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        max-width: none;
+        height: 40px;
+        overflow: hidden;
+        font-size: 13px;
+        line-height: 1.35;
+        text-align: center;
+    }
+
+    .hint-line:empty { display: flex; }
+
+    /* Your hand: a flat strip */
+    .player-hand {
+        --card-width: calc(var(--card-height) * 0.66);
+        grid-area: hand;
+        position: relative;
+        left: auto;
+        bottom: auto;
+        margin-bottom: calc(var(--card-height) * 0.16);
+    }
+
+    /* Thumb row */
+    #undo-btn {
+        grid-area: undo;
+        width: 52px;
+        height: 52px;
+    }
+
+    #end-phase-btn {
+        grid-area: end;
+        height: 52px;
+        justify-content: center;
+    }
+
+    .end-text { align-items: center; }
+
+    /* While choosing, these keep their place so the board stays still */
+    .prompting .hint-line { display: flex; visibility: hidden; }
+    .prompting .menu-wrap { display: block; visibility: hidden; }
+    .prompting #undo-btn,
+    .prompting #end-phase-btn { display: flex; visibility: hidden; }
+
+    /* Choices made on the board: asked over your health and hint, leaving monsters and hand in reach */
+    .prompt-panel,
+    .player-corner .prompt-panel {
+        position: absolute;
+        grid-row: me-start / hint-end;
+        grid-column: 1 / -1;
+        left: 0;
+        right: 0;
+        top: auto;
+        bottom: 0;
+        width: auto;
+    }
+
+    .prompt-button {
+        min-height: 44px;
+        padding: 0 16px;
+        font-size: 15px;
+    }
+
+    /* Choices between a few cards: a sheet over the bottom of the screen */
+    .prompt-panel.sheet {
+        position: fixed;
+        z-index: 60;
+        max-width: 560px;
+        max-height: 80vh;
+        margin: 0 auto;
+        padding: 18px 16px max(16px, env(safe-area-inset-bottom));
+        gap: 12px;
+        overflow-y: auto;
+        border-width: 2px 0 0;
+        border-radius: 20px 20px 0 0;
+    }
+
+    .sheet .prompt-kicker { font-size: 18px; }
+    .sheet .prompt-text { font-size: 14px; }
+    .sheet .prompt-status { font-size: 20px; }
+    .sheet .prompt-row { gap: 12px; }
+    .sheet .prompt-actions { flex: 1; }
+
+    .sheet .prompt-button {
+        flex: 1;
+        min-height: 52px;
+        border-radius: 12px;
+    }
+
+    /* Arrows point at the board, not over the sheet */
+    .sheet-open #fx-layer { z-index: 55; }
+
+    /* The damage preview lies across your trap row (see UI.showAttackPreview) */
+    .attack-preview {
+        width: auto;
+        right: 12px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 2px 12px;
+        padding: 8px 14px;
+    }
+
+    .attack-preview .preview-kicker { display: none; }
+    .attack-preview .preview-damage { grid-column: 2; grid-row: 1; font-size: 22px; }
+    .attack-preview .preview-matchup { grid-column: 1; grid-row: 1; align-self: center; }
+    .attack-preview .preview-result { grid-column: 1; grid-row: 2; }
+
+    .attack-preview .preview-action {
+        grid-column: 2;
+        grid-row: 2;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        color: var(--text);
+    }
+
+    /* Deck and discard viewers */
+    .card-list { --card-height: 78px; --card-width: 55px; }
+
+    .card-grid-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .card-grid-label { flex: none; }
+}
+
+/* The shortest phones: give up some air before the cards get smaller */
+@media (max-width: 900px) and (min-height: 540px) and (max-height: 640px) {
+    .game-board { row-gap: 2px; padding-bottom: 4px; }
+    .hint-line { height: 34px; font-size: 12px; }
+    #undo-btn,
+    #end-phase-btn { height: 46px; }
+}
+
+/* A sheet's list of traps to answer with */
+.sheet-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sheet-choice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 10px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--surface-sunken);
+    text-align: left;
+    cursor: pointer;
+}
+
+.sheet-choice .fx-chip {
+    flex: 0 0 auto;
+    width: 38px;
+    height: 53px;
+    font-size: 16px;
+    line-height: 53px;
+}
+
+.sheet-words {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+}
+
+.sheet-title { font-size: 15px; font-weight: 700; }
+.sheet-note { font-size: 13px; color: var(--text-soft); }
+
+/* A sheet's cards to sacrifice, and how much they add up to */
+.tray-meter {
+    height: 10px;
+    border-radius: 5px;
+    background: linear-gradient(var(--pick), var(--pick)) 0 0 / calc(var(--filled, 0) * 100%) 100% no-repeat var(--line);
+    transition: background-size 0.2s ease;
+}
+
+.tray-meter.full { --pick: var(--success); }
+
+.tray-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tray-label { font-size: 13px; color: var(--text-muted); }
+
+.tray-cards {
+    --card-height: 84px;
+    --card-width: 60px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.tray-card {
+    position: relative;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    cursor: pointer;
+}
+
+.tray-card .card { pointer-events: none; }
+.tray-card .card-type { display: none; }
+
+.tray-card[aria-pressed="true"] {
+    outline: 3px solid var(--success);
+    outline-offset: 2px;
+}
+
+.tray-worth {
+    position: absolute;
+    right: 5px;
+    bottom: 4px;
+    font: 700 13px var(--font-display);
+    color: var(--card-ink);
 }
 
 /* ------------------------------------------------------------------ */

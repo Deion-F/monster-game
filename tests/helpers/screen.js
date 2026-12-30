@@ -13,7 +13,7 @@ for (const from of ['jsdom', process.env.JSDOM_PATH].filter(Boolean)) {
     try { ({ JSDOM } = require(from)); break; } catch (e) { /* not installed */ }
 }
 
-function openPage({ width = 1440, height = 900 } = {}) {
+function openPage({ width = 1440, height = 900, touch = false } = {}) {
     const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     const files = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
     const dom = new JSDOM(html.replace(/<script src=.*<\/script>/g, '').replace(/<link .*>/g, ''),
@@ -35,7 +35,10 @@ function openPage({ width = 1440, height = 900 } = {}) {
     window.document.getAnimations = () => [];
     window.matchMedia = query => {
         const max = /max-width:\s*(\d+)px/.exec(query);
-        return { matches: max ? width <= Number(max[1]) : false, addEventListener() {}, removeEventListener() {} };
+        const min = /min-height:\s*(\d+)px/.exec(query);
+        const matches = query === '(hover: none)' ? touch
+            : !!max && width <= Number(max[1]) && (!min || height >= Number(min[1]));
+        return { matches, addEventListener() {}, removeEventListener() {} };
     };
     const realTimeout = window.setTimeout.bind(window);
     window.setTimeout = (fn, ms, ...args) => realTimeout(fn, 0, ...args);
