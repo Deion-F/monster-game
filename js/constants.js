@@ -69,6 +69,15 @@ const BOT_SETTINGS = {
 
 // The levels offered on the start screen. Win rates are from tools/simulate.js (see README.md).
 const BOT_LEVELS = {
+    easy: {
+        label: 'Easy',
+        note: 'Plays for this turn, often misjudges and forgets some of its traps',
+        mistakeRate: 0.35,
+        noise: 15,
+        planShortlist: BOT_SETTINGS.PLAN_SHORTLIST,
+        thisTurnOnly: true,  // judges a plan by its own battle, not by your reply
+        forgetTrap: 0.4      // chance, each turn, that a trap in its hand is left there
+    },
     medium: {
         label: 'Medium',
         note: 'Plans a few turns ahead, with the odd mistake',
