@@ -14,19 +14,37 @@
     <!-- Welcome Dialog -->
     <dialog id="welcome-dialog" class="modal-dialog">
         <div class="dialog-content">
-            <h2>Welcome to Monster Card Battle</h2>
+            <h2>Monster Card Battle</h2>
+            <p class="welcome-tagline">A monster duel for one standard deck.</p>
             <div class="welcome-form">
-                <div class="input-group">
-                    <label for="player-name">Your Name:</label>
-                    <input type="text" id="player-name" name="player-name" maxlength="20" placeholder="Enter your name" value="Player" autocomplete="off" />
-                </div>
                 <fieldset class="choice-group">
+                    <legend>Play</legend>
+                    <!-- One radio button per way to play in MATCH_MODES, added by js/main.js -->
+                    <div id="mode-options" class="mode-options"></div>
+                    <div class="mode mode-later">
+                        <span class="mode-body">
+                            <span class="mode-label">Online <span class="soon-tag">Later</span></span>
+                            <span class="check-note">Two devices with an invite link</span>
+                        </span>
+                    </div>
+                </fieldset>
+                <div class="name-fields">
+                    <div class="input-group">
+                        <label id="player-name-title" for="player-name">Your name</label>
+                        <input type="text" id="player-name" name="player-name" maxlength="20" placeholder="Player" value="" autocomplete="off" />
+                    </div>
+                    <div class="input-group only-two">
+                        <label for="second-name">Second player</label>
+                        <input type="text" id="second-name" name="second-name" maxlength="20" placeholder="Player 2" value="" autocomplete="off" />
+                    </div>
+                </div>
+                <fieldset class="choice-group only-bot">
                     <legend>Bot level</legend>
                     <!-- One radio button per level in BOT_LEVELS, added by js/main.js -->
                     <div id="level-options" class="choice-options"></div>
                     <p id="level-note" class="check-note" aria-live="polite"></p>
                 </fieldset>
-                <label class="check-group" for="god-mode">
+                <label class="check-group only-bot" for="god-mode">
                     <input type="checkbox" id="god-mode" name="god-mode" />
                     <span>
                         <span class="check-title">God mode</span>
@@ -257,6 +275,29 @@
             </div>
         </dialog>
     </div>
+
+    <!-- Cover between two people sharing one phone: hides the board while it changes hands (see UI.showCover) -->
+    <section id="cover" class="cover" role="dialog" aria-modal="true" aria-labelledby="cover-title" aria-describedby="cover-text" hidden>
+        <div class="cover-body">
+            <p id="cover-kicker" class="cover-kicker"></p>
+            <h2 id="cover-title" class="cover-title"></h2>
+            <p id="cover-text" class="cover-text"></p>
+            <div id="cover-recap" class="cover-recap">
+                <h3 id="cover-recap-title"></h3>
+                <ul id="cover-events" class="cover-events"></ul>
+                <dl class="cover-healths">
+                    <div><dt id="cover-name-0"></dt><dd id="cover-health-0"></dd></div>
+                    <div><dt id="cover-name-1"></dt><dd id="cover-health-1"></dd></div>
+                </dl>
+            </div>
+        </div>
+        <div class="cover-actions">
+            <button id="cover-open" type="button" class="cover-button hold"><span id="cover-open-label"></span></button>
+            <p id="cover-hold-note" class="cover-note">Press and hold</p>
+            <button id="cover-look" type="button" class="cover-button"></button>
+            <button id="cover-pass" type="button" class="cover-button quiet"></button>
+        </div>
+    </section>
 
         <!-- Welcome dialog, Start Game and How to Play are wired up in js/main.js -->
         <!-- Game scripts -->

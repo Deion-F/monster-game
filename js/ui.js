@@ -28,6 +28,11 @@ class UI {
         this._zoomSource = null; // card element being zoomed (or about to be)
         this.prompt = null; // open board prompt (sacrifice, trap response, upkeep...), see startPrompt
         this._heldTraps = new Map(); // trap space id -> sprung trap still shown there, see holdTrap
+        this._shownAttack = null; // the attack being resolved, to mark it again when the screen changes hands
+        this._events = []; // every log message with its turn, for the cover screen's recap
+        this._attackStart = 0; // index in _events of the latest attack
+        this._cover = null; // open cover screen {resolve}, see showCover
+        this._redrawing = false; // drawing the other person's view: nothing moved, so animate nothing
 
         // A new UI is created for every match, but the page's elements persist.
         // Bind listeners once and route them to whichever UI is current.
@@ -67,6 +72,11 @@ class UI {
         });
         on('log-close', () => ui().toggleLog(false));
         on('game-over-log', () => ui().toggleLog(true));
+
+        // Cover screen between two people sharing a phone
+        this.bindHold(document.getElementById('cover-open'), () => ui().answerCover('open'));
+        on('cover-look', () => ui().answerCover('open'));
+        on('cover-pass', () => ui().answerCover('pass'));
 
         // Menu (rules, new game, concede). Choosing an item closes it; so does clicking elsewhere.
         on('menu-btn', () => ui().toggleMenu());
@@ -159,7 +169,10 @@ class UI {
         on('concede-btn', () => {
             const game = ui().game;
             if (game.gameOver) return;
-            if (confirm('Concede this duel? It counts as a loss.')) game.endGame('bot');
+            const question = game.twoPlayer
+                ? `${game.player.name}, concede this duel? ${game.bot.name} wins.`
+                : 'Concede this duel? It counts as a loss.';
+            if (confirm(question)) game.endGame('bot');
         });
 
         // Rules button opens the tutorial
@@ -251,6 +264,8 @@ class UI {
      */
     initialize() {
         this.renderPrompt(); // clears any prompt left over from a previous match
+        this.hideCover();
+        Object.keys(MATCH_MODES).forEach(mode => document.body.classList.toggle(`mode-${mode}`, mode === this.game.mode));
         this.updateGameState();
         TutorialManager.initializeTutorial();
     }
@@ -535,6 +550,10 @@ class UI {
         [this.game.player, this.game.bot].forEach(p => {
             [...p.monsterSpaces, ...p.trapSpaces].forEach(s => { if (s.card) now.set(s.card.id, s.card); });
         });
+        if (this._redrawing) {
+            this._boardCards = now;
+            return;
+        }
 
         const sounds = new Set(); // one of each per render, however many slots changed
         before.forEach((old, spaceId) => {
@@ -693,10 +712,24 @@ class UI {
     }
 
     /**
+     * Whether to call a player "you". Two people sharing a screen both read it, so they go by name.
+     */
+    isYou(player) {
+        return !this.game.twoPlayer && player === this.game.player;
+    }
+
+    /**
+     * "Your turn" or "Bot's turn"
+     */
+    turnLabel(player) {
+        return this.isYou(player) ? 'Your turn' : `${player.name}'s turn`;
+    }
+
+    /**
      * "Your 4♦" or "Bot's 4♦"
      */
     ownerLabel(player, card, capitalize = false) {
-        if (player === this.game.player) return `${capitalize ? 'Your' : 'your'} ${describeCard(card)}`;
+        if (this.isYou(player)) return `${capitalize ? 'Your' : 'your'} ${describeCard(card)}`;
         return `${player.name}'s ${describeCard(card)}`;
     }
 
@@ -797,7 +830,7 @@ class UI {
 
         const phaseIndicator = document.getElementById('phase-indicator');
         if (phaseIndicator) {
-            phaseIndicator.textContent = isPlayerTurn ? 'Your turn' : `${this.game.bot.name}'s turn`;
+            phaseIndicator.textContent = this.turnLabel(this.game.currentPlayer);
             phaseIndicator.classList.toggle('bot-turn', !isPlayerTurn);
         }
 
@@ -825,7 +858,7 @@ class UI {
         else if (phaseChanged && !this.game.gameOver) Sfx.play('phase');
         if (turnChanged && !this.game.gameOver) {
             Fx.announce({
-                text: isPlayerTurn ? 'Your turn' : `${this.game.bot.name}'s turn`,
+                text: this.turnLabel(this.game.currentPlayer),
                 tone: isPlayerTurn ? 'you' : 'bot',
                 duration: 1100
             });
@@ -1040,7 +1073,10 @@ class UI {
             (g.currentPhase === PHASES.BATTLE || g.currentPhase === PHASES.END));
         sub.textContent = `Upkeep: ${fusions} card${fusions === 1 ? '' : 's'}`;
         document.getElementById('player-sub').textContent = fusions > 0 ? `Fusion upkeep ${fusions}` : '';
-        document.getElementById('bot-sub').textContent = `${BOT_LEVELS[this.game.botLevel].label} difficulty`;
+        const held = g.bot.hand.length;
+        document.getElementById('bot-sub').textContent = g.twoPlayer
+            ? `${held} card${held === 1 ? '' : 's'} in hand`
+            : `${BOT_LEVELS[g.botLevel].label} difficulty`;
     }
 
     /**
@@ -1552,26 +1588,18 @@ class UI {
      * Highlight an attacker and its target while an attack resolves
      */
     showAttackHighlight(attackerIndex, attacker, defenderIndex, defender) {
-        this.clearAttackHighlights();
-        const prefix = p => (p === this.game.player ? 'player' : 'bot');
-        document.getElementById(`${prefix(attacker)}-monster-${attackerIndex}`)?.classList.add('attack-source');
-        if (defenderIndex === null) {
-            document.querySelector(defender === this.game.player ? '.player-area-human' : '.bot-area')?.classList.add('direct-attack-target');
-        } else {
-            document.getElementById(`${prefix(defender)}-monster-${defenderIndex}`)?.classList.add('attack-target');
-        }
+        this._attackStart = Math.max(0, this._events.length - 1); // the attack itself was just logged
+        this.markAttack(attackerIndex, attacker, defenderIndex, defender);
 
-        // Arrow and banner so the attack reads at a glance
+        // Banner so the attack reads at a glance
         const tone = attacker === this.game.player ? 'you' : 'bot';
-        const { from, to } = this.attackEls(attackerIndex, attacker, defenderIndex, defender);
-        Fx.arrow(from, to, tone);
         const attackingCard = attacker.monsterSpaces[attackerIndex].card;
         const targetCard = defenderIndex === null ? null : defender.monsterSpaces[defenderIndex].card;
         if (attackingCard) {
             Fx.announce({
                 text: targetCard
                     ? `${this.ownerLabel(attacker, attackingCard, true)} attacks ${this.ownerLabel(defender, targetCard)}`
-                    : `${this.ownerLabel(attacker, attackingCard, true)} attacks ${defender === this.game.player ? 'you' : defender.name} directly`,
+                    : `${this.ownerLabel(attacker, attackingCard, true)} attacks ${this.isYou(defender) ? 'you' : defender.name} directly`,
                 tone,
                 cards: targetCard ? [attackingCard, '→', targetCard] : [attackingCard],
                 duration: 1400
@@ -1580,9 +1608,22 @@ class UI {
     }
 
     /**
+     * Mark the attacker and its target, with an arrow between them
+     */
+    markAttack(attackerIndex, attacker, defenderIndex, defender) {
+        this.clearAttackHighlights();
+        this._shownAttack = { attackerIndex, attacker, defenderIndex, defender };
+        const { from, to } = this.attackEls(attackerIndex, attacker, defenderIndex, defender);
+        from?.classList.add('attack-source');
+        to?.classList.add(defenderIndex === null ? 'direct-attack-target' : 'attack-target');
+        Fx.arrow(from, to, attacker === this.game.player ? 'you' : 'bot');
+    }
+
+    /**
      * Clear all attack target highlights
      */
     clearAttackHighlights() {
+        this._shownAttack = null;
         document.querySelectorAll('.monster-space').forEach(element => {
             element.classList.remove('attack-target', 'attack-source', 'highlight', 'targeted');
         });
@@ -1750,6 +1791,192 @@ class UI {
             if (this.prompt === p) this.renderPrompt(); // onPick may have ended or replaced the prompt
         }
         return true;
+    }
+
+    // ------------------------------------------------------------------
+    // Two people on one phone. A cover screen hides the board while the phone changes
+    // hands, so neither sees the other's cards.
+    // ------------------------------------------------------------------
+
+    /**
+     * Cover everything until the person named takes the phone
+     * @param {Object} cover
+     * @param {'start'|'turn'|'attack'|'trap'|'back'} cover.kind
+     * @param {Player} cover.to - who should take the phone
+     * @param {Player} [cover.from] - whose turn just ended, or who sprang the trap
+     * @param {Object} [cover.attack] - for 'attack', see Game.getTrapResponse
+     * @param {Card} [cover.trap] - for 'trap', the trap just sprung
+     * @returns {Promise<'open'|'pass'>} 'pass' lets the attack or trap happen without looking at their traps
+     */
+    showCover(cover) {
+        const { to } = cover;
+        const other = this.game.getOpponent(to);
+        const say = this.coverWords(cover, other);
+        const asks = cover.kind === 'attack' || cover.kind === 'trap';
+        const set = (id, text) => {
+            const el = document.getElementById(id);
+            el.textContent = text || '';
+            el.hidden = !text;
+        };
+        set('cover-kicker', say.kicker);
+        set('cover-title', say.title);
+        set('cover-text', say.text);
+
+        // What happened while they weren't looking, and where both stand
+        document.getElementById('cover-recap').hidden = !say.recap;
+        if (say.recap) {
+            set('cover-recap-title', say.recapTitle);
+            document.getElementById('cover-events').replaceChildren(...say.recap.map(message => {
+                const item = document.createElement('li');
+                item.textContent = message;
+                return item;
+            }));
+            this.game.seats.forEach((p, i) => {
+                document.getElementById(`cover-name-${i}`).textContent = p.name;
+                document.getElementById(`cover-health-${i}`).textContent = p.health;
+            });
+        }
+
+        // Taking the phone needs a deliberate press; a question about your traps is one tap
+        const open = document.getElementById(asks ? 'cover-look' : 'cover-open');
+        document.getElementById('cover-open').hidden = asks;
+        document.getElementById('cover-hold-note').hidden = asks;
+        document.getElementById('cover-look').hidden = !asks;
+        document.getElementById(asks ? 'cover-look' : 'cover-open-label').textContent =
+            `I'm ${to.name}: ${asks ? 'open traps' : 'show my hand'}`;
+        set('cover-pass', say.pass);
+
+        this.cancelZoom();
+        this.toggleMenu(false);
+        this.toggleLog(false);
+        document.getElementById('cover').hidden = false;
+        document.querySelector('.game-container').inert = true;
+        document.body.classList.add('covered');
+        open.focus({ preventScroll: true });
+        return new Promise(resolve => { this._cover = { resolve }; });
+    }
+
+    /**
+     * The cover's words for each moment the phone changes hands
+     */
+    coverWords({ kind, to, from, attack, trap }, other) {
+        const names = list => list.map(e => e.message);
+        switch (kind) {
+            case 'start':
+                return {
+                    kicker: 'Coin flip',
+                    title: `${to.name} goes first`,
+                    text: `Pass the phone to ${to.name}. ${other.name}, look away: the next screen shows ${to.name}'s hand.`
+                };
+            case 'attack': {
+                const attackingCard = attack.attacker.monsterSpaces[attack.attackerIndex].card;
+                const target = attack.defenderIndex === null ? null : attack.defender.monsterSpaces[attack.defenderIndex].card;
+                const mine = (p, card) => (p === to ? `your ${describeCard(card)}` : `${p.name}'s ${describeCard(card)}`);
+                return {
+                    kicker: attack.redirected ? 'Attack redirected' : 'Attack',
+                    title: `${to.name}, ${mine(attack.attacker, attackingCard)} attacks ${target ? mine(attack.defender, target)
+                        : attack.defender === to ? 'you directly' : `${attack.defender.name} directly`}`,
+                    text: `Attacking with strength ${applyKingHalvings(calculateMonsterStrength(attackingCard), attack.halved)}` +
+                        `${target ? ` against ${calculateMonsterStrength(target)}` : ''}. You have a set trap: open your traps to answer, or let it through.`,
+                    pass: `${to.name}: let it through`
+                };
+            }
+            case 'trap':
+                return {
+                    kicker: 'Trap sprung',
+                    title: `${to.name}, ${from.name} springs ${describeCard(trap)}: ${getTrapName(trap.value)}`,
+                    text: 'You have a set trap: open your traps to answer, or let it happen.',
+                    pass: `${to.name}: let it happen`
+                };
+            case 'back':
+                return {
+                    kicker: 'Attack answered',
+                    title: `Pass back to ${to.name}`,
+                    text: `${other.name}, look away: the next screen shows ${to.name}'s hand.`,
+                    recapTitle: 'What happened',
+                    recap: names(this._events.slice(this._attackStart))
+                };
+            default: {
+                const turn = this.game.turnCounter - 1;
+                return {
+                    kicker: `End of turn ${turn}`,
+                    title: `Pass to ${to.name}`,
+                    text: `${from.name}, look away: the next screen shows ${to.name}'s hand.`,
+                    recapTitle: `What ${from.name} did`,
+                    recap: names(this._events.filter(e => e.turn === turn))
+                };
+            }
+        }
+    }
+
+    answerCover(answer) {
+        const cover = this._cover;
+        this._cover = null;
+        if (cover) cover.resolve(answer);
+    }
+
+    hideCover() {
+        document.getElementById('cover').hidden = true;
+        document.querySelector('.game-container').inert = false;
+        document.body.classList.remove('covered');
+    }
+
+    /**
+     * Run `done` once a button has been held down for a moment, by finger, mouse or key.
+     * Screen readers press without holding, and that counts too.
+     */
+    bindHold(button, done) {
+        let timer = null;
+        const stop = () => {
+            clearTimeout(timer);
+            timer = null;
+            button.classList.remove('holding');
+        };
+        const start = () => {
+            if (timer) return;
+            button.classList.add('holding');
+            timer = setTimeout(() => { stop(); done(); }, UI.HOLD_MS);
+        };
+        const isKey = e => e.key === 'Enter' || e.key === ' ';
+        button.addEventListener('pointerdown', (e) => { if (e.button === 0) start(); });
+        ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(name => button.addEventListener(name, stop));
+        button.addEventListener('contextmenu', e => e.preventDefault()); // a long press opens a menu on phones
+        button.addEventListener('keydown', (e) => {
+            if (!isKey(e)) return;
+            e.preventDefault();
+            start();
+        });
+        button.addEventListener('keyup', (e) => {
+            if (!isKey(e)) return;
+            e.preventDefault();
+            stop();
+        });
+        button.addEventListener('click', (e) => { if (e.detail === 0 && !timer) done(); });
+    }
+
+    /**
+     * The other person has the screen now: draw their view, then lift the cover
+     */
+    viewerChanged() {
+        const attack = this._shownAttack;
+        this.selectedCard = null;
+        this.selectedSpace = null;
+        this.attackTarget = null;
+        this.cancelZoom();
+        this.clearRedirectTarget();
+        this.clearAttackHighlights();
+        Fx.clearBanners();
+        // A sprung trap keeps its slot, which is now on the other side of the screen
+        this._heldTraps = new Map([...this._heldTraps].map(([id, card]) => [
+            id.startsWith('player') ? id.replace('player', 'bot') : id.replace('bot', 'player'), card]));
+        this._lastHealth = null;
+        this._handIds = new Set(this.game.player.hand.map(c => c.id));
+
+        this._redrawing = true;
+        this.updateGameState();
+        this._redrawing = false;
+        if (attack) this.markAttack(attack.attackerIndex, attack.attacker, attack.defenderIndex, attack.defender);
+        this.hideCover();
     }
 
     /**
@@ -2034,16 +2261,19 @@ class UI {
         const targetCard = context.defenderIndex === null ? null : context.defender.monsterSpaces[context.defenderIndex].card;
         const names = context.traps.map(t => `${getTrapName(t.value)} (${describeCard(t)})`).join(', ');
         // After a redirect the attack can be aimed at you while it's your own monster attacking
-        const attackerLabel = context.attacker === player ? `Your ${describeCard(attackingCard)}` : `${context.attacker.name}'s ${describeCard(attackingCard)}`;
+        const attackerLabel = this.isYou(context.attacker) ? `Your ${describeCard(attackingCard)}` : `${context.attacker.name}'s ${describeCard(attackingCard)}`;
         const halved = context.halved ? ` (halved${context.halved > 1 ? ` ×${context.halved}` : ''})` : '';
         // You can be asked while the attack is aimed at the bot's monster, e.g. to redirect it after its King
-        const targetLabel = targetCard ? this.ownerLabel(context.defender, targetCard) : 'you directly';
+        const targetLabel = targetCard ? this.ownerLabel(context.defender, targetCard)
+            : this.isYou(context.defender) ? 'you directly' : `${context.defender.name} directly`;
 
         this.startPrompt({
             kind: 'trap',
             tone: 'react',
             kicker: `${attackerLabel}${halved} attacks ${targetLabel}`,
-            text: `Click a glowing trap to respond: ${names}. Or let the attack through.`,
+            text: context.traps.length
+                ? `Click a glowing trap to respond: ${names}. Or let the attack through.`
+                : 'None of your set traps can answer this attack.',
             canPick: (c, where) => where.zone === 'trap' && where.owner === player && context.traps.some(t => t.id === c.id),
             onPick: (c) => this._chooseReactionTrap(context.traps.find(t => t.id === c.id)),
             actions: () => [{ label: 'Let it through', run: () => this._finishReaction(null) }]
@@ -2127,7 +2357,9 @@ class UI {
                 kicker: base
                     ? `${bot}'s Queen cancels your ${getTrapName(base.value)}`
                     : `${bot} springs ${describeCard(trap)}: ${getTrapName(trap.value)}`,
-                text: base
+                text: queens.length === 0
+                    ? 'You have no armed Queen to cancel it with.'
+                    : base
                     ? `Click your glowing Queen to cancel their Queen, so your ${getTrapName(base.value)} goes through. Or let it be cancelled.`
                     : 'Click your glowing Queen to cancel it, or let it happen.',
                 canPick: (c, where) => where.zone === 'trap' && where.owner === player && queens.some(q => q.id === c.id),
@@ -2339,11 +2571,16 @@ class UI {
      */
     showGameOverDialog(winner) {
         const pop = document.getElementById('game-over-pop');
-        Sfx.play(winner === 'player' ? 'victory' : 'defeat');
+        if (!this.game.twoPlayer || winner === 'draw') Sfx.play(winner === 'player' ? 'victory' : 'defeat');
         const resultElement = document.getElementById('game-result');
         const messageElement = document.getElementById('game-over-message');
         
-        if (winner === 'player') {
+        if (this.game.twoPlayer && winner !== 'draw') {
+            const [won, lost] = winner === 'player' ? [this.game.player, this.game.bot] : [this.game.bot, this.game.player];
+            Sfx.play('victory');
+            resultElement.textContent = `${won.name} wins!`;
+            messageElement.textContent = `${won.health} health left to ${lost.name}'s ${lost.health}.`;
+        } else if (winner === 'player') {
             resultElement.textContent = 'Victory!';
             messageElement.textContent = 'You have defeated your opponent!';
         } else if (winner === 'draw') {
@@ -2366,8 +2603,12 @@ class UI {
         const logEntry = document.createElement('li');
         logEntry.classList.add('log-entry');
         // Color the entry's dot by who it is about
-        if (message.startsWith(this.game.player.name)) logEntry.classList.add('log-you');
-        else if (message.startsWith(this.game.bot.name)) logEntry.classList.add('log-bot');
+        const [first, second] = this.game.seats || [this.game.player, this.game.bot];
+        const isAbout = p => message.startsWith(`${p.name} `) || message.startsWith(`${p.name}'`);
+        if (isAbout(first)) logEntry.classList.add('log-you');
+        else if (isAbout(second)) logEntry.classList.add('log-bot');
+        // Refused moves stay out of the recap: they hint at the hand
+        if (!/^(Cannot|You must|No valid)/.test(message)) this._events.push({ turn: this.game.turnCounter, message });
         logEntry.textContent = message;
 
         // Newest first
@@ -2392,7 +2633,7 @@ class UI {
             group = document.createElement('li');
             group.className = 'log-turn';
             group.dataset.turn = turn;
-            group.dataset.label = `Turn ${turn} · ${this.game.currentPlayer === this.game.player ? 'You' : this.game.bot.name}`;
+            group.dataset.label = `Turn ${turn} · ${this.isYou(this.game.currentPlayer) ? 'You' : this.game.currentPlayer.name}`;
             const details = document.createElement('details');
             const summary = document.createElement('summary');
             const title = document.createElement('span');
@@ -2447,7 +2688,7 @@ class UI {
     async showTrapActivated(owner, trap) {
         Sfx.play('trap');
         Fx.announce({
-            text: `${owner === this.game.player ? 'You spring' : `${owner.name} springs`} ${describeCard(trap)}: ${getTrapName(trap.value)}`,
+            text: `${this.isYou(owner) ? 'You spring' : `${owner.name} springs`} ${describeCard(trap)}: ${getTrapName(trap.value)}`,
             tone: 'react',
             cards: [trap],
             duration: 1500
@@ -2460,9 +2701,9 @@ class UI {
      */
     async showTrapCancelled(canceller, queen, owner, trap) {
         Sfx.play('cancel');
-        const whose = owner === this.game.player ? 'your' : `${owner.name}'s`;
+        const whose = this.isYou(owner) ? 'your' : `${owner.name}'s`;
         Fx.announce({
-            text: `${canceller === this.game.player ? 'Your Queen cancels' : `${canceller.name}'s Queen cancels`} ${whose} ${getTrapName(trap.value)}`,
+            text: `${this.isYou(canceller) ? 'Your Queen cancels' : `${canceller.name}'s Queen cancels`} ${whose} ${getTrapName(trap.value)}`,
             tone: 'react',
             cards: [queen, '×', trap],
             duration: 1700
@@ -2489,7 +2730,7 @@ class UI {
         Sfx.play('battle-end');
         Fx.clearArrows();
         Fx.announce({
-            text: `Ace: ${attacker === this.game.player ? 'your' : `${attacker.name}'s`} Battle phase is over`,
+            text: `Ace: ${this.isYou(attacker) ? 'your' : `${attacker.name}'s`} Battle phase is over`,
             tone: 'danger',
             duration: 1600
         });
@@ -2523,6 +2764,7 @@ class UI {
     async showRedirect(attacker, attackerIndex, oldDefender, oldIndex, newDefender, newIndex) {
         Sfx.play('redirect');
         Fx.clearArrows();
+        this._shownAttack = { attackerIndex, attacker, defenderIndex: newIndex, defender: newDefender };
         const { from, to } = this.attackEls(attackerIndex, attacker, newIndex, newDefender);
         const oldTarget = this.attackEls(attackerIndex, attacker, oldIndex, oldDefender).to;
         document.querySelectorAll('.monster-space.attack-target').forEach(el => el.classList.remove('attack-target'));
@@ -2547,8 +2789,8 @@ class UI {
      */
     showAttackResult(attacker, attackingCard, targetPlayer, targetCard, result) {
         const you = this.game.player;
-        const name = p => (p === you ? 'You' : p.name);
-        const takes = p => `${name(p)} ${p === you ? 'take' : 'takes'} ${result.damage}`;
+        const name = p => (this.isYou(p) ? 'You' : p.name);
+        const takes = p => `${name(p)} ${this.isYou(p) ? 'take' : 'takes'} ${result.damage}`;
 
         if (result.direct) {
             Fx.announce({ text: `Direct hit: ${takes(targetPlayer)}`, tone: targetPlayer === you ? 'danger' : 'success' });
@@ -2614,3 +2856,6 @@ class UI {
         return delay(ANIMATION_DURATION);
     }
 }
+
+// How long to hold the cover screen's button before it opens
+UI.HOLD_MS = 600;

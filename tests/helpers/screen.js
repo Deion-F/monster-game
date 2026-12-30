@@ -46,6 +46,8 @@ function openPage({ width = 1440, height = 900 } = {}) {
     const source = files.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n;\n');
     window.eval(`${source}\n;window.read = code => eval(code);`);
     window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+    // jsdom sends its own a moment later, which would set the page up a second time
+    window.addEventListener('DOMContentLoaded', e => e.stopImmediatePropagation(), true);
 
     const $ = selector => window.document.querySelector(selector);
     return {

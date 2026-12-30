@@ -101,6 +101,91 @@
     outline-offset: 1px;
 }
 
+.welcome-tagline {
+    margin: -8px 0 20px;
+    font-size: 14px;
+}
+
+.name-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.name-fields .input-group {
+    flex: 1 1 160px;
+}
+
+/* Ways to play: native radio buttons drawn as a list of rows */
+.mode-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.mode {
+    position: relative;
+    display: block;
+    cursor: pointer;
+}
+
+.mode input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.mode-body {
+    display: block;
+    padding: 10px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--ground);
+}
+
+.mode-label {
+    display: block;
+    font: 600 16px/1.4 var(--font-display);
+}
+
+.mode input:checked + .mode-body {
+    border-color: var(--you);
+    box-shadow: inset 0 0 0 1px var(--you);
+}
+
+.mode input:checked + .mode-body .mode-label {
+    color: var(--you);
+}
+
+.mode input:focus-visible + .mode-body {
+    outline: 2px solid var(--react);
+    outline-offset: 2px;
+}
+
+.mode-later {
+    cursor: default;
+}
+
+.mode-later .mode-body {
+    border-style: dashed;
+    background: transparent;
+}
+
+.mode-later .mode-label {
+    color: var(--text-muted);
+}
+
+.soon-tag {
+    margin-left: 6px;
+    padding: 2px 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 99px;
+    font: 600 11px var(--font-body);
+}
+
 /* A row of choices where one is picked: native radio buttons drawn as a segmented control */
 .choice-group {
     min-width: 0;
@@ -208,4 +293,146 @@
     top: 50% !important;
     transform: translate(-50%, -50%) !important;
     z-index: 10000 !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Cover between two people sharing one phone                          */
+/* ------------------------------------------------------------------ */
+
+.cover {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding: 32px 24px max(24px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    background: var(--ground);
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.cover-body,
+.cover-actions {
+    width: 100%;
+    max-width: 440px;
+}
+
+.cover-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+}
+
+.cover-kicker {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.cover-title {
+    font: 700 34px/1.1 var(--font-display);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+.cover-text {
+    color: var(--text-soft);
+}
+
+.cover-recap {
+    margin-top: 12px;
+    padding: 16px;
+    border-radius: 16px;
+    background: var(--surface);
+}
+
+.cover-recap h3 {
+    margin-bottom: 8px;
+    font: 600 16px var(--font-display);
+}
+
+.cover-events {
+    max-height: 34vh;
+    padding-left: 18px;
+    overflow-y: auto;
+    font-size: 14px;
+    color: var(--text-soft);
+}
+
+.cover-events li + li {
+    margin-top: 6px;
+}
+
+.cover-healths {
+    display: flex;
+    gap: 24px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+}
+
+.cover-healths dt {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.cover-healths dd {
+    font: 700 24px/1.2 var(--font-display);
+}
+
+.cover-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cover-button {
+    position: relative;
+    min-height: 60px;
+    padding: 8px 18px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 14px;
+    background: var(--you);
+    color: var(--on-you);
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: none;
+}
+
+.cover-button.quiet {
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--text);
+}
+
+/* The bar fills while the button is held, over the time in UI.HOLD_MS */
+.cover-button.hold::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--you-hover);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+}
+
+.cover-button.hold.holding::before {
+    transform: scaleX(1);
+    transition: transform 0.6s linear;
+}
+
+.cover-button span {
+    position: relative;
+}
+
+.cover-note {
+    font-size: 13px;
+    text-align: center;
+    color: var(--text-muted);
 }

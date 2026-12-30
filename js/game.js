@@ -11,19 +11,30 @@ class Game {
      * Reset all match state: deck, players, board, bot and UI
      * @param {string} playerName
      * @param {string} [botLevel] - key of BOT_LEVELS
+     * @param {{mode: string, secondName?: string}} [match] - key of MATCH_MODES, and the second person's name
      */
-    setupMatch(playerName, botLevel = DEFAULT_BOT_LEVEL) {
+    setupMatch(playerName, botLevel = DEFAULT_BOT_LEVEL, match = { mode: DEFAULT_MATCH_MODE }) {
         this.botLevel = botLevel;
+        this.match = match;
+        this.mode = match.mode;
+        this.twoPlayer = MATCH_MODES[match.mode].twoPlayer;
         this.deck = new Deck();
         this.deck.onReshuffle = () => this.handleDeckReshuffle();
         this.player = new Player(PLAYER_TYPES.HUMAN, playerName || 'Player');
-        this.bot = new Player(PLAYER_TYPES.BOT, 'Bot');
+        this.bot = this.twoPlayer
+            ? new Player(PLAYER_TYPES.HUMAN, match.secondName || 'Player 2')
+            : new Player(PLAYER_TYPES.BOT, 'Bot');
+        // Both players in the order they were named. With two people, `player` is whoever is looking
+        // at the screen and `bot` is the person across from them, and setViewer swaps the two.
+        this.seats = [this.player, this.bot];
+        // Against the bot you start; two people flip a coin
+        if (this.twoPlayer && Math.random() < 0.5) [this.player, this.bot] = [this.bot, this.player];
         this.board = new Board(this.player, this.bot, this.deck);
         this.ui = new UI(this);
-        this.botPlayer = new Bot(this, botLevel);
+        this.botPlayer = this.twoPlayer ? null : new Bot(this, botLevel);
 
         this.currentPhase = PHASES.DRAW;
-        this.currentPlayer = this.player; // player starts
+        this.currentPlayer = this.player;
         this.firstPlayer = this.player; // track who went first
         this.turnCounter = 1;
         this.gameOver = false;
@@ -42,10 +53,54 @@ class Game {
     /**
      * @param {string} playerName
      * @param {string} [botLevel] - key of BOT_LEVELS; the current level when left out
+     * @param {{mode: string, secondName?: string}} [match] - see setupMatch; the current one when left out
      */
-    startNewGame(playerName, botLevel = this.botLevel) {
-        this.setupMatch(playerName, botLevel);
+    startNewGame(playerName, botLevel = this.botLevel, match = this.match) {
+        this.setupMatch(playerName, botLevel, match);
+        if (this.twoPlayer) this.openTwoPlayerMatch();
+        else this.startTurn();
+    }
+
+    /**
+     * Two people: say who won the coin flip, then hand them the game
+     */
+    async openTwoPlayerMatch() {
+        const first = this.firstPlayer;
+        this.ui.addLogMessage(`${first.name} wins the coin flip and goes first`);
+        if (this.mode === 'pass') await this.ui.showCover({ kind: 'start', to: first });
+        this.setViewer(first);
         this.startTurn();
+    }
+
+    /**
+     * Two people: turn the screen over to one of them. Everything drawn for `player` is theirs now.
+     * @param {Player} viewer
+     */
+    setViewer(viewer) {
+        if (viewer !== this.player) [this.player, this.bot] = [this.bot, this.player];
+        this.ui.viewerChanged();
+    }
+
+    /**
+     * Two people: give the game to `to`, behind a cover screen when they share one phone.
+     * Does nothing against the bot, or when they already have it.
+     * @param {Player} to
+     * @param {Object} cover - what the cover says, see UI.showCover
+     * @returns {Promise<boolean>} false when they chose to let things happen without looking at their traps
+     */
+    async handTo(to, cover) {
+        if (!this.twoPlayer || to === this.player) return true;
+        const answer = this.mode === 'pass' ? await this.ui.showCover({ ...cover, to }) : 'open';
+        this.setViewer(to);
+        return answer !== 'pass';
+    }
+
+    /**
+     * Two people: whether to ask `player` for a trap even when none of theirs fits. Skipping the question
+     * would tell the other person which traps are not set.
+     */
+    mustAskForTraps(player) {
+        return this.twoPlayer && player.trapSpaces.some(s => s.card && s.card.active);
     }
 
     getOpponent(player) {
@@ -237,9 +292,11 @@ class Game {
         // Traps arm at the end of the turn they were set
         this.activateJustPlacedTraps(this.currentPlayer);
 
-        this.currentPlayer = this.getOpponent(this.currentPlayer);
+        const ended = this.currentPlayer;
+        this.currentPlayer = this.getOpponent(ended);
         this.turnCounter++;
-        this.startTurn();
+        if (this.twoPlayer) this.handTo(this.currentPlayer, { kind: 'turn', from: ended }).then(() => this.startTurn());
+        else this.startTurn();
     }
 
     /**
@@ -290,7 +347,7 @@ class Game {
             this.ui.addLogMessage(`${player.name}'s unpaid ${describeCard(fusion)} breaks apart: ${describeCard(kept)} stays, ${describeCard(discarded)} is discarded`);
         });
         if (broken.length > 0) {
-            const whose = player === this.player ? 'Your' : `${player.name}'s`;
+            const whose = player === this.player && !this.twoPlayer ? 'Your' : `${player.name}'s`;
             const kept = broken.map(b => describeCard(b.kept)).join(' and ');
             this.ui.announcePlay(null, `${whose} unpaid fusion${broken.length === 1 ? ' breaks' : 's break'} apart: ${kept} stay${broken.length === 1 ? 's' : ''}`,
                 broken.map(b => b.kept), 'danger');
@@ -357,7 +414,7 @@ class Game {
         this.ui.addLogMessage(`${player.name} played Joker: board and hands reset, Joker removed from play`);
         this.ui.playSound('joker');
         this.ui.playSound('shuffle');
-        this.ui.announcePlay(null, `${player === this.player ? 'You play' : `${player.name} plays`} the Joker: board and hands reset`, [card], player === this.player ? 'you' : 'bot');
+        this.ui.announcePlay(null, `${player === this.player && !this.twoPlayer ? 'You play' : `${player.name} plays`} the Joker: board and hands reset`, [card], player === this.player ? 'you' : 'bot');
         this.ui.updateGameState();
         return true;
     }
@@ -458,7 +515,9 @@ class Game {
             await this.ui.animateAttack(attackerIndex, attacker, defenderIndex, defender);
 
             const attack = { attacker, attackerIndex, attackingCard, defender, targetPlayer: defender, targetIndex: defenderIndex, kingEffect: 0 };
-            if (await this.runTrapChain(attack)) {
+            const stopped = await this.runTrapChain(attack);
+            await this.handTo(attacker, { kind: 'back' });
+            if (stopped) {
                 endsBattle = true;
                 return { success: true, trapActivated: true, battleEnded: true };
             }
@@ -577,7 +636,7 @@ class Game {
                 default: return true;
             }
         });
-        if (traps.length === 0) return null;
+        if (traps.length === 0 && !this.mustAskForTraps(responder)) return null;
 
         // The context names whoever the attack is aimed at as the defender; the responder may be the other player
         const context = {
@@ -589,6 +648,7 @@ class Game {
             halved: attack.kingEffect,
             redirected: !!attack.redirected
         };
+        if (!await this.handTo(responder, { kind: 'attack', attack: context })) return null;
         const choice = responder === this.player
             ? await this.ui.promptTrapResponse({ ...context, traps })
             : await this.botPlayer.chooseDefensiveTrap(context, traps);
@@ -625,10 +685,12 @@ class Game {
             const opponent = this.getOpponent(latestOwner);
             const queens = opponent.getActivatableTraps({ type: 'trap', trapValue: latest.value })
                 .filter(t => t.value === CARD_VALUES.QUEEN);
-            if (queens.length === 0) break;
+            const mayHaveQueen = this.mustAskForTraps(opponent) && !opponent.usedTrapTypes.has(CARD_VALUES.QUEEN);
+            if (queens.length === 0 && !mayHaveQueen) break;
 
             // What the deciding player needs to weigh: the trap at the bottom and whether it stands if they pass
             const chain = { trap, owner, target, effective, latest, latestOwner, attack };
+            if (!await this.handTo(opponent, { kind: 'trap', from: latestOwner, trap: latest })) break;
             const queen = opponent === this.player
                 ? await this.ui.promptCancelTrap(latest, queens, chain)
                 : this.botPlayer.chooseQueenCancel(latest, queens, chain);
