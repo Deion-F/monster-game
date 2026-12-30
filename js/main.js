@@ -22,6 +22,41 @@ function initializeGame() {
     
     // Set default game settings
     document.getElementById('player-name').value = 'Player';
+    renderLevelOptions();
+}
+
+/**
+ * Fill the start screen's level picker from BOT_LEVELS
+ */
+function renderLevelOptions() {
+    const options = document.getElementById('level-options');
+    if (!options) return;
+    options.innerHTML = '';
+    Object.entries(BOT_LEVELS).forEach(([key, level]) => {
+        const label = document.createElement('label');
+        label.className = 'choice';
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = 'bot-level';
+        input.value = key;
+        input.checked = key === DEFAULT_BOT_LEVEL;
+        const text = document.createElement('span');
+        text.textContent = level.label;
+        label.append(input, text);
+        options.appendChild(label);
+    });
+    const showNote = () => { document.getElementById('level-note').textContent = BOT_LEVELS[chosenLevel()].note; };
+    options.onchange = showNote;
+    showNote();
+}
+
+/**
+ * The bot level picked on the start screen
+ * @returns {string} key of BOT_LEVELS
+ */
+function chosenLevel() {
+    const picked = document.querySelector('input[name="bot-level"]:checked');
+    return picked ? picked.value : DEFAULT_BOT_LEVEL;
 }
 
 /**
@@ -41,7 +76,7 @@ function setupEventListeners() {
 
             const welcomeDialog = document.getElementById('welcome-dialog');
             if (welcomeDialog && typeof welcomeDialog.close === 'function') welcomeDialog.close();
-            startNewGame(playerName);
+            startNewGame(playerName, chosenLevel());
         });
     }
 
@@ -174,8 +209,9 @@ function backToWelcome() {
 /**
  * Start a new game with the given settings
  * @param {string} playerName - Name of the human player
+ * @param {string} [botLevel] - key of BOT_LEVELS; the current level when left out
  */
-function startNewGame(playerName) {
+function startNewGame(playerName, botLevel) {
     const logContent = document.getElementById('log-content');
     if (logContent) logContent.innerHTML = '';
     const gameOverPop = document.getElementById('game-over-pop');
@@ -183,7 +219,7 @@ function startNewGame(playerName) {
 
     // Reuse the same Game; startNewGame resets all match state and starts turn 1
     Sfx.play('shuffle');
-    window.game.startNewGame(playerName);
+    window.game.startNewGame(playerName, botLevel);
 
     const helpBtn = document.getElementById('help-button');
     if (helpBtn) helpBtn.disabled = false;

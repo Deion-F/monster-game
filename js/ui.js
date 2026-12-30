@@ -1040,6 +1040,7 @@ class UI {
             (g.currentPhase === PHASES.BATTLE || g.currentPhase === PHASES.END));
         sub.textContent = `Upkeep: ${fusions} card${fusions === 1 ? '' : 's'}`;
         document.getElementById('player-sub').textContent = fusions > 0 ? `Fusion upkeep ${fusions}` : '';
+        document.getElementById('bot-sub').textContent = `${BOT_LEVELS[this.game.botLevel].label} difficulty`;
     }
 
     /**

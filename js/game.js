@@ -10,15 +10,17 @@ class Game {
     /**
      * Reset all match state: deck, players, board, bot and UI
      * @param {string} playerName
+     * @param {string} [botLevel] - key of BOT_LEVELS
      */
-    setupMatch(playerName) {
+    setupMatch(playerName, botLevel = DEFAULT_BOT_LEVEL) {
+        this.botLevel = botLevel;
         this.deck = new Deck();
         this.deck.onReshuffle = () => this.handleDeckReshuffle();
         this.player = new Player(PLAYER_TYPES.HUMAN, playerName || 'Player');
         this.bot = new Player(PLAYER_TYPES.BOT, 'Bot');
         this.board = new Board(this.player, this.bot, this.deck);
         this.ui = new UI(this);
-        this.botPlayer = new Bot(this);
+        this.botPlayer = new Bot(this, botLevel);
 
         this.currentPhase = PHASES.DRAW;
         this.currentPlayer = this.player; // player starts
@@ -37,8 +39,12 @@ class Game {
         this.ui.initialize();
     }
 
-    startNewGame(playerName) {
-        this.setupMatch(playerName);
+    /**
+     * @param {string} playerName
+     * @param {string} [botLevel] - key of BOT_LEVELS; the current level when left out
+     */
+    startNewGame(playerName, botLevel = this.botLevel) {
+        this.setupMatch(playerName, botLevel);
         this.startTurn();
     }
 
