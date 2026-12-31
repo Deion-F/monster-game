@@ -53,7 +53,7 @@ const BOT_SETTINGS = {
     JUDGEMENT_NOISE: 6,   // random wobble (in health points) on how the bot values each option,
                           // so it misjudges close calls but rarely makes a clearly bad move
     LOW_HP: 15,           // below this, health counts extra (danger and finishing blows)
-    JOKER_MARGIN: 5,      // how much better a reset must look before the bot plays the Joker
+    JOKER_MARGIN: 5,      // how much better a reset must look before the bot plays the Joker (Medium has its own)
     PLAN_SHORTLIST: 24    // Setup plans looked ahead in full each turn
 };
 
@@ -65,6 +65,7 @@ const BOT_LEVELS = {
         mistakeRate: 0.35,
         noise: 15,
         planShortlist: BOT_SETTINGS.PLAN_SHORTLIST,
+        jokerMargin: BOT_SETTINGS.JOKER_MARGIN,
         thisTurnOnly: true,  // judges a plan by its own battle, not by your reply
         forgetTrap: 0.4      // chance, each turn, that a trap in its hand is left there
     },
@@ -73,7 +74,8 @@ const BOT_LEVELS = {
         note: 'Plans a few turns ahead, with the odd mistake',
         mistakeRate: BOT_SETTINGS.MISTAKE_RATE,
         noise: BOT_SETTINGS.JUDGEMENT_NOISE,
-        planShortlist: BOT_SETTINGS.PLAN_SHORTLIST
+        planShortlist: BOT_SETTINGS.PLAN_SHORTLIST,
+        jokerMargin: -15     // plays its Joker sooner: a reset may even look a little worse
     },
     hard: {
         label: 'Hard',
@@ -81,6 +83,7 @@ const BOT_LEVELS = {
         mistakeRate: 0,
         noise: 0,
         planShortlist: 200,
+        jokerMargin: BOT_SETTINGS.JOKER_MARGIN,
         patience: 6    // turns of its own with no damage to anyone before it starts forcing attacks,
                        // so two careful sides can't wait each other out for the rest of the match
     }

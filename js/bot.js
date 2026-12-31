@@ -94,7 +94,7 @@ class Bot {
         const joker = game.bot.hand.find(c => c.value === CARD_VALUES.JOKER);
         let plan = this.chooseSetupPlan(true);
 
-        if (joker && this.jokerValue() > plan.value + BOT_SETTINGS.JOKER_MARGIN && !this.slip()) {
+        if (joker && this.jokerValue() > plan.value + this.level.jokerMargin && !this.slip()) {
             game.playJoker(joker, true);
             await delay(800);
             this.countUnseenCards();
