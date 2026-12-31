@@ -1957,16 +1957,18 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
 
 @media (max-width: 900px) and (min-height: 540px) {
     /*
-     * The rows other than cards take about 342px. The cards take 3.5 card heights on the
-     * board and 1 in the hand.
+     * The rows other than cards take about 340px, and the space under the buttons 10px or
+     * more. The cards take 3.5 card heights on the board and 1 in the hand. A row that grows
+     * has to be added here, or the page scrolls.
      */
     :root {
-        --c: clamp(58px, min(calc((100vh - 342px) / 4.5), calc((100vw - 48px) / 2.54)), 180px);
+        --foot: max(10px, env(safe-area-inset-bottom));
+        --c: clamp(58px, min(calc((100vh - 342px - var(--foot)) / 4.5), calc((100vw - 48px) / 2.54)), 180px);
     }
 
     @supports (height: 100dvh) {
         :root {
-            --c: clamp(58px, min(calc((100dvh - 342px) / 4.5), calc((100vw - 48px) / 2.54)), 180px);
+            --c: clamp(58px, min(calc((100dvh - 342px - var(--foot)) / 4.5), calc((100vw - 48px) / 2.54)), 180px);
         }
     }
 
@@ -1980,7 +1982,8 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
         height: auto;
         min-height: 100vh;
         min-height: 100dvh;
-        padding: 4px max(12px, calc((100vw - 560px) / 2)) max(10px, env(safe-area-inset-bottom));
+        --side: max(12px, calc((100vw - 560px) / 2));
+        padding: 4px var(--side) var(--foot);
         grid-template-columns: 52px minmax(0, 1fr) 70px;
         grid-template-rows: none;
         grid-template-areas:
@@ -2149,13 +2152,11 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     .bot-area { grid-area: theirs; }
     .player-area-human { grid-area: mine; }
 
-    /* The ground runs from edge to edge of the screen */
+    /* The ground runs from edge to edge of the board: 100vw would count a scrollbar's width too */
     .field {
         --bleed: min(5px, calc(var(--c) * 0.05));
-        left: 50%;
-        right: auto;
-        width: 100vw;
-        margin-left: -50vw;
+        left: calc(var(--side) * -1);
+        right: calc(var(--side) * -1);
         border-radius: 0;
     }
 

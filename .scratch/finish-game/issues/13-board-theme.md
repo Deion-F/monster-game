@@ -10,4 +10,4 @@ Asked for in the owner's words: "Also redesign the board, text etc to match this
 
 All 89 tests pass, screen tests included. Looked over as still pictures of 20 screens at phone, desktop and tablet size, drawn outside a browser. Motion and exact spacing have not been seen in a real browser.
 
-Status: waiting for the owner's yes to push
+Status: pushed on the owner's yes (December 31) and played on the live site at phone and desktop size
