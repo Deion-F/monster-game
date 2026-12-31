@@ -21,3 +21,4 @@ Choices the designs and rules don't settle. Each works now and is easy to change
 | 07 | Jokers played are listed in the discard viewer, and small cards have no type label | Room |
 | 07 | A full hand overlaps instead of scrolling | Every card stays in view |
 | 07 | Phones held sideways keep the older stacked page | The one-screen board needs the height |
+| 09 | On a phone a chosen card rises a little instead of zooming | Zoomed, it covered the hint and your health |

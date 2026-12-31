@@ -241,6 +241,16 @@ describe('Tabletop', { skip }, () => {
         assert.equal(offered(932, 430), false, 'a phone on its side');
     });
 
+    test('the first turn has a hint short enough for the corner, and the log counts cards properly', async () => {
+        const { page, game } = await begin();
+        page.click('#show-hand');
+        const hint = page.$('#hint-line').textContent;
+        assert.match(hint, /^No attacks this turn\. Pick a card/);
+        assert.ok(hint.length <= 80, hint);
+        assert.match(page.$('#game-log').textContent, new RegExp(`${game.player.name} draws 1 card(?!\\()`));
+        page.close();
+    });
+
     test('the board turns to whoever is acting, with no cover', async () => {
         const { page, game, body } = await begin();
         const first = game.player;
