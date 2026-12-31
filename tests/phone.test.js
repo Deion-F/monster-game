@@ -154,11 +154,8 @@ test('what the screenshots from a real phone showed', { skip }, async () => {
     game.player.hand = [four, heart, spade];
     game.ui.updateGameState();
 
-    // Three Aces borrow the Ace of Spades artwork: their own rank and suit cover the painted ones
-    const corners = c => page.$$(inHand(c) + ' .art-corner').map(el => el.textContent).join(' ');
-    assert.equal(corners(heart), 'A♥ A♥');
-    assert.equal(page.$(inHand(heart)).classList.contains('art-borrowed'), true);
-    assert.equal(page.$(inHand(spade)).classList.contains('art-borrowed'), false);
+    // Every card in the hand is a picture with its own rank and suit
+    [four, heart, spade].forEach(c => assert.ok(page.$(inHand(c)).classList.contains('has-art')));
 
     // The bot holds nothing: its fan is truly empty, so the outline shows (css :empty)
     assert.equal(page.$('#bot-hand-fan').childNodes.length, 0);

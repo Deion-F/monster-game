@@ -135,12 +135,15 @@ class Fx {
         el.className = 'fx-chip';
         if (item.faceDown) {
             el.classList.add('fx-chip-back');
-        } else if (getCardArt(card) && !isArtBorrowed(card)) {
-            el.classList.add('has-art');
-            el.style.backgroundImage = `url("${getCardArt(card)}")`;
         } else {
-            if (card.getSuitColor && card.getSuitColor() === 'red') el.classList.add('red');
-            el.textContent = card.isFusion ? String(card.fusionStrength) : describeCard(card);
+            el.classList.add('has-art');
+            el.style.backgroundImage = `url("${CardArt.url(card)}")`;
+            // The picture's own rank is too small to read at this size
+            const name = document.createElement('span');
+            name.className = 'fx-chip-name';
+            name.textContent = card.isFusion ? card.fusionStrength
+                : card.value === CARD_VALUES.JOKER ? card.getSuitSymbol() : describeCard(card);
+            el.appendChild(name);
         }
         return el;
     }

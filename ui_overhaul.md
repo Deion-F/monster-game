@@ -112,10 +112,13 @@ Effects work from the cards' on-screen positions, so they adapt to the layout. A
 
 ## 5. Card art
 
-- **The image:** the Ace of Spades illustration had its light gray background removed, with an anti-aliased rounded cut and 1px of edge fringe trimmed. It is saved as `assets/cards/ace-of-spades.webp` (299×420, 46KB).
-- **Mapping:** `CARD_ART` in `js/constants.js` maps `"suit-value"` to an image, and `getCardArt()` in `js/utils.js` looks it up.
-- **Where it shows:** illustrated faces appear in the hand, on the field, in trap slots and dialogs, in banners, in the discard stack and in the pile viewers. The game's own rank and suit are hidden on them, because the art carries its own. Labels sit on dark tags, and unarmed traps dim the art.
-- **TODO:** the Aces of Hearts, Diamonds and Clubs temporarily reuse the Ace of Spades image for testing, so they show spades in their corners. Each needs its own art. This is flagged in `CARD_ART` and in the README.
+- **The set:** `js/art.js` draws every card face in code, as SVG, so there are no image files to load. `CardArt.url(card)` gives the picture's address and draws each face once.
+- **Monsters:** each rank is its own creature, in the color of its suit. They get larger and fiercer from 2 to 10, and the ones that need a sacrifice (8, 9, 10) have a gold frame.
+- **Fusions:** drawn from the two cards used. The stronger card gives the body, arms and mouth, and the weaker one gives the eyes, headgear and a second pair of limbs in its own suit's colors. All 576 pairs differ, and both ranks show in the corners.
+- **Traps:** each shows what it does. Ace: a stop sign and a raised hand. Jack: an arrow looping back. Queen: crowned scissors cutting a trap. King: a sword splitting a monster in half. All have a dashed teal frame.
+- **Joker:** a jester in every suit's colors over a chaos swirl, with a rainbow frame.
+- **On top of the picture:** the strength badge (it changes when a King halves it), trap names and the armed label. Unarmed traps dim the picture. Banner chips repeat the rank, or a fusion's total, on a strip.
+- **The first illustration:** the Ace of Spades image is kept as `assets/cards/ace-of-spades.webp` but isn't shown.
 
 ---
 
@@ -197,9 +200,10 @@ These are the numbers after the fusion upkeep change (an unpaid fusion keeps its
 | `js/game.js` | Effect hooks, attack and summon logging, Joker count |
 | `js/bot.js` | Rewritten: lookahead planning, trap-risk estimates, human-like mistakes |
 | `js/deck.js` | Joker count constant; mid-action discard logging removed |
-| `js/constants.js`, `js/utils.js` | `CARD_ART`, `getCardArt()`, `JOKER_COUNT` |
+| `js/constants.js` | `JOKER_COUNT` |
 | `js/main.js` | Space key ignores focused card and space buttons |
-| `assets/cards/ace-of-spades.webp` | New card art |
+| `js/art.js` | New: draws every card face |
+| `assets/cards/ace-of-spades.webp` | The first card illustration, kept but no longer shown |
 | `tools/simulate.js`, `tools/sim/` | Headless simulator, casual-player stand-in, frozen baseline bot for A/B tests |
 | `README.md` | Features, controls and module list updated |
 

@@ -101,13 +101,14 @@ The code is organized into modular components:
 - `css/styles.css`: Game styling
 - `js/constants.js`: Game constants and enums
 - `js/utils.js`: Utility functions
+- `js/art.js`: The card pictures, drawn in code as SVG. Monsters grow with their rank, every pair of monsters makes its own fusion, and each trap and the Joker have a design of their own
 - `js/card.js`: Card class implementation
 - `js/deck.js`: Deck and discard pile management
 - `js/player.js`: Player state and actions
 - `js/board.js`: Game board and attack resolution
 - `js/ui.js`: User interface management
 - `js/fx.js`: Visual effects (banners, attack arrows, card animations)
-- `assets/cards/`: Illustrated card faces, mapped to cards by `CARD_ART` in `js/constants.js`. **To do:** the Aces of Hearts, Diamonds and Clubs temporarily reuse the Ace of Spades art for testing and need their own images
+- `assets/cards/`: The original Ace of Spades illustration. The game no longer shows it, since every card is now drawn by `js/art.js`
 - `js/bot.js`: AI opponent logic (tuning in `BOT_SETTINGS` and `BOT_LEVELS`, `js/constants.js`)
 - `tools/simulate.js`: plays the bot against simulated opponents in Node to measure its win rate (`node tools/simulate.js 500 --level=easy|medium|hard --opponent=casual|expert`)
 - `tools/balance.js`: the balance lab. The bot plays itself thousands of times to show which cards, or which side, win too often (`node tools/balance.js 20000 --level=medium|hard`)

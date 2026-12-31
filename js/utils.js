@@ -228,25 +228,6 @@ function generateId() {
 }
 
 /**
- * Artwork for a card face, if it has any
- * @param {Card} card
- * @returns {string|null} - image path
- */
-function getCardArt(card) {
-    if (!card || card.isFusion) return null;
-    return CARD_ART[`${card.suit}-${card.value}`] || null;
-}
-
-/**
- * Whether a card borrows another suit's artwork, so the rank and suit painted on it are wrong.
- * Artwork is named after its card, like ace-of-spades.webp.
- */
-function isArtBorrowed(card) {
-    const art = getCardArt(card);
-    return !!art && !art.includes(`-of-${card.suit}.`);
-}
-
-/**
  * Check if a card is a monster
  * @param {Card} card - Card to check
  * @returns {boolean} - Whether card is a monster

@@ -71,65 +71,19 @@ class Card {
             return cardElement;
         }
 
-        // A fusion shows its two cards stacked and tilted so both values read, plus its strength badge
-        if (this.isFusion) {
-            cardElement.classList.add('fusion-stack');
-            const [stronger, weaker] = this.fusionCards;
-            [weaker, stronger].forEach((part, i) => {
-                const view = part.clone();
-                view.flipFaceUp();
-                view.kingWeakened = false;
-                const el = view.getElement(true);
-                delete el.dataset.cardId; // the stack as a whole is the card on the field
-                el.classList.add('fusion-part', i === 0 ? 'fusion-back' : 'fusion-front');
-                cardElement.appendChild(el);
-            });
-        }
+        // The picture carries the rank and suit; a fusion's shows those of both its cards
+        cardElement.classList.add('has-art');
+        cardElement.style.backgroundImage = `url("${CardArt.url(this)}")`;
 
-        // Illustrated faces show their artwork, which already carries the rank and suit
-        const art = this.isFusion ? null : getCardArt(this);
-        if (art) {
-            cardElement.classList.add('has-art');
-            cardElement.style.backgroundImage = `url("${art}")`;
-            cardElement.classList.toggle('art-borrowed', isArtBorrowed(this));
-            // Rank and suit over the painted corners, for when those are wrong or too small to read (see css)
-            ['art-corner', 'art-corner end'].forEach(cls => {
-                const corner = document.createElement('div');
-                corner.className = `${cls} ${this.getSuitColor()}`;
-                corner.append(this.value, document.createElement('br'), this.getSuitSymbol());
-                cardElement.appendChild(corner);
-            });
-        }
-        
-        if (!this.isFusion) {
-            // Add card value
-            const valueElement = document.createElement('div');
-            valueElement.classList.add('card-value');
-            valueElement.classList.add(this.getSuitColor());
-            valueElement.textContent = this.value;
-            cardElement.appendChild(valueElement);
-
-            // Add card type label
+        // A label for what the picture alone may not say
+        const cardType = this.isFusion ? null : getCardType(this.value);
+        const label = cardType === CARD_TYPES.TRAP ? getTrapName(this.value)
+            : cardType === CARD_TYPES.MONSTER_BIG && inHand ? 'Big Monster' : '';
+        if (label) {
             const typeElement = document.createElement('div');
             typeElement.classList.add('card-type');
-            const cardType = getCardType(this.value);
-            if (cardType === CARD_TYPES.MONSTER_NORMAL) {
-                typeElement.textContent = 'Monster';
-            } else if (cardType === CARD_TYPES.MONSTER_BIG) {
-                typeElement.textContent = 'Big Monster';
-            } else if (cardType === CARD_TYPES.TRAP) {
-                typeElement.textContent = getTrapName(this.value);
-            } else {
-                typeElement.textContent = 'Joker';
-            }
+            typeElement.textContent = label;
             cardElement.appendChild(typeElement);
-
-            // Add card content (suit symbol)
-            const contentElement = document.createElement('div');
-            contentElement.classList.add('card-content');
-            contentElement.classList.add(this.getSuitColor());
-            contentElement.textContent = this.getSuitSymbol();
-            cardElement.appendChild(contentElement);
         }
 
         // Compute and render strength (fusion or monster). If King weakened, apply halved value
@@ -154,7 +108,6 @@ class Card {
         }
 
         // Trap specific visuals: only show when rendered on-field (not in hand)
-        const cardType = getCardType(this.value);
         if (!inHand && cardType === CARD_TYPES.TRAP) {
             if (this.active) {
                 cardElement.classList.add('trap-active');
@@ -170,17 +123,6 @@ class Card {
         }
         
         return cardElement;
-    }
-
-    /**
-     * Get suit color
-     * @returns {string} - CSS class for suit color
-     */
-    getSuitColor() {
-        if (this.suit === CARD_SUITS.HEARTS || this.suit === CARD_SUITS.DIAMONDS) {
-            return 'red';
-        }
-        return 'black';
     }
 
     /**

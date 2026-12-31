@@ -57,10 +57,8 @@
 
     /* Cards */
     --card-face: #F7F4EC;
-    --card-face-dim: #CEC3DC;
     --card-ink: var(--ink);
     --card-ink-muted: #6A5781;
-    --suit-red: var(--red-pigment);
     --badge-normal: var(--ink);
     --badge-big: var(--turkish-aqua);
     --badge-fusion: var(--hollyhock);
@@ -372,36 +370,6 @@ button:focus-visible,
     height: 100%;
 }
 
-.card-value {
-    position: absolute;
-    top: 7%;
-    left: 9%;
-    font: 700 calc(var(--card-height) * 0.17)/1 var(--font-display);
-}
-
-.card-value.red,
-.card-content.red,
-.hearts,
-.diamonds {
-    color: var(--suit-red);
-}
-
-.card-value.black,
-.card-content.black,
-.clubs,
-.spades {
-    color: var(--card-ink);
-}
-
-.card-content {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-size: calc(var(--card-height) * 0.28);
-    line-height: 1;
-}
-
 .card-type {
     position: absolute;
     left: 9%;
@@ -426,6 +394,7 @@ button:focus-visible,
     color: #FFFFFF;
     font: 700 calc(var(--card-height) * 0.1)/calc(var(--card-height) * 0.19) var(--font-display);
     text-align: center;
+    box-shadow: 0 0 0 2px #FFFFFF, 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 
 .card.big .monster-strength {
@@ -443,43 +412,6 @@ button:focus-visible,
 
 .card.weakened {
     box-shadow: 0 0 0 2px var(--badge-weakened), var(--shadow-card);
-}
-
-/*
- * A fusion is drawn as its two cards stacked in the slot: the weaker one behind, tilted left,
- * the stronger one in front, tilted right and lower, so both corner values show. The outer
- * element keeps the strength badge, the upkeep badge and any state rings.
- */
-.card.fusion-stack {
-    --stack-h: var(--card-height);
-    background: transparent;
-    box-shadow: none;
-}
-
-.card.fusion-stack > .card.fusion-part {
-    --card-height: calc(var(--stack-h) * 0.76);
-    position: absolute;
-    width: 76%;
-    height: 76%;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
-    pointer-events: none;
-    transition: none;
-}
-
-.card.fusion-stack > .card.fusion-back {
-    left: 3%;
-    top: 2%;
-    transform: rotate(-8deg);
-}
-
-.card.fusion-stack > .card.fusion-front {
-    right: 3%;
-    bottom: 6%;
-    transform: rotate(6deg);
-}
-
-.card.fusion-stack > .card.fusion-part .card-type {
-    display: none;
 }
 
 /* While a choice tags a fusion (e.g. KEEP during upkeep), the tag takes the upkeep badge's place */
@@ -501,17 +433,6 @@ button:focus-visible,
     letter-spacing: 0.05em;
     white-space: nowrap;
     z-index: 2;
-}
-
-/* Joker faces */
-.card.joker .card-value {
-    font-size: calc(var(--card-height) * 0.1);
-    letter-spacing: 0.04em;
-}
-
-.card.joker .card-value,
-.card.joker .card-content {
-    color: var(--hollyhock);
 }
 
 .card.selected {
@@ -543,29 +464,7 @@ button:focus-visible,
     border: 1px solid var(--bot);
 }
 
-.card.face-down .card-value,
-.card.face-down .card-type,
-.card.face-down .card-content {
-    display: none;
-}
-
-/* Traps on the field: rank and suit, with an armed / next-turn label */
-.trap-space .card {
-    align-items: center;
-    justify-content: center;
-    padding: 6px 2px 20%;
-}
-
-.trap-space .card-value {
-    position: static;
-    font-size: calc(var(--trap-height) * 0.21);
-}
-
-.trap-space .card-content {
-    flex: 0 0 auto;
-    font-size: calc(var(--trap-height) * 0.2);
-}
-
+/* Traps on the field: an armed / next-turn label */
 .trap-space .card-type {
     display: none;
 }
@@ -592,18 +491,14 @@ button:focus-visible,
     box-shadow: 0 0 0 2px var(--you), var(--shadow-card);
 }
 
-.card.trap-active .trap-status-badge {
-    color: #6B4A00;
-}
-
 /* A trap that was just sprung, shown in its slot until it is answered or the attack goes through */
 .card.trap-sprung {
     box-shadow: 0 0 0 3px var(--react), 0 0 18px var(--react);
 }
 
 .card.trap-disabled {
-    background-color: var(--card-face-dim);
     box-shadow: none;
+    filter: brightness(0.6) saturate(0.6);
 }
 
 .trap-face-label {
@@ -619,54 +514,17 @@ button:focus-visible,
     opacity: 0.85;
 }
 
-/*
- * Illustrated faces: the artwork carries the rank and suit, so only the labels sit on top.
- * Corners of our own cover the painted ones on borrowed artwork, and on phones.
- */
+/* Every face is a picture (js/art.js) with the rank and suit in it, so only the labels sit on top */
 .card.has-art,
 .fx-chip.has-art {
-    background-color: transparent;
-    background-size: cover;
-    background-position: center;
+    background-color: var(--ink);
+    background-size: 100% 100%;
 }
-
-.card.has-art .card-value,
-.card.has-art .card-content {
-    visibility: hidden;
-}
-
-.art-corner {
-    --corner-of: var(--card-height);
-    display: none;
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 22%;
-    height: 28%;
-    place-content: center;
-    border-radius: calc(var(--corner-of) * 0.065) 0;
-    background: var(--card-face);
-    color: var(--card-ink);
-    font: 700 calc(var(--corner-of) * 0.125)/1 var(--font-display);
-    text-align: center;
-}
-
-.trap-space .art-corner { --corner-of: var(--trap-height); }
-.art-corner.red { color: var(--suit-red); }
-
-.art-corner.end {
-    left: auto;
-    top: auto;
-    right: 0;
-    bottom: 0;
-    rotate: 180deg;
-}
-
-.card.art-borrowed .art-corner { display: grid; }
 
 .card.has-art .card-type,
 .card.has-art .trap-status-badge {
     right: auto;
+    width: max-content;
     max-width: calc(100% - 14px);
     padding: 2px 5px;
     border-radius: 4px;
@@ -677,29 +535,11 @@ button:focus-visible,
 .card.has-art .trap-status-badge {
     left: 50%;
     transform: translateX(-50%);
-    width: max-content;
     max-width: calc(100% - 6px);
-}
-
-/* Borrowed artwork has a rank patch in the bottom-right corner (22% wide): the labels stop before it */
-.card.art-borrowed .card-type {
-    max-width: calc(69% - 2px);
-}
-
-@media (min-width: 901px) {
-    .card.art-borrowed .trap-status-badge {
-        left: 39%;
-        max-width: 74%;
-    }
 }
 
 .card.has-art.trap-active .trap-status-badge {
     color: var(--you);
-}
-
-.card.has-art.trap-disabled {
-    background-color: transparent;
-    filter: brightness(0.6) saturate(0.6);
 }
 
 /* ------------------------------------------------------------------ */
@@ -2260,10 +2100,7 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
         text-align: center;
     }
 
-    /* Small cards: larger ranks and strengths, no type label */
-    .card-value { font-size: calc(var(--card-height) * 0.22); }
-    .card-content { font-size: calc(var(--card-height) * 0.32); }
-
+    /* Small cards: larger strengths, no type label */
     .monster-strength,
     .fusion-value {
         min-width: calc(var(--card-height) * 0.25);
@@ -2272,17 +2109,7 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
         line-height: calc(var(--card-height) * 0.25);
     }
 
-    .trap-space .card { padding: 4px 2px 30%; }
-    .trap-space .card-value { font-size: calc(var(--trap-height) * 0.26); }
     .trap-space .trap-status-badge { bottom: 5%; letter-spacing: 0; }
-
-    /* The rank and suit painted into an illustration are too small to read here */
-    .art-corner:not(.end) {
-        display: grid;
-        width: 32%;
-        height: 38%;
-        font-size: calc(var(--corner-of) * 0.18);
-    }
 
     /* Two lines, kept free, so the board doesn't move when the hint changes */
     .hint-line {
@@ -2582,10 +2409,13 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
 
 .tray-worth {
     position: absolute;
-    right: 5px;
+    right: 4px;
     bottom: 4px;
+    padding: 1px 5px;
+    border-radius: 99px;
+    background: var(--label-fill);
     font: 700 13px var(--font-display);
-    color: var(--card-ink);
+    color: #FFFFFF;
 }
 
 /* ------------------------------------------------------------------ */
@@ -2817,8 +2647,19 @@ body:not(.mode-tabletop) .only-tabletop {
     text-align: center;
 }
 
-.fx-chip.red {
-    color: var(--suit-red);
+.fx-chip.has-art {
+    position: relative;
+    overflow: hidden;
+}
+
+.fx-chip-name {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--label-fill);
+    color: #FFFFFF;
+    font: 700 11px/14px var(--font-display);
 }
 
 .fx-chip-back {

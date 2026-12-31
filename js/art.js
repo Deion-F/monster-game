@@ -1,0 +1,629 @@
+/**
+ * Card art: every face is drawn here as SVG, from parts, when it is first needed.
+ *
+ * - Monsters: each rank is its own creature, a set of parts (body, top, sides, back, eyes, mouth) hung on
+ *   the anchors in MONSTERS. Size, horns, teeth and the glow behind it grow with the rank.
+ * - Suits: each has its colors and leaves its mark on the chest, so the four cards of a rank differ.
+ * - Fusions: the stronger card gives the body, arms and mouth; the weaker one gives its eyes, headgear and
+ *   a second pair of limbs, in its own colors. 36 rank pairs times 16 suit pairs, no two alike.
+ * - Traps show what they do, and the Joker is chaos.
+ *
+ * CardArt.svg(card) returns the drawing, CardArt.url(card) the same as an image address.
+ */
+const CardArt = (() => {
+    const W = 250, H = 352; // a card's proportions
+    const INK = '#1A0A2E';
+    const BONE = '#FFF3DC';
+
+    const SUITS = {
+        hearts:   { base: '#FF4F7B', light: '#FF9DB0', shade: '#B81C58', horn: '#FFE0D2', bg: ['#C22A62', '#3C0A33'], glow: '#FF8FB0', eye: '#FFE14D' },
+        diamonds: { base: '#FFA51F', light: '#FFD978', shade: '#D2590C', horn: '#FFF4D0', bg: ['#D9711A', '#47161F'], glow: '#FFD257', eye: '#4FF0E6' },
+        clubs:    { base: '#3CCB74', light: '#A6F29A', shade: '#0E7F62', horn: '#F4F7C8', bg: ['#17906B', '#082B35'], glow: '#9BF57F', eye: '#FFD93B' },
+        spades:   { base: '#5C8BFF', light: '#A9CBFF', shade: '#3142C4', horn: '#E3EAFF', bg: ['#3F55D8', '#140E45'], glow: '#86B4FF', eye: '#FF7BD5' }
+    };
+
+    // Suit marks, centered, about 100 tall
+    const PIPS = {
+        hearts: 'M0 46C-20 26-50 8-50-18C-50-40-34-50-22-50C-10-50-2-42 0-32C2-42 10-50 22-50C34-50 50-40 50-18C50 8 20 26 0 46Z',
+        diamonds: 'M0-54C10-32 24-16 42 0C24 16 10 32 0 54C-10 32-24 16-42 0C-24-16-10-32 0-54Z',
+        clubs: 'M0-50C16-50 26-38 26-25C26-19 24-14 21-10C38-14 52-2 52 13C52 28 40 38 27 38C18 38 11 34 7 28C8 38 12 46 18 50H-18C-12 46-8 38-7 28C-11 34-18 38-27 38C-40 38-52 28-52 13C-52-2-38-14-21-10C-24-14-26-19-26-25C-26-38-16-50 0-50Z',
+        spades: 'M0-52C18-28 50-14 50 12C50 28 38 36 27 36C18 36 11 32 7 25C8 36 12 46 18 50H-18C-12 46-8 36-7 25C-11 32-18 36-27 36C-38 36-50 28-50 12C-50-14-18-28 0-52Z',
+        joker: 'M0-54L13-17L52-17L21 7L32 45L0 22L-32 45L-21 7L-52-17L-13-17Z'
+    };
+
+    // Rank letters: outlines of Chakra Petch Bold (SIL Open Font License), 100 tall, [advance, path]
+    const GLYPHS = {
+        '0': [93, 'M8 -17V-83L24 -100H69L85 -83V-17L69 0H24ZM60 -17 66 -23V-77L60 -83H34L27 -77V-23L34 -17Z'],
+        '1': [55, 'M25 -79 4 -68V-86L29 -100H45V0H25Z'],
+        '2': [82, 'M6 -22 57 -69V-79L52 -83H29L24 -79V-69H5V-85L20 -100H61L76 -85V-63L26 -18V-16H77V0H6Z'],
+        '3': [86, 'M5 -15V-31H24V-21L29 -17H55L60 -21V-37L55 -42H26V-59H55L60 -63V-79L55 -83H30L25 -79V-69H6V-85L21 -100H64L79 -85V-57L72 -50L79 -43V-15L64 0H20Z'],
+        '4': [83, 'M50 -19H1V-38L46 -100H69V-35H81V-19H69V0H50ZM51 -35V-78H50L20 -37V-35Z'],
+        '5': [87, 'M6 -15V-32H26V-21L31 -17H56L61 -21V-44L56 -49H8V-100H78V-83H27V-65H65L80 -50V-15L65 0H22Z'],
+        '6': [89, 'M8 -15V-85L23 -100H66L82 -85V-70H62V-78L57 -83H32L27 -78V-55L36 -63H67L82 -48V-15L67 0H23ZM58 -17 63 -22V-41L58 -46H38L27 -36V-22L32 -17Z'],
+        '7': [75, 'M51 -82V-83H1V-100H71V-82L31 0H10Z'],
+        '8': [91, 'M7 -15V-43L16 -52L9 -59V-85L24 -100H67L83 -85V-59L75 -52L84 -43V-15L69 0H23ZM58 -59 63 -64V-78L58 -83H33L28 -78V-64L33 -59ZM60 -17 65 -22V-38L60 -43H32L27 -38V-22L32 -17Z'],
+        '9': [90, 'M9 -15V-28H28V-22L33 -17H57L62 -22V-45L54 -36H23L7 -52V-85L23 -100H66L82 -85V-15L66 0H24ZM53 -53 62 -62V-78L57 -83H32L27 -78V-58L32 -53Z'],
+        'A': [92, 'M37 -100H55L92 0H72L64 -22H29L20 0H1ZM59 -38 46 -76H46L33 -38Z'],
+        'J': [83, 'M3 -17V-36H22V-24L29 -17H48L55 -23V-100H74V-17L58 0H20Z'],
+        'Q': [100, 'M95 8 83 20 63 0H24L8 -16V-84L24 -100H76L92 -84V-16L82 -6ZM65 -17 73 -24V-76L65 -83H35L27 -76V-24L35 -17Z'],
+        'K': [93, 'M9 -100H29V-58H44L68 -100H90L61 -50L92 0H70L44 -42H29V0H9Z'],
+        'O': [100, 'M8 -16V-84L24 -100H76L92 -84V-16L76 0H24ZM65 -17 73 -24V-76L65 -83H35L27 -76V-24L35 -17Z'],
+        'E': [87, 'M9 -100H82V-84H29V-58H77V-42H29V-16H82V0H9Z'],
+        'R': [96, 'M88 -33V0H68V-29L60 -38H29V0H9V-100H72L87 -85V-54L78 -44ZM29 -54H63L68 -59V-79L63 -84H29Z'],
+    };
+
+    const n = v => Math.round(v * 100) / 100;
+
+    /** A drawing in progress: collects gradients and keeps outlines the same weight at any scale */
+    class Pen {
+        constructor() { this.defs = []; this.scale = 1; }
+
+        def(markup) {
+            const id = `g${this.defs.length}`;
+            this.defs.push(markup.replace('ID', id));
+            return id;
+        }
+
+        radial(stops, cx = 0.36, cy = 0.28, r = 0.85) {
+            return `url(#${this.def(`<radialGradient id="ID" cx="${cx}" cy="${cy}" r="${r}">${Pen.stops(stops)}</radialGradient>`)})`;
+        }
+
+        linear(stops, x2 = 0, y2 = 1) {
+            return `url(#${this.def(`<linearGradient id="ID" x2="${x2}" y2="${y2}">${Pen.stops(stops)}</linearGradient>`)})`;
+        }
+
+        static stops(stops) {
+            return stops.map(([at, color, opacity]) =>
+                `<stop offset="${at}" stop-color="${color}"${opacity === undefined ? '' : ` stop-opacity="${opacity}"`}/>`).join('');
+        }
+
+        /** An outlined shape */
+        shape(d, fill, width = 5) {
+            return `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${n(width / this.scale)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+        }
+
+        /** A shape with no outline */
+        flat(d, fill, opacity = 1) {
+            return `<path d="${d}" fill="${fill}"${opacity === 1 ? '' : ` opacity="${opacity}"`}/>`;
+        }
+
+        line(d, color = INK, width = 4, opacity = 1) {
+            return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${n(width / this.scale)}" stroke-linecap="round" stroke-linejoin="round"${opacity === 1 ? '' : ` opacity="${opacity}"`}/>`;
+        }
+
+        /** An arm: outlined, and fading into the body where they meet (its path starts and ends there, open) */
+        arm(d, color) {
+            return this.shape(d, this.linear([[0, color, 0], [0.17, color]], 1, 0));
+        }
+
+        /** A thick bent limb with an outline */
+        limb(d, color, width) {
+            return this.line(d, INK, width * this.scale + 9) + this.line(d, color, width * this.scale);
+        }
+
+        dot(x, y, r, fill, width = 5) {
+            return `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${fill}"${width ? ` stroke="${INK}" stroke-width="${n(width / this.scale)}"` : ''}/>`;
+        }
+
+        /** Draw something moved to x, y and scaled */
+        at(x, y, scale, draw, turn = 0) {
+            const before = this.scale;
+            this.scale = before * Math.abs(scale);
+            const inner = draw();
+            this.scale = before;
+            return `<g transform="translate(${n(x)} ${n(y)})${turn ? ` rotate(${n(turn)})` : ''}${scale === 1 ? '' : ` scale(${n(scale)})`}">${inner}</g>`;
+        }
+
+        /** The same drawing on the right and, flipped, on the left */
+        both(draw) {
+            const half = draw();
+            return `<g transform="scale(-1 1)">${half}</g>${half}`;
+        }
+
+        /**
+         * An eye. `lid` covers that share of it from above and `tilt` slants the lid (positive: angry).
+         */
+        eye(x, y, r, { iris, lidColor, lid = 0, tilt = 0, slit = false, look = 0 }) {
+            const k = 1 - 2 * lid;
+            const w = Math.sqrt(Math.max(0, 1 - k * k)) * r;
+            const lidPath = `M${n(-w)} ${n(-k * r)}A${n(r)} ${n(r)} 0 ${lid > 0.5 ? 1 : 0} 1 ${n(w)} ${n(-k * r)}Z`;
+            return `<g transform="translate(${n(x)} ${n(y)})">${this.dot(0, 0, r, '#FFFDF7')}`
+                + this.dot(look * r, r * 0.12, r * 0.6, iris, 0)
+                + (slit ? `<ellipse cx="${n(look * r)}" cy="${n(r * 0.12)}" rx="${n(r * 0.17)}" ry="${n(r * 0.52)}" fill="${INK}"/>`
+                    : this.dot(look * r, r * 0.12, r * 0.36, INK, 0))
+                + this.dot(look * r - r * 0.24, -r * 0.16, r * 0.18, '#FFFFFF', 0)
+                + (lid ? `<g transform="rotate(${tilt})">${this.shape(lidPath, lidColor)}</g>` : '')
+                + '</g>';
+        }
+
+        /** A slanted, glowing eye: no white, a slit pupil. Drawn on the right side */
+        glare(x, y, w, h, color, turn = -16) {
+            const d = `M${-w} ${n(h * 0.3)}C${n(-w * 0.5)} ${-h} ${n(w * 0.4)} ${n(-h * 1.1)} ${w} ${n(-h * 0.5)}C${n(w * 0.8)} ${n(h * 0.7)} ${n(-w * 0.2)} ${n(h * 1.2)} ${-w} ${n(h * 0.3)}Z`;
+            return `<g transform="translate(${x} ${y}) rotate(${turn})">${this.shape(d, color, 6)}`
+                + `<ellipse rx="${n(w * 0.13)}" ry="${n(h * 0.62)}" fill="${INK}"/>`
+                + `<ellipse cx="${n(-w * 0.4)}" cy="${n(-h * 0.2)}" rx="${n(w * 0.14)}" ry="${n(h * 0.18)}" fill="#fff"/></g>`;
+        }
+
+        /** Teeth: a row of triangles from x1 to x2 along y, pointing down (length above 0) or up */
+        teeth(x1, x2, y, length, count, color = BONE, sag = 0) {
+            const step = (x2 - x1) / count;
+            let out = '';
+            for (let i = 0; i < count; i++) {
+                const x = x1 + i * step;
+                const bend = u => y + sag * (1 - ((u - (x1 + x2) / 2) / ((x2 - x1) / 2)) ** 2);
+                out += `M${n(x)} ${n(bend(x))}L${n(x + step / 2)} ${n(bend(x + step / 2) + length)}L${n(x + step)} ${n(bend(x + step))}Z`;
+            }
+            return this.shape(out, color, 2.5);
+        }
+    }
+
+    /*
+     * The creatures, by rank. Coordinates: x is measured from the card's middle, y from its top.
+     *   body: the right half of the outline, a start point and then curves (mirrored for the left half)
+     *   top, eyes, mouth: where those parts hang (y); side: the right shoulder; size: how big it is overall
+     * Parts are drawn around their own anchor, so a fusion can hang one creature's parts on another's body.
+     */
+    const MONSTERS = {
+        2: {
+            size: 0.6, topAt: 206, eyesAt: 252, mouthAt: 283, sideAt: [42, 280], chestAt: 302, mark: 0.17,
+            body: [[0, 203], [18, 210, 50, 234, 50, 270], [50, 300, 32, 314, 0, 314]],
+            top: (p, c) => p.line('M0 6C-3-10 3-20 12-27', INK, 13) + p.line('M0 6C-3-10 3-20 12-27', c.base, 5)
+                + p.dot(15, -33, 10, c.eye) + p.dot(12, -36, 3, '#fff', 0),
+            side: (p, c) => p.arm('M-8-9C8-14 20-8 18 3C16 12 2 12-8 8', c.base),
+            eyes: (p, c) => p.eye(10, -2, 21, { iris: c.shade, look: -0.1 }) + p.eye(-23, 5, 11, { iris: c.shade, look: 0.1 }),
+            mouth: (p) => p.line('M-11-2Q0 9 11-2', INK, 4.5)
+        },
+        3: {
+            size: 0.7, topAt: 178, eyesAt: 226, mouthAt: 256, sideAt: [54, 262], chestAt: 0,
+            body: [[0, 172], [36, 172, 50, 200, 56, 246], [62, 288, 62, 314, 40, 314], [26, 314, 22, 306, 0, 306]],
+            top: (p, c) => p.both(() => p.shape('M14 6C14-8 20-24 36-30C46-16 46 4 40 20Z', c.horn)),
+            side: (p, c) => p.arm('M-10-8C8-12 18-30 26-40C38-46 46-34 38-24C30-4 14 14-10 14', c.base),
+            eyes: (p, c) => p.eye(-22, 0, 17, { iris: c.shade, look: 0.1 }) + p.eye(21, -2, 20, { iris: c.shade, look: -0.1 }),
+            mouth: (p) => p.shape('M-20-4Q0 4 20-4Q17 19 0 19Q-17 19-20-4Z', '#6B1238')
+                + p.flat('M-10 13Q0 6 10 13Q5 18 0 18Q-5 18-10 13Z', '#FF7D9C') + p.teeth(5, 15, 0, 9, 1)
+        },
+        4: {
+            size: 0.8, stalks: true, topAt: 170, eyesAt: 184, mouthAt: 236, sideAt: [68, 232], chestAt: 0,
+            body: [[0, 166], [46, 166, 78, 196, 78, 238], [78, 278, 46, 298, 0, 298]],
+            back: (p, c) => p.both(() => p.limb('M46 270C76 262 84 280 88 316', c.shade, 9) + p.limb('M26 282C52 282 56 296 58 320', c.shade, 9)),
+            top: (p, c) => p.shape('M-36 12C-42-8-24-18-15-6C-14-28 14-28 15-6C24-18 42-8 36 12Z', c.horn),
+            side: (p, c) => p.limb('M-8 0C14 6 22-8 26-22', c.base, 11)
+                + p.shape('M18-18C4-50 26-76 54-66C46-58 42-52 42-44C50-50 60-50 68-42C62-16 34-4 18-18Z', c.base),
+            eyes: (p, c) => p.both(() => p.limb('M23 2C25-6 28-12 30-22', c.base, 8))
+                + p.eye(-31, -32, 18, { iris: c.shade, lidColor: c.shade, lid: 0.18, tilt: 8, look: 0.12 })
+                + p.eye(31, -32, 18, { iris: c.shade, lidColor: c.shade, lid: 0.18, tilt: -8, look: -0.12 }),
+            mouth: (p) => p.shape('M-40-12Q0 4 40-12Q34 24 0 24Q-34 24-40-12Z', '#5B1036') + p.teeth(-34, 34, -9, 11, 6, BONE, 5)
+        },
+        5: {
+            size: 0.9, topAt: 150, eyesAt: 194, mouthAt: 226, sideAt: [52, 196], chestAt: 0, floats: true,
+            body: [[0, 138], [42, 138, 64, 168, 64, 210], [64, 258, 40, 286, 0, 292]],
+            top: (p, c) => p.both(() => p.shape('M10 0C14-34 34-62 62-74C68-42 64-6 50 24Z', c.base)
+                + p.flat('M24-4C28-28 40-44 54-54C56-32 52-10 44 8Z', c.shade)),
+            side: (p, c) => p.shape('M-14-12C8-60 44-80 74-80C68-64 70-50 78-36C64-38 56-32 54-18C42-24 32-18 28-2C16-10 2-4-10 18Z', c.shade)
+                + p.line('M2-14C22-44 46-66 70-76M8-10C28-24 40-26 52-22', INK, 3),
+            eyes: (p, c) => p.eye(-26, 0, 21, { iris: c.eye, lidColor: c.shade, lid: 0.2, tilt: 12, slit: true, look: 0.1 })
+                + p.eye(26, 0, 21, { iris: c.eye, lidColor: c.shade, lid: 0.2, tilt: -12, slit: true, look: -0.1 }),
+            mouth: (p) => p.teeth(-17, -5, 1, 17, 1) + p.teeth(5, 17, 1, 17, 1) + p.line('M-24-3Q0 8 24-3', INK, 5)
+        },
+        6: {
+            size: 1, topAt: 148, eyesAt: 192, mouthAt: 234, sideAt: [76, 226], chestAt: 0,
+            body: [[0, 138], [52, 138, 86, 174, 86, 224], [86, 284, 62, 316, 0, 316]],
+            back: (p, c) => {
+                let d = '';
+                for (let i = 0; i <= 16; i++) {
+                    const a = Math.PI * (1.12 - i / 16 * 1.24), r = i % 2 ? 84 : 122;
+                    d += `${i ? 'L' : 'M'}${n(Math.cos(a) * r)} ${n(226 - Math.sin(a) * r)}`;
+                }
+                return p.shape(`${d}Z`, c.shade);
+            },
+            top: (p, c) => p.shape('M-44 18C-46-2-48-14-54-28C-40-24-32-18-26-10C-26-28-22-42-12-56C-2-44 2-30 4-14C10-26 18-36 30-44C34-28 34-18 32-8C38-14 46-18 56-20C52-6 48 6 44 18Z', c.horn),
+            side: (p, c) => p.arm('M-14-16C14-24 40-10 42 16C44 34 36 42 18 40C14 26 6 18-14 18', c.base)
+                + p.shape('M40 20L46 46L30 34ZM30 36L30 56L16 38Z', BONE, 4),
+            eyes: (p, c) => p.eye(-28, 0, 20, { iris: c.eye, lidColor: c.shade, lid: 0.42, tilt: 18, look: 0.16 })
+                + p.eye(28, 0, 20, { iris: c.eye, lidColor: c.shade, lid: 0.42, tilt: -18, look: -0.16 }),
+            mouth: (p) => p.line('M-34 8Q0-10 34 8', INK, 6) + p.teeth(-28, -14, 4, -20, 1) + p.teeth(14, 28, 4, -20, 1)
+        },
+        7: {
+            size: 1.12, topAt: 118, eyesAt: 152, mouthAt: 190, sideAt: [76, 196], chestAt: 256,
+            body: [[0, 104], [34, 104, 54, 124, 58, 152], [88, 156, 104, 180, 100, 218], [98, 272, 84, 318, 48, 318], [30, 318, 26, 300, 0, 300]],
+            top: (p, c) => p.both(() => p.shape('M30 24C56 20 68 2 62-32C94-8 94 42 46 52Z', c.horn) + p.line('M62 24L52 12M74 10L64 0', INK, 3)),
+            side: (p, c) => p.arm('M-30-26C10-42 40-12 40 34C54 44 58 78 44 96C24 112-10 104-14 82C-16 64-8 52 2 46C0 28-10 16-30 14', c.base)
+                + p.line('M6 100L8 84M22 104L23 88M37 100L37 85', INK, 4),
+            eyes: (p, c) => p.eye(-22, 4, 15, { iris: c.eye, slit: true, look: 0.1 }) + p.eye(22, 4, 15, { iris: c.eye, slit: true, look: -0.1 })
+                + p.shape('M-46-20C-24-22-12-8 0-2C12-8 24-22 46-20C48-8 34 0 18 0C10 4 4 8 0 10C-4 8-10 4-18 0C-34 0-48-8-46-20Z', c.shade),
+            mouth: (p) => p.shape('M-32-8Q0-16 32-8Q36 8 28 16Q0 22-28 16Q-36 8-32-8Z', BONE)
+                + p.line('M-31 3Q0 0 31 3M-16-11V18M0-12V19M16-11V18', INK, 3)
+                + p.teeth(-44, -28, 8, -28, 1) + p.teeth(28, 44, 8, -28, 1)
+        },
+        8: {
+            size: 1.25, topAt: 100, eyesAt: 138, mouthAt: 205, sideAt: [92, 214], chestAt: 296, mark: 0.23,
+            body: [[0, 88], [62, 88, 104, 128, 106, 196], [108, 274, 92, 322, 54, 322], [30, 322, 24, 312, 0, 312]],
+            top: (p, c) => p.both(() => p.shape('M32 18C68 12 88-18 74-66C116-30 114 38 60 54Z', c.horn) + p.line('M78 14L66 4M88-6L74-14', INK, 3)),
+            side: (p, c) => p.shape('M-20-26C16-34 38-52 26-84C22-98 40-104 48-90C66-54 42-6-14 16Z', c.shade)
+                + p.shape('M-16 18C22 18 46 38 34 68C32 84 52 86 58 70C68 32 32-4-14-10Z', c.base)
+                + p.dot(40, -62, 4, c.light, 0) + p.dot(38, -44, 4.5, c.light, 0) + p.dot(46, 44, 4.5, c.light, 0) + p.dot(47, 62, 4, c.light, 0),
+            eyes: (p, c) => p.eye(-42, 4, 17, { iris: c.eye, lidColor: c.shade, lid: 0.42, tilt: 28, slit: true, look: 0.12 })
+                + p.eye(42, 4, 17, { iris: c.eye, lidColor: c.shade, lid: 0.42, tilt: -28, slit: true, look: -0.12 })
+                + p.eye(0, -12, 23, { iris: c.eye, lidColor: c.shade, lid: 0.34, slit: true }),
+            mouth: (p) => p.shape('M-76-30C-44-8 44-8 76-30C86 26 52 72 0 72C-52 72-86 26-76-30Z', '#43082F')
+                + p.flat('M-34 50C-22 26 22 26 34 50C24 66-24 66-34 50Z', '#FF5C86')
+                + p.teeth(-66, 66, -24, 26, 8, BONE, 12) + p.teeth(-44, 44, 48, -20, 6, BONE, 20)
+        },
+        9: {
+            size: 1.4, topAt: 96, eyesAt: 126, mouthAt: 162, sideAt: [58, 216], chestAt: 256,
+            body: [[0, 74], [36, 74, 56, 98, 54, 130], [53, 156, 46, 168, 46, 182], [84, 190, 100, 226, 96, 268], [92, 306, 74, 326, 44, 326], [24, 326, 18, 314, 0, 314]],
+            back: (p, c) => p.both(() => p.shape('M22 232C30 130 74 78 132 44C126 78 134 100 150 116C128 118 118 136 120 162C100 154 84 168 84 196C66 190 46 206 30 244Z', c.shade)
+                + p.line('M40 200C54 140 84 92 126 56M52 186C74 156 92 146 116 152', INK, 3.5))
+                + p.shape('M70 316C118 330 128 292 104 264L122 260L92 230L82 268L94 268C104 288 92 300 66 296Z', c.shade),
+            top: (p, c) => p.both(() => p.shape('M40 28C58 18 78 16 100 24C84 32 72 42 54 54Z', c.shade)
+                + p.shape('M12 4C22-34 52-60 98-64C76-42 66-14 46 22Z', c.horn) + p.line('M42-16L34-26M56-34L48-44', INK, 3))
+                + p.shape('M-12-6L0-50L12-6Z', c.light),
+            side: (p, c) => p.arm('M-14-8C20-22 50 2 46 40C44 60 32 66 18 60C20 42 8 26-14 24', c.base)
+                + p.shape('M46 44L54 70L36 60ZM35 60L36 82L21 62ZM20 58L14 78L8 56Z', BONE, 4),
+            eyes: (p, c) => p.both(() => p.glare(27, 0, 20, 14, c.eye, -20)),
+            mouth: (p, c) => p.shape('M-34-14C-20-26 20-26 34-14C44 6 34 32 0 34C-34 32-44 6-34-14Z', c.light)
+                + p.shape('M-32 4C-14 14 14 14 32 4C30 24 18 32 0 32C-18 32-30 24-32 4Z', '#FFC93B') + p.flat('M-16 20C-8 12 8 12 16 20C10 30-10 30-16 20Z', '#FF6A2B')
+                + p.teeth(-28, 28, 5, 12, 5, BONE, 6)
+                + p.dot(-10, -10, 3.4, INK, 0) + p.dot(10, -10, 3.4, INK, 0)
+        },
+        10: {
+            size: 1.6, topAt: 74, eyesAt: 104, mouthAt: 146, sideAt: [90, 212], chestAt: 238, mark: 0.38,
+            body: [[0, 52], [42, 52, 64, 78, 62, 116], [61, 140, 54, 154, 52, 164], [104, 164, 130, 196, 126, 246], [122, 300, 104, 330, 100, 366], [70, 366, 30, 366, 0, 366]],
+            back: (p, c) => p.both(() => p.shape('M30 170C84 150 120 116 128 60C140 90 146 110 146 140V280H30Z', c.shade)),
+            top: (p, c) => p.both(() => p.shape('M34 22C74 14 96-10 90-58C122-20 118 44 62 60Z', c.horn) + p.line('M84 16L70 6M95-2L80-10', INK, 3)
+                + p.shape('M14 0L36-52L46 14Z', c.horn))
+                + p.shape('M-20 0L0-68L20 0Z', c.horn) + p.at(0, -12, 0.2, () => p.shape(PIPS.diamonds, c.eye, 4)),
+            side: (p, c) => p.shape('M-22 14C22 10 52 34 44 80C60 92 60 118 48 132C22 146-14 140-20 116C-22 98-14 88-6 82C-4 62-8 48-26 40', c.base)
+                + p.shape('M44 120L46 150L28 134ZM26 128L24 158L8 136ZM6 128L-2 152L-14 126Z', BONE, 4)
+                + p.shape('M-14-34L-2-78L18-38ZM18-36L46-70L44-14Z', c.horn)
+                + p.shape('M-44-18C-20-60 46-54 56-2C60 30 20 40-28 30C-40 18-46 2-44-18Z', c.shade)
+                + p.line('M-28-14C-8-36 26-32 40-6', c.light, 5, 0.8),
+            chest: (p, c) => p.line('M-20 8L-46-6L-54 14L-84 6M20 8L46-6L54 14L84 6M-14 32L-26 56L-14 74L-24 104M14 32L26 56L14 74L24 104M0-34L-8-50L6-60L0-76', INK, 9)
+                + p.line('M-20 8L-46-6L-54 14L-84 6M20 8L46-6L54 14L84 6M-14 32L-26 56L-14 74L-24 104M14 32L26 56L14 74L24 104M0-34L-8-50L6-60L0-76', c.eye, 4)
+                + p.shape('M0-40L34-14L28 28L0 48L-28 28L-34-14Z', c.shade),
+            eyes: (p, c) => p.both(() => p.glare(30, 2, 24, 16, c.eye, -22) + p.glare(20, 22, 11, 7, c.eye, -16)),
+            mouth: (p) => {
+                const hot = p.linear([[0, '#FF5A2B'], [0.6, '#FFC93B'], [1, '#FFF6B0']]);
+                return p.shape('M-50-16C-24 0 24 0 50-16C52 24 28 42 0 42C-28 42-52 24-50-16Z', hot)
+                    + p.teeth(-44, 44, -12, 21, 6, BONE, 10) + p.teeth(-30, 30, 27, -14, 5, BONE, 11);
+            }
+        }
+    };
+
+    /** A creature's whole outline from the right half */
+    function outline(half) {
+        const [start, ...curves] = half;
+        const x = v => n(125 + v), m = v => n(125 - v);
+        let d = `M${x(start[0])} ${start[1]}`;
+        curves.forEach(c => { d += `C${x(c[0])} ${c[1]} ${x(c[2])} ${c[3]} ${x(c[4])} ${c[5]}`; });
+        for (let i = curves.length - 1; i >= 0; i--) {
+            const c = curves[i];
+            const [ex, ey] = i ? curves[i - 1].slice(4) : start;
+            d += `C${m(c[2])} ${c[3]} ${m(c[0])} ${c[1]} ${m(ex)} ${ey}`;
+        }
+        return `${d}Z`;
+    }
+
+    /** The body with its light, belly patch and suit mark. `second` colors a fusion's lower half */
+    function drawBody(p, m, c, second, suits) {
+        const d = outline(m.body);
+        const fill = second
+            ? p.linear([[0, c.light], [0.16, c.base], [0.5, c.base], [0.78, second.base], [1, second.shade]])
+            : p.radial([[0, c.light], [n(0.44 - m.size * 0.1), c.base], [n(1.1 - m.size * 0.18), c.shade]]);
+        const clip = p.def(`<clipPath id="ID"><path d="${d}"/></clipPath>`);
+        const top = m.body[0][1], bottom = Math.min(m.body[m.body.length - 1][5], 340);
+        const chest = m.chestAt || top + (bottom - top) * 0.86;
+        const wide = 46 * m.size + 12;
+        const plate = m.chest ? p.at(125, chest, 1, () => m.chest(p, c)) : '';
+        const mark = suits.length > 1
+            ? suits.map((s, i) => p.at(125 + (i ? 1 : -1) * (m.mark ? m.mark * 36 + 1 : 17), chest, m.mark ? m.mark * 0.6 + 0.04 : 0.27, () => p.flat(PIPS[s], '#FFFDF2'))).join('')
+            : p.at(125, chest, m.mark || 0.2 + m.size * 0.13, () => p.flat(PIPS[suits[0]], '#FFFDF2', 0.92));
+        return p.shape(d, fill)
+            + `<g clip-path="url(#${clip})">`
+            + `<ellipse cx="125" cy="${n(chest + 8)}" rx="${n(wide)}" ry="${n(m.size * 40 + 6)}" fill="${second ? second.light : c.light}" opacity=".38"/>`
+            + plate + mark
+            + `<path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="9" opacity=".28" transform="translate(6 7)"/></g>`
+            + p.line(d);
+    }
+
+    /** What is behind a creature: its suit's color, light that grows with `power` (2 to 19), the ground */
+    function drawBackdrop(p, suits, power) {
+        const a = SUITS[suits[0]], b = SUITS[suits[1] || suits[0]];
+        const cy = 200 - power * 3.2;
+        const t = Math.min(1, (power - 2) / 12);
+        let out = `<rect width="${W}" height="${H}" fill="${p.radial([[0, a.bg[0]], [1, a.bg[1]]], 0.5, 0.5, 0.75)}"/>`;
+        if (suits.length > 1) out += `<path d="M250 0V352H60L118 214L84 196L190 0Z" fill="${p.radial([[0, b.bg[0]], [1, b.bg[1]]], 0.5, 0.5, 0.75)}"/>`;
+
+        // Rays: one more for each point of strength
+        const rays = power + 3;
+        let d = '';
+        for (let i = 0; i < rays; i++) {
+            const at = (i / rays) * Math.PI * 2 - Math.PI / 2, half = Math.PI / rays * (0.32 + t * 0.2);
+            d += `M125 ${n(cy)}L${n(125 + Math.cos(at - half) * 320)} ${n(cy + Math.sin(at - half) * 320)}L${n(125 + Math.cos(at + half) * 320)} ${n(cy + Math.sin(at + half) * 320)}Z`;
+        }
+        out += p.flat(d, a.glow, n(0.06 + t * 0.2));
+        out += `<circle cx="125" cy="${n(cy)}" r="${n(70 + power * 8)}" fill="${p.radial([[0, a.glow, n(0.45 + t * 0.5)], [1, a.glow, 0]], 0.5, 0.5, 0.5)}"/>`;
+
+        // Flames from 7 up, taller with strength
+        if (power >= 7) {
+            const flame = (scale, color, opacity) => {
+                const h = (90 + power * 11) * scale, spikes = 9;
+                let f = 'M-10 352';
+                for (let i = 0; i < spikes; i++) {
+                    const x = i * 270 / spikes - 10, w = 270 / spikes;
+                    const tall = h * (0.62 + 0.38 * Math.sin(i * 2.4 + power)) + Math.abs(i - 4) * 26 * scale;
+                    f += `C${n(x + w * 0.1)} ${n(352 - tall * 0.5)} ${n(x + w * 0.7)} ${n(352 - tall * 0.6)} ${n(x + w * 0.45)} ${n(352 - tall)}C${n(x + w * 1.1)} ${n(352 - tall * 0.7)} ${n(x + w)} ${n(352 - tall * 0.4)} ${n(x + w)} ${n(352 - tall * 0.3)}`;
+                }
+                return p.flat(`${f}L260 352Z`, color, opacity);
+            };
+            out += flame(1, a.glow, 0.34) + flame(0.66, b.eye, 0.5);
+        }
+
+        // The ground
+        out += `<ellipse cx="125" cy="356" rx="190" ry="50" fill="${b.bg[1]}" opacity=".85"/>`;
+        return out;
+    }
+
+    /** Floating sparks, more of them on stronger cards */
+    function drawSparks(p, power, color) {
+        let out = '';
+        for (let i = 0; i < power; i++) {
+            const x = 18 + (i * 89 + power * 31) % 214, y = 96 + (i * 57 + power * 13) % 214, r = 2 + (i * 7 + power) % 4;
+            out += `M${x} ${n(y - r * 2)}L${n(x + r)} ${y}L${x} ${n(y + r * 2)}L${n(x - r)} ${y}Z`;
+        }
+        return p.flat(out, color, 0.85);
+    }
+
+    function letters(text, x, y, size, color) {
+        const k = size / 100;
+        let at = 0, out = '';
+        for (const ch of text) {
+            out += `<path transform="translate(${n(at)} 0)" d="${GLYPHS[ch][1]}"/>`;
+            at += GLYPHS[ch][0];
+        }
+        return `<g fill="${color}" transform="translate(${n(x - at * k / 2)} ${n(y)}) scale(${n(k)})">${out}</g>`;
+    }
+
+    /** The corner tab with a rank over its suit */
+    function drawCorner(p, value, suit, side = 'left') {
+        const c = SUITS[suit];
+        const small = side === 'right';
+        const w = small ? 74 : 88, h = small ? 106 : 126;
+        const x = small ? W - w : 0, mid = x + w / 2 + (small ? -3 : 3);
+        const tab = small
+            ? `M${W} 0H${x}V${h - 20}Q${x} ${h} ${x + 20} ${h}H${W}Z`
+            : `M0 0H${w}V${h - 22}Q${w} ${h} ${w - 22} ${h}H0Z`;
+        const size = (small ? 49 : 61) * (value.length > 1 ? 0.8 : 1);
+        return p.flat(tab, INK, 0.93)
+            + letters(value, mid, small ? 56 : 67, size, '#FFFFFF')
+            + p.at(mid, small ? 80 : 95, small ? 0.29 : 0.37, () => p.flat(PIPS[suit], c.light));
+    }
+
+    /** The card's edge: gold for cards that need a sacrifice, two-colored for fusions */
+    function drawFrame(p, color, width) {
+        return `<rect x="${width / 2}" y="${width / 2}" width="${W - width}" height="${H - width}" rx="${23 - width / 2}" fill="none" stroke="${color}" stroke-width="${width}"/>`;
+    }
+
+    const wrap = (p, inner) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`
+        + `<defs>${p.defs.join('')}<clipPath id="card"><rect width="${W}" height="${H}" rx="23"/></clipPath></defs><g clip-path="url(#card)">${inner}</g></svg>`;
+
+    const GOLD = [[0, '#FFF0A8'], [0.35, '#FFC312'], [0.65, '#E0820F'], [1, '#FFE27A']];
+
+    function drawMonster(value, suit) {
+        const p = new Pen(), m = MONSTERS[value], c = SUITS[suit], power = Number(value);
+        const [sx, sy] = m.sideAt;
+        const out = drawBackdrop(p, [suit], power) + drawSparks(p, power, c.glow)
+            + (m.floats ? `<ellipse cx="125" cy="326" rx="52" ry="9" fill="${INK}" opacity=".5"/>` : `<ellipse cx="125" cy="318" rx="${n(40 + m.size * 52)}" ry="12" fill="${INK}" opacity=".5"/>`)
+            + (m.back ? `<g transform="translate(125 0)">${m.back(p, c)}</g>` : '')
+            + (m.floats ? `<g transform="translate(125 ${sy})">${p.both(() => `<g transform="translate(${sx} 0)">${m.side(p, c)}</g>`)}</g>` : '')
+            + p.at(125, m.topAt, 1, () => m.top(p, c))
+            + drawBody(p, m, c, null, [suit])
+            + (m.floats ? '' : `<g transform="translate(125 ${sy})">${p.both(() => `<g transform="translate(${sx} 0)">${m.side(p, c)}</g>`)}</g>`)
+            + p.at(125, m.mouthAt, 1, () => m.mouth(p, c))
+            + p.at(125, m.eyesAt, 1, () => m.eyes(p, c))
+            + drawCorner(p, value, suit)
+            + (power >= 8 ? drawFrame(p, p.linear(GOLD, 1, 1), 9) : drawFrame(p, c.light, 5));
+        return wrap(p, out);
+    }
+
+    function drawFusion([strong, weak]) {
+        const p = new Pen();
+        const m = MONSTERS[strong.value], w = MONSTERS[weak.value];
+        const c = SUITS[strong.suit];
+        // Two cards of one suit still show whose part is whose: the weaker one's parts go pale
+        const s = SUITS[weak.suit];
+        const c2 = strong.suit === weak.suit ? { ...s, base: s.light, shade: s.base, horn: s.eye } : s;
+        const power = Number(strong.value) + Number(weak.value);
+        const [sx, sy] = m.sideAt;
+        const grow = (m.size / w.size) ** 0.7;
+        const pair = (part, y, x, k, turn) => `<g transform="translate(125 ${n(y)})">${p.both(() => p.at(x, 0, k, part, turn))}</g>`;
+        const out = drawBackdrop(p, [strong.suit, weak.suit], power) + drawSparks(p, power, '#FFF3B0')
+            + `<ellipse cx="125" cy="318" rx="${n(40 + m.size * 52)}" ry="12" fill="${INK}" opacity=".5"/>`
+            + (w.back ? p.at(125, m.sideAt[1] - w.sideAt[1] * grow * 0.92, grow * 0.92, () => w.back(p, c2)) : '')
+            + (m.back ? `<g transform="translate(125 0)">${m.back(p, c)}</g>` : '')
+            + pair(() => w.side(p, c2), sy - 26 * m.size, sx * 0.92, grow, -24)
+            + (m.floats ? pair(() => m.side(p, c), sy, sx, 1) : '')
+            + p.at(125, m.topAt, 1, () => m.top(p, c))
+            + drawBody(p, m, c, c2, [strong.suit, weak.suit])
+            + (m.floats ? '' : pair(() => m.side(p, c), sy, sx, 1))
+            + p.at(125, m.topAt + 4, Math.min(1.15, grow * 0.8), () => w.top(p, c2))
+            + p.at(125, m.mouthAt, 1, () => m.mouth(p, c))
+            + p.at(125, m.eyesAt + (w.stalks ? 16 * grow : 0), Math.min(1.25, grow), () => w.eyes(p, c2))
+            + drawCorner(p, strong.value, strong.suit)
+            + drawCorner(p, weak.value, weak.suit, 'right')
+            + drawFrame(p, p.linear([[0, c.light], [0.42, c.base], [0.58, c2.base], [1, c2.light]], 1, 1), 9);
+        return wrap(p, out);
+    }
+
+    /*
+     * Traps. Each hero is drawn in its suit's colors on the trap's own ground.
+     */
+    const TRAPS = {
+        // Ends the Battle phase: a raised hand on a stop sign, and the sword that met it
+        A: {
+            bg: ['#A3163F', '#2B0620'],
+            draw: (p, c) => {
+                const octagon = r => [...Array(8)].map((_, i) => `${i ? 'L' : 'M'}${n(125 + Math.cos((i + 0.5) * Math.PI / 4) * r)} ${n(192 + Math.sin((i + 0.5) * Math.PI / 4) * r)}`).join('') + 'Z';
+                const fingers = ['M86 206L76 138', 'M112 200L108 112', 'M139 200L143 112', 'M165 206L176 140', 'M166 246C190 238 200 222 206 200'];
+                const palm = 'M74 196C74 184 178 184 178 200C182 250 166 282 126 282C88 282 72 250 74 196Z';
+                return p.shape(octagon(116), '#FFFDF7') + p.flat(octagon(103), '#EA2027')
+                    + p.at(48, 276, 1, () => p.shape('M-8-4L-8-66L4-52L10-64V-4Z', '#DCE6F5', 4) + p.shape('M-24-6H26V6H-24Z', '#FFC312', 4) + p.shape('M-5 6H7V34H-5Z', '#6B3A1E', 4), 28)
+                    + p.at(214, 116, 1, () => p.shape('M-10 26L-10-28L0-48L10-28V14L2 24Z', '#DCE6F5', 4), 34)
+                    + p.shape('M60 168L70 156L74 172ZM196 164L210 160L204 174ZM34 188L46 184L42 198Z', '#DCE6F5', 3)
+                    + fingers.map(d => p.line(d, INK, 34)).join('') + p.shape(palm, c.base, 9)
+                    + fingers.map(d => p.line(d, c.base, 25)).join('') + p.flat(palm, p.radial([[0, c.light], [0.5, c.base], [1, c.shade]]))
+                    + p.line('M70 142L78 184M104 118L107 176M140 118L138 176M171 142L166 180', c.light, 5, 0.75)
+                    + p.shape('M84 274H168L176 312H76Z', c.shade) + p.line('M82 291H170', '#FFC312', 7)
+                    + p.eye(126, 232, 30, { iris: c.eye, lidColor: c.shade, lid: 0.26, slit: true });
+            }
+        },
+        // Sends the attack to someone else: an arrow that loops the loop and grins about it
+        J: {
+            bg: ['#D0561A', '#3A0D2B'],
+            draw: (p, c) => {
+                const loop = 'M-20 306C96 326 206 304 204 212C200 134 84 132 78 208C76 282 178 286 206 176';
+                const target = (x, y, k, color) => p.at(x, y, k, () => p.dot(0, 0, 30, color) + p.dot(0, 0, 19, '#FFFDF7', 0) + p.dot(0, 0, 9, color, 0));
+                return target(207, 74, 1.05, '#ED4C67')
+                    + p.line(loop, INK, 49) + p.line(loop, p.linear([[0, c.light], [0.5, c.base], [1, c.shade]], 0, 1), 39)
+                    + p.line('M-20 296C84 314 190 298 193 212', c.light, 5, 0.7)
+                    + p.shape('M207 92L250 180L213 168L168 184Z', c.base)
+                    + p.eye(102, 180, 18, { iris: c.eye, lidColor: c.shade, lid: 0.3, tilt: 14, look: 0.3 })
+                    + p.eye(142, 167, 18, { iris: c.eye, lidColor: c.shade, lid: 0.3, tilt: -14, look: 0.3 })
+                    + p.line('M20 252L52 262M12 228L38 240M30 276', '#FFE9B8', 5, 0.8)
+                    + p.at(46, 302, 1, () => p.shape('M-40-9H24V9H-40Z', '#DCE6F5', 4) + p.shape('M20-15L52 0L20 15Z', '#DCE6F5', 4), 4);
+            }
+        },
+        // Cancels a trap: crowned scissors that have just cut one in two
+        Q: {
+            bg: ['#8A2A9E', '#210A44'],
+            draw: (p, c) => {
+                const half = () => p.shape('M-3 6L14-14L44 88C38 96 28 92 22 84Z', '#E6ECF8') + p.line('M10 6L34 78', '#9FB0D6', 4);
+                const trapHalf = side => p.at(125 + side * 60, 284, 1, () => p.shape(side < 0 ? 'M-34-46H26L14-20L28 0L12 24L22 46H-34Z' : 'M34-46H-22L-34-20L-20 0L-36 24L-26 46H34Z', '#4A148C')
+                    + p.line(side < 0 ? 'M-24-36H8M-24 36H4' : 'M24-36H-6M24 36H-10', '#9980FA', 4)
+                    + p.flat(side < 0 ? 'M4-26L-18 4H-2L4-8Z' : 'M-14-8L-8 4H-14L-14 28L14-8H0Z', '#FFC312'), side * 12);
+                return trapHalf(-1) + trapHalf(1)
+                    + p.at(125, 196, 1, () => p.both(half))
+                    + p.at(125, 196, 1, () => p.both(() => p.line('M8 6L30-22', INK, 25) + p.line('M8 6L30-22', c.base, 15)
+                        + p.dot(43, -50, 40, c.base) + p.dot(43, -50, 26, INK, 0)))
+                    + p.eye(82, 146, 24, { iris: c.eye, lidColor: c.shade, lid: 0.3, tilt: 10, look: 0.12 })
+                    + p.eye(168, 146, 24, { iris: c.eye, lidColor: c.shade, lid: 0.3, tilt: -10, look: -0.12 })
+                    + p.line('M58 130L44 122M64 122L54 110M192 130L206 122M186 122L196 110', INK, 5)
+                    + p.dot(125, 198, 12, '#FFC312') + p.line('M120 198H130', INK, 4)
+                    + p.shape('M84 104L74 58L102 80L125 44L148 80L176 58L166 104Q125 92 84 104Z', '#FFC312')
+                    + p.dot(74, 56, 7, c.light, 4) + p.dot(125, 42, 8, c.light, 4) + p.dot(176, 56, 7, c.light, 4)
+                    + p.at(125, 82, 0.2, () => p.flat(PIPS.hearts, '#EA2027'));
+            }
+        },
+        // Halves the attacker: a royal sword, and a monster in two equal parts
+        K: {
+            bg: ['#2C5A8C', '#120A38'],
+            draw: (p, c) => {
+                const halfBlob = side => p.at(125 + side * 34, 262, 1, () => `<g transform="scale(${side} 1)">`
+                    + p.shape('M0-50C44-50 70-26 70 14C70 46 54 56 0 56L10 30L-2 8L12-14Z', p.radial([[0, c.light], [0.5, c.base], [1, c.shade]], 0.6, 0.2))
+                    + p.shape('M34-44C40-62 52-70 62-70C64-54 60-42 52-32Z', c.horn, 4)
+                    + p.line('M24-20L42-2M42-20L24-2', INK, 6) + p.line('M12 28Q28 14 44 28', INK, 5) + '</g>', side * 9);
+                return halfBlob(-1) + halfBlob(1)
+                    + p.line('M98 322L90 304M152 322L160 304M125 336V318', '#FFF6B0', 6)
+                    + p.shape('M94 116H156L150 250L125 306L100 250Z', p.linear([[0, '#F7FAFF'], [0.5, '#D3DDF2'], [0.5, '#A9B7DB'], [1, '#8796C2']], 1, 0))
+                    + p.line('M106 214L109 248L119 272', '#FFFFFF', 4)
+                    + p.eye(109, 152, 14, { iris: c.shade, lidColor: '#8796C2', lid: 0.4, tilt: 16, look: 0.1 })
+                    + p.eye(141, 152, 14, { iris: c.shade, lidColor: '#8796C2', lid: 0.4, tilt: -16, look: -0.1 })
+                    + p.shape('M125 172C113 164 94 170 80 190C98 200 116 196 125 185C134 196 152 200 170 190C156 170 137 164 125 172Z', '#FFFDF7', 4)
+                    + p.shape('M115 70H135V112H115Z', '#7A2E6B') + p.line('M117 82L133 88M117 92L133 98', '#FFC312', 3)
+                    + p.shape('M70 104H180V122H70Z', '#FFC312') + p.dot(66, 113, 13, '#FFC312') + p.dot(184, 113, 13, '#FFC312') + p.dot(125, 113, 9, c.base, 4)
+                    + p.shape('M94 78L85 34L108 53L125 20L142 53L165 34L156 78Q125 69 94 78Z', '#FFD64A')
+                    + p.at(125, 59, 0.19, () => p.flat(PIPS.diamonds, '#EA2027')) + p.dot(125, 19, 6, c.light, 4) + p.dot(85, 33, 5, c.light, 4) + p.dot(165, 33, 5, c.light, 4);
+            }
+        }
+    };
+
+    function drawTrap(value, suit) {
+        const p = new Pen(), trap = TRAPS[value], c = SUITS[suit];
+        let rings = '';
+        for (let r = 60; r <= 260; r += 40) rings += `<circle cx="125" cy="192" r="${r}" fill="none" stroke="#FFFFFF" stroke-width="14" opacity="${n(0.1 - r / 3200)}"/>`;
+        const out = `<rect width="${W}" height="${H}" fill="${p.radial([[0, trap.bg[0]], [1, trap.bg[1]]], 0.5, 0.52, 0.72)}"/>${rings}`
+            + `<ellipse cx="125" cy="326" rx="96" ry="13" fill="${INK}" opacity=".45"/>`
+            + trap.draw(p, c)
+            + drawCorner(p, value, suit)
+            + drawFrame(p, INK, 9)
+            + `<rect x="4.5" y="4.5" width="241" height="343" rx="18.5" fill="none" stroke="#12CBC4" stroke-width="6" stroke-dasharray="22 9"/>`;
+        return wrap(p, out);
+    }
+
+    /** The Joker: every suit at once, and nothing the right way up */
+    function drawJoker() {
+        const p = new Pen(), cx = 125, cy = 196;
+        const colors = ['#FF4F7B', '#2A0A4D', '#FFC312', '#5B1A9E', '#3CCB74', '#2A0A4D', '#5C8BFF', '#5B1A9E'];
+        const spiral = (from, to) => {
+            const point = (a, r) => `${n(cx + Math.cos(a + r / 95) * r)} ${n(cy + Math.sin(a + r / 95) * r)}`;
+            const steps = [...Array(33)].map((_, i) => i * 10);
+            return `M${steps.map(r => point(from, r)).join('L')}L${[...steps].reverse().map(r => point(to, r)).join('L')}Z`;
+        };
+        let out = `<rect width="${W}" height="${H}" fill="#2A0A4D"/>`;
+        for (let i = 0; i < 16; i++) out += p.flat(spiral(i * Math.PI / 8, (i + 1.02) * Math.PI / 8), colors[i % 8]);
+        out += `<circle cx="${cx}" cy="${cy}" r="230" fill="${p.radial([[0, '#FFF6B0', 0.75], [0.35, '#B53471', 0.25], [1, '#12062A', 0.75]], 0.5, 0.5, 0.5)}"/>`;
+
+        // The four suits, blown in every direction
+        [['hearts', 212, 60, 0.42, 24], ['clubs', 32, 158, 0.34, -32], ['diamonds', 222, 262, 0.4, 28], ['spades', 34, 286, 0.42, -18], ['hearts', 98, 40, 0.24, -40], ['spades', 150, 30, 0.26, 150]]
+            .forEach(([s, x, y, k, turn]) => { out += p.at(x, y, k, () => p.shape(PIPS[s], SUITS[s].base), turn); });
+
+        const hat = [
+            ['M84 168C66 120 40 104 20 118C14 142 28 150 40 152C48 180 62 196 84 206Z', SUITS.hearts.base, 20, 122],
+            ['M166 168C184 120 210 104 230 118C236 142 222 150 210 152C202 180 188 196 166 206Z', SUITS.clubs.base, 230, 122],
+            ['M78 186C76 120 104 92 148 62C166 78 164 96 150 104C168 128 174 156 172 186Z', SUITS.spades.base, 152, 64]
+        ];
+        const face = 'M74 184C96 170 154 170 176 184C188 232 164 284 125 292C86 284 62 232 74 184Z';
+        const whole = hat.map(h => h[0]).join('') + face;
+        // Out of register, like a broken screen
+        out += p.at(-9, 3, 1, () => p.flat(whole, '#12CBC4', 0.9)) + p.at(9, -3, 1, () => p.flat(whole, '#ED4C67', 0.9));
+        // Ruff
+        [...Array(9)].forEach((_, i) => {
+            const a = Math.PI * (0.02 + i * 0.12), x = cx + Math.cos(a) * 62, y = 262 + Math.sin(a) * 38;
+            out += p.at(x, y, 1, () => p.shape('M-16-12L16-12L0 32Z', ['#FFC312', '#FF4F7B', '#5C8BFF', '#3CCB74'][i % 4]), a * 180 / Math.PI - 90);
+        });
+        hat.forEach(([d, color, x, y]) => { out += p.shape(d, color) + p.dot(x, y, 11, '#FFC312') + p.line(`M${x - 5} ${y + 2}H${x + 5}`, INK, 3); });
+        const clip = p.def(`<clipPath id="ID"><path d="${face}"/></clipPath>`);
+        out += p.shape(face, '#FFFDF7') + `<g clip-path="url(#${clip})">${p.flat('M125 160L138 200L118 226L134 256L122 300H200V160Z', '#7B3FD0')}</g>` + p.line(face)
+            // One eye spins, the other is a star
+            + p.dot(99, 208, 21, '#C4E538') + p.line('M99 208C104 203 107 210 101 213C93 216 88 206 94 200C104 193 114 204 110 214C106 223 92 224 86 216', INK, 4)
+            + p.at(152, 208, 0.44, () => p.shape(PIPS.joker, '#FFC312')) + p.dot(152, 207, 6, INK, 0)
+            + p.line('M78 184Q94 172 114 186', INK, 6) + p.line('M138 176Q158 168 172 190', INK, 6)
+            + p.shape('M78 238C98 252 152 252 173 230C174 262 150 280 122 280C98 280 80 262 78 238Z', '#3A0630')
+            + p.teeth(82, 169, 240, 14, 7, BONE, 8) + p.teeth(94, 156, 268, -13, 5, BONE, 9)
+            + p.at(125, 176, 0.3, () => p.shape(PIPS.diamonds, '#ED4C67'));
+
+        // Its corner: the star and its name
+        const tab = 'M0 0H86V74Q86 96 64 96H0Z';
+        out += p.flat(tab, INK, 0.93) + p.at(47, 39, 0.44, () => p.flat(PIPS.joker, '#FFC312')) + letters('JOKER', 47, 82, 14, '#FFFFFF')
+            + drawFrame(p, p.linear([[0, '#FF4F7B'], [0.3, '#FFC312'], [0.6, '#3CCB74'], [1, '#5C8BFF']], 1, 1), 10);
+        return wrap(p, out);
+    }
+
+    /** The drawing for a card, face up */
+    function svg(card) {
+        if (card.isFusion) return drawFusion(card.fusionCards);
+        if (MONSTERS[card.value]) return drawMonster(card.value, card.suit);
+        if (TRAPS[card.value]) return drawTrap(card.value, card.suit);
+        return drawJoker();
+    }
+
+    const urls = new Map();
+    const kept = []; // decoded pictures, held so a card drawn again shows at once
+
+    /** The drawing as an image address. Each face is drawn once and then reused */
+    function url(card) {
+        const name = c => `${c.suit}-${c.value}`;
+        const key = card.isFusion ? card.fusionCards.map(name).join('+') : name(card);
+        if (!urls.has(key)) {
+            urls.set(key, `data:image/svg+xml,${encodeURIComponent(svg(card))}`);
+            if (typeof Image !== 'undefined') {
+                const image = new Image();
+                image.src = urls.get(key);
+                kept.push(image);
+            }
+        }
+        return urls.get(key);
+    }
+
+    return { svg, url };
+})();

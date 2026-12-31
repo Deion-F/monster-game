@@ -33,16 +33,6 @@ const CARD_VALUES = {
     JOKER: 'JOKER'
 };
 
-// Illustrated card faces, keyed by "suit-value". The artwork includes its own corner rank and suit.
-const CARD_ART = {
-    [`${CARD_SUITS.SPADES}-${CARD_VALUES.ACE}`]: 'assets/cards/ace-of-spades.webp',
-    // TODO: Placeholder art for testing. These Aces reuse the Ace of Spades image, which shows a spade
-    // in its corners. Replace each with its own suit's artwork (ace-of-hearts.webp, etc.).
-    [`${CARD_SUITS.HEARTS}-${CARD_VALUES.ACE}`]: 'assets/cards/ace-of-spades.webp',
-    [`${CARD_SUITS.DIAMONDS}-${CARD_VALUES.ACE}`]: 'assets/cards/ace-of-spades.webp',
-    [`${CARD_SUITS.CLUBS}-${CARD_VALUES.ACE}`]: 'assets/cards/ace-of-spades.webp'
-};
-
 const TRAP_TYPES = {
     ACE: 'End Battle Phase',
     JACK: 'Redirect Attack',
