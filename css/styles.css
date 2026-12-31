@@ -681,6 +681,18 @@ button:focus-visible,
     max-width: calc(100% - 6px);
 }
 
+/* Borrowed artwork has a rank patch in the bottom-right corner (22% wide): the labels stop before it */
+.card.art-borrowed .card-type {
+    max-width: calc(69% - 2px);
+}
+
+@media (min-width: 901px) {
+    .card.art-borrowed .trap-status-badge {
+        left: 39%;
+        max-width: 74%;
+    }
+}
+
 .card.has-art.trap-active .trap-status-badge {
     color: var(--you);
 }
@@ -1706,6 +1718,7 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     max-height: 60vh;
     overflow-y: auto;
     margin-top: 12px;
+    padding: 4px; /* room for the outline on the latest card */
 }
 
 .card-list-note {

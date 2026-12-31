@@ -11,7 +11,7 @@ Six screenshots of one duel against the bot, played on the version before ticket
 - The bot's empty hand was a bare 0. It has an empty card outline beside it.
 - Trap sheet alignment and words spilling off the discard pile: already fixed by ticket 09.
 
-Not seen in a real browser yet: all of this, until it is on the site.
+Seen on the live site at phone size: all of it, in a game played to a win.
 Can't be reproduced outside an Android phone: the forced dark mode.
 Still to come from the owner: artwork for the Aces of hearts, diamonds and clubs.
 
