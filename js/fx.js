@@ -135,7 +135,7 @@ class Fx {
         el.className = 'fx-chip';
         if (item.faceDown) {
             el.classList.add('fx-chip-back');
-        } else if (getCardArt(card)) {
+        } else if (getCardArt(card) && !isArtBorrowed(card)) {
             el.classList.add('has-art');
             el.style.backgroundImage = `url("${getCardArt(card)}")`;
         } else {

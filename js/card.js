@@ -91,6 +91,14 @@ class Card {
         if (art) {
             cardElement.classList.add('has-art');
             cardElement.style.backgroundImage = `url("${art}")`;
+            cardElement.classList.toggle('art-borrowed', isArtBorrowed(this));
+            // Rank and suit over the painted corners, for when those are wrong or too small to read (see css)
+            ['art-corner', 'art-corner end'].forEach(cls => {
+                const corner = document.createElement('div');
+                corner.className = `${cls} ${this.getSuitColor()}`;
+                corner.append(this.value, document.createElement('br'), this.getSuitSymbol());
+                cardElement.appendChild(corner);
+            });
         }
         
         if (!this.isFusion) {

@@ -238,6 +238,15 @@ function getCardArt(card) {
 }
 
 /**
+ * Whether a card borrows another suit's artwork, so the rank and suit painted on it are wrong.
+ * Artwork is named after its card, like ace-of-spades.webp.
+ */
+function isArtBorrowed(card) {
+    const art = getCardArt(card);
+    return !!art && !art.includes(`-of-${card.suit}.`);
+}
+
+/**
  * Check if a card is a monster
  * @param {Card} card - Card to check
  * @returns {boolean} - Whether card is a monster

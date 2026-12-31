@@ -884,7 +884,7 @@ class UI {
 
         const phaseIndicator = document.getElementById('phase-indicator');
         if (phaseIndicator) {
-            phaseIndicator.textContent = this.turnLabel(this.game.currentPlayer);
+            phaseIndicator.textContent = this.game.gameOver ? 'Duel over' : this.turnLabel(this.game.currentPlayer);
             phaseIndicator.classList.toggle('bot-turn', !isPlayerTurn);
         }
 
@@ -1250,9 +1250,9 @@ class UI {
             : `Click ${g.bot.name}'s side to attack`));
         tip.hidden = false;
 
-        // On a phone, over your trap row: nothing there matters while choosing a target
+        // On a phone, over the hint under your health, so every card on the board stays in view
         if (this.isPhone()) {
-            const row = document.querySelector('.player-area-human .trap-row').getBoundingClientRect();
+            const row = document.getElementById('hint-line').getBoundingClientRect();
             tip.style.left = '12px';
             tip.style.top = `${row.top}px`;
             return;
@@ -1790,6 +1790,8 @@ class UI {
      * @param {string} prompt.tone - danger | fusion | react | redirect | you
      * @param {string} prompt.kicker - short heading
      * @param {string} prompt.text - what to do
+     * @param {string} [prompt.phoneText] - the same in one short line, where a phone asks it on the board
+     * @param {string} [prompt.sheetText] - the same for a phone's sheet
      * @param {(card: Card, where: {zone: string, owner: Player, index: number|null}) => boolean} prompt.canPick
      * @param {(card: Card, where: Object) => void} prompt.onPick
      * @param {() => Array<{label: string, primary?: boolean, disabled?: boolean, run: Function}>} prompt.actions
@@ -1835,8 +1837,10 @@ class UI {
                     if (text) el.textContent = text;
                     return el;
                 };
-                panel.append(make('div', 'prompt-kicker', p.kicker),
-                    make('p', 'prompt-text', this.pressWords(sheet && p.sheetText ? p.sheetText : p.text)));
+                const text = sheet ? p.sheetText : this.isPhone() && p.phoneText;
+                const head = make('div', 'prompt-head');
+                head.append(make('div', 'prompt-kicker', p.kicker), make('p', 'prompt-text', this.pressWords(text || p.text)));
+                panel.appendChild(head);
                 if (sheet && p.choices) panel.appendChild(this.renderChoices(p.choices()));
                 if (sheet && p.tray) panel.append(...this.renderTray(p));
                 const row = make('div', 'prompt-row');
@@ -2439,6 +2443,7 @@ class UI {
             text: anyCandidate
                 ? 'Pick a lower monster from your hand to fuse with it. Click another of your monsters to fuse that one instead.'
                 : `No monster in your hand is lower than ${describeCard(base)}, so it can't fuse right now.`,
+            phoneText: anyCandidate ? 'Pick a lower monster from your hand.' : 'No monster in your hand is lower.',
             canPick: (c, where) => (where.zone === 'hand' && isCandidate(c)) ||
                 (where.zone === 'field' && where.owner === player && isMonsterCard(c) && !c.isFusion),
             onPick: (c, where) => {
@@ -2654,6 +2659,7 @@ class UI {
             pickLabel: 'JACK',
             kicker: 'Jack: redirect the attack',
             text: 'Click the monster that should take the attack instead. It can be on either side of the board.',
+            phoneText: 'Pick the monster that takes the attack, on either side.',
             canPick: (c, where) => where.zone === 'field' && !!targetAt(where),
             onPick: (c, where) => this._finishReaction({ trap, target: targetAt(where) }),
             picked: () => new Set([trap.id]),
@@ -2758,6 +2764,9 @@ class UI {
             text: several
                 ? 'Each fusion you keep costs one monster card from your field or hand. Click a fusion to keep it or let it break, then pick the cards to pay. A broken fusion keeps only its stronger card.'
                 : 'Pick a monster card from your field or hand to keep your fusion. Unpaid, it breaks apart and only its stronger card stays.',
+            phoneText: several
+                ? 'Tap a fusion to keep or break it, then cards to pay.'
+                : 'Pick a monster to pay, or only its stronger card stays.',
             // Fusions toggle kept or breaking; upkeep is paid with monster cards, never with a fusion
             canPick: (c, where) => where.zone === 'field' && where.owner === player && c.isFusion
                 ? several
@@ -2847,6 +2856,7 @@ class UI {
             pickLabel: 'DISCARD',
             kicker: 'Hand limit',
             text: `You hold ${this.game.player.hand.length} cards and the limit is ${GAME_SETTINGS.MAX_HAND_SIZE}. Pick ${excess} card${s} in your hand to discard.`,
+            phoneText: `Pick ${excess} card${s} to discard. The limit is ${GAME_SETTINGS.MAX_HAND_SIZE}.`,
             canPick: (c, where) => where.zone === 'hand',
             onPick: (c) => this.toggleDiscardCard(c.id),
             picked: () => new Set(this.sacrificeCards.map(c => c.id)),
@@ -2904,6 +2914,7 @@ class UI {
             tone: 'you',
             kicker: 'Play the Joker?',
             text: 'The whole board and both hands are reset, the Joker leaves the match, and your Battle phase is skipped.',
+            phoneText: 'Resets the board and both hands, and skips your Battle.',
             canPick: () => false,
             onPick: () => {},
             actions: () => [
@@ -3031,7 +3042,8 @@ class UI {
         const { from, to } = this.attackEls(attackerIndex, attackerPlayer, defenderIndex, defenderPlayer);
         if (!from) return;
 
-        // Attacker lunges at its target, then the target takes the hit
+        // Attacker lunges at its target, then the target takes the hit. The arrow would lie over the moving card
+        Fx.clearArrows();
         Sfx.play('attack');
         await Fx.lunge(from.querySelector('.card') || from, to);
         const hit = defenderIndex === null ? to : (to && to.querySelector('.card')) || to;

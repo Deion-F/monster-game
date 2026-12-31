@@ -22,3 +22,6 @@ Choices the designs and rules don't settle. Each works now and is easy to change
 | 07 | A full hand overlaps instead of scrolling | Every card stays in view |
 | 07 | Phones held sideways keep the older stacked page | The one-screen board needs the height |
 | 09 | On a phone a chosen card rises a little instead of zooming | Zoomed, it covered the hint and your health |
+| 10 | On a phone, banners show over the hint instead of the middle of the board | They covered the cards they were about |
+| 10 | On a phone, a question on the board is one short line, with its buttons in the thumb row | The boxed panel covered your traps and health |
+| 10 | The attack arrow fades as the attacker starts to move, on every screen | It was drawn over the moving card |

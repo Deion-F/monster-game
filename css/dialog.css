@@ -39,7 +39,6 @@
 
 .modal-dialog,
 .dialog-content {
-    color-scheme: dark;
     scrollbar-width: thin;
     scrollbar-color: var(--line-strong) transparent;
 }

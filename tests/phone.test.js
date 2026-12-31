@@ -146,6 +146,48 @@ test('with a mouse on a desktop, one click attacks and choices stay in the panel
     page.close();
 });
 
+test('what the screenshots from a real phone showed', { skip }, async () => {
+    const { page, game, card, put } = await openDuel();
+    const nine = put(game.player, 'monster', 0, '9♥');
+    const [four, heart, spade] = ['4♠', 'A♥', 'A♠'].map(card);
+    [nine, four, heart, spade].forEach(c => c.flipFaceUp());
+    game.player.hand = [four, heart, spade];
+    game.ui.updateGameState();
+
+    // Three Aces borrow the Ace of Spades artwork: their own rank and suit cover the painted ones
+    const corners = c => page.$$(inHand(c) + ' .art-corner').map(el => el.textContent).join(' ');
+    assert.equal(corners(heart), 'A♥ A♥');
+    assert.equal(page.$(inHand(heart)).classList.contains('art-borrowed'), true);
+    assert.equal(page.$(inHand(spade)).classList.contains('art-borrowed'), false);
+
+    // The bot holds nothing: its fan is truly empty, so the outline shows (css :empty)
+    assert.equal(page.$('#bot-hand-fan').childNodes.length, 0);
+
+    // Fusing is asked in one short line
+    page.click('#player-monster-0');
+    assert.equal(game.ui.prompt.kind, 'fusion');
+    assert.equal(page.$('.prompt-text').textContent, 'Pick a lower monster from your hand.');
+    page.click(inHand(four));
+    assert.equal(page.$('.prompt-status').textContent, '9♥ + 4♠ = STR 13');
+    page.click('#prompt-panel .prompt-button');
+    assert.equal(game.player.monsterSpaces[0].card, nine);
+
+    // When the duel is over it is nobody's turn
+    game.currentPlayer = game.bot;
+    game.gameOver = true;
+    game.ui.updateTurnAndPhase();
+    assert.equal(page.$('#phase-indicator').textContent, 'Duel over');
+    assert.deepEqual(page.errors, []);
+    page.close();
+});
+
+test('the page tells Android browsers it is already dark', () => {
+    const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    assert.ok(read('index.html').includes('<meta name="color-scheme" content="only dark">'));
+    assert.ok(read('css/styles.css').includes('color-scheme: only dark;'));
+    assert.ok(!read('css/dialog.css').includes('color-scheme'), 'a plain "dark" there would drop the "only"');
+});
+
 for (const [mode, seeds] of [['bot', 5], ['pass', 4]]) {
     test(`whole matches on a phone, played at random (${mode})`, { skip }, async () => {
         const seen = new Set();
