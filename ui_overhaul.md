@@ -113,7 +113,7 @@ Effects work from the cards' on-screen positions, so they adapt to the layout. A
 ## 5. Card art
 
 - **The set:** `js/art.js` draws every card face in code, as SVG, so there are no image files to load. `CardArt.url(card)` gives the picture's address and draws each face once.
-- **Monsters:** each rank is its own creature, in the color of its suit. They get larger and fiercer from 2 to 10, and the ones that need a sacrifice (8, 9, 10) have a gold frame.
+- **Monsters:** 36 different creatures, a family of nine for each suit: hearts are fire and horns, diamonds stone and crystal, clubs the wild garden, spades the deep sea. They get larger and fiercer from 2 to 10, and match in size across the suits at each rank, and the ones that need a sacrifice (8, 9, 10) have a gold frame.
 - **Fusions:** drawn from the two cards used. The stronger card gives the body, arms and mouth, and the weaker one gives the eyes, headgear and a second pair of limbs in its own suit's colors. All 576 pairs differ, and both ranks show in the corners.
 - **Traps:** each shows what it does. Ace: a stop sign and a raised hand. Jack: an arrow looping back. Queen: crowned scissors cutting a trap. King: a sword splitting a monster in half. All have a dashed teal frame.
 - **Joker:** a jester in every suit's colors over a chaos swirl, with a rainbow frame.

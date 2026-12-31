@@ -41,6 +41,12 @@ test('each of the 53 faces has its own picture', () => {
     });
 });
 
+test('the four monsters of a rank are different creatures, not one in four colors', () => {
+    // The body's outline is the shape its markings are clipped to
+    const bodies = suited(NUMBERS).map(c => CardArt.svg(c).match(/<clipPath[^>]*><path d="([^"]+)"/)[1]);
+    assert.equal(new Set(bodies).size, 36);
+});
+
 test('every pair of monsters that can fuse makes a different picture', () => {
     const monsters = suited(NUMBERS);
     const fusions = monsters.flatMap(strong => monsters

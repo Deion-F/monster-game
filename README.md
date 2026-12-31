@@ -101,7 +101,7 @@ The code is organized into modular components:
 - `css/styles.css`: Game styling
 - `js/constants.js`: Game constants and enums
 - `js/utils.js`: Utility functions
-- `js/art.js`: The card pictures, drawn in code as SVG. Monsters grow with their rank, every pair of monsters makes its own fusion, and each trap and the Joker have a design of their own
+- `js/art.js`: The card pictures, drawn in code as SVG. Each suit has its own family of nine monsters that grow with their rank, every pair of monsters makes its own fusion, and each trap and the Joker have a design of their own
 - `js/card.js`: Card class implementation
 - `js/deck.js`: Deck and discard pile management
 - `js/player.js`: Player state and actions
