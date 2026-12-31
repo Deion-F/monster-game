@@ -6,9 +6,12 @@ Then, after the first version: "Great start, love the style. Make the base monst
 
 - 36 different monsters, a family for each suit: fire and horns (hearts), stone and crystal (diamonds), the wild garden (clubs), the deep sea (spades). Fusions take their parts from the exact two creatures.
 - On the owner's note that the clubs' arms were oddly placed and could look like a mustache, arms now join at the side of the body, clear of the mouth (the clubs, and four others that came close).
-- `js/art.js` draws all 53 faces and all 576 fusions in code. No image files, about 26 KB compressed.
+- On the owner's note that the traps no longer matched the top monsters ("redo them to match the energy and detail of the top monsters"), all 16 traps are new: a hand that slams a stop sign, a serpent that is a U-turn arrow, a queen cutting a trap in two, a king halving a monster, each built from its suit's family. Monsters and Joker unchanged.
+- `js/art.js` draws all 53 faces and all 576 fusions in code. No image files, about 31 KB compressed.
 - Every place that shows a card uses the pictures: hand, field, trap slots, dialogs, piles, the sacrifice tray and banners.
 - The Ace of Spades illustration stays in `assets/cards/` but isn't shown.
+
+All 83 tests pass, screen tests included (jsdom 31).
 
 Not seen in a real browser yet: the cards inside the game, until they are on the site.
 

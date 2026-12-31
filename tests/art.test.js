@@ -47,6 +47,19 @@ test('the four monsters of a rank are different creatures, not one in four color
     assert.equal(new Set(bodies).size, 36);
 });
 
+test('the four traps of a rank are different drawings, not one in four colors', () => {
+    const shapes = suited(['A', 'J', 'Q', 'K']).map(c => CardArt.svg(c).replace(/#[0-9A-F]{6}/gi, '')
+        .match(/<path d="[^"]+"/g).join(''));
+    // Its corner names the suit, so count how much of a trap no other suit shares
+    ['A', 'J', 'Q', 'K'].forEach((value, i) => {
+        const four = SUITS.map((suit, s) => new Set(shapes[s * 4 + i].match(/d="[^"]+"/g)));
+        four.forEach((own, s) => {
+            const others = new Set(four.flatMap((set, o) => o === s ? [] : [...set]));
+            assert.ok([...own].filter(d => !others.has(d)).length >= 8, `${value} of ${SUITS[s]}`);
+        });
+    });
+});
+
 test('every pair of monsters that can fuse makes a different picture', () => {
     const monsters = suited(NUMBERS);
     const fusions = monsters.flatMap(strong => monsters
