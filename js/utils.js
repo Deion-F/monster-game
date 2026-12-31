@@ -151,6 +151,15 @@ function getTotalPotentialSacrificeValue(player, excludeCard = null) {
 }
 
 /**
+ * "1 card", "2 cards"
+ * @param {number} count
+ * @returns {string}
+ */
+function countCards(count) {
+    return `${count} card${count === 1 ? '' : 's'}`;
+}
+
+/**
  * Short human-readable label for a card, e.g. "7♣" or "Fusion (9)"
  * @param {Card} card - Card to describe
  * @returns {string} - Label

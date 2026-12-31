@@ -128,7 +128,7 @@ class Game {
         const player = this.currentPlayer;
         const drawCount = (player.hand.length === 0) ? 5 : 1;
         const drawn = player.drawCards(this.deck, drawCount);
-        this.ui.addLogMessage(`${player.name} draws ${drawn.length} card(s)`);
+        this.ui.addLogMessage(`${player.name} draws ${countCards(drawn.length)}`);
         this.ui.updateGameState();
 
         // Drawing can rebuild the deck, which deals damage and may end the match
@@ -144,7 +144,7 @@ class Game {
             }
             const toDiscard = this.botPlayer.selectCardsToDiscard(excess);
             player.discardDownToLimit(toDiscard, this.deck);
-            this.ui.addLogMessage(`Bot discards ${excess} card(s)`);
+            this.ui.addLogMessage(`Bot discards ${countCards(excess)}`);
         }
 
         this.finishDrawPhase();
@@ -164,7 +164,7 @@ class Game {
         }
 
         this.player.discardDownToLimit(cards, this.deck);
-        this.ui.addLogMessage(`${this.player.name} discards ${excess} card(s)`);
+        this.ui.addLogMessage(`${this.player.name} discards ${countCards(excess)}`);
         this.awaitingDiscard = false;
         this.finishDrawPhase();
         return true;

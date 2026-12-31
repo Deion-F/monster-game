@@ -29,10 +29,29 @@
     position: relative;
     width: 100%;
     max-width: none;
+    max-height: none;
+    overflow: visible; /* only the dialog around it scrolls */
     padding: 28px;
     border: 0;
     border-radius: 0;
     box-shadow: none;
+}
+
+.modal-dialog,
+.dialog-content {
+    color-scheme: dark;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+}
+
+/* Start Game stays in view, however short the window */
+#welcome-dialog .dialog-buttons {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 8px -28px -28px;
+    padding: 14px 28px 24px;
+    background: var(--surface);
 }
 
 .modal-dialog h2 {

@@ -145,6 +145,7 @@ button:focus-visible,
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
+    overflow: clip; /* hidden can still be scrolled, so focusing a low card slid the board up */
 }
 
 .game-board {
@@ -1326,6 +1327,10 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     font: 700 14px var(--font-display);
 }
 
+.prompt-status:empty {
+    display: none;
+}
+
 .prompt-actions {
     display: flex;
     gap: 6px;
@@ -2026,6 +2031,7 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     .joker-pile,
     .key-hint,
     .monster-space .card-type,
+    .discard-cell .card-type,
     .player-hand .card-type {
         display: none;
     }
@@ -2241,6 +2247,17 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
         left: auto;
         bottom: auto;
         margin-bottom: calc(var(--card-height) * 0.16);
+    }
+
+    /* The hint and your health sit right above the hand, so a card only rises a little */
+    .player-hand .card.selected,
+    .player-hand .card.picked {
+        transform: translateY(-8px) rotate(0deg);
+    }
+
+    .player-hand .card.hovered,
+    .player-hand .card:focus-visible {
+        transform: translateY(-6px) rotate(0deg) scale(1.12);
     }
 
     /* Thumb row */
@@ -2577,6 +2594,25 @@ body:not(.mode-tabletop) .only-tabletop {
     --you: var(--forgotten-purple);
     --you-hover: #B5A2FC;
     --bot: var(--sunflower);
+}
+
+/* Show hand sits beside the health ring, which leaves room for the hint under the piles */
+@media (min-width: 901px) {
+    .mode-tabletop .player-corner {
+        display: grid;
+        grid-template-columns: auto auto;
+        justify-content: end;
+        justify-items: end;
+        column-gap: 16px;
+    }
+
+    .mode-tabletop .player-corner > * { grid-column: 1 / -1; }
+    .mode-tabletop .player-corner > .hint-line { grid-row: 1; }
+    .mode-tabletop .player-corner > .player-stats { display: contents; }
+    .mode-tabletop .player-stats .crest-label { grid-area: 2 / 1; align-self: end; }
+    .mode-tabletop .player-stats .crest { grid-area: 2 / 2 / span 2; }
+    .mode-tabletop .player-corner > #show-hand { grid-area: 3 / 1; align-self: start; }
+    .mode-tabletop .player-corner > .corner-controls { grid-row: 4; }
 }
 
 /* A narrow window stacks the board, which can't face two people */

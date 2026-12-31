@@ -1167,6 +1167,7 @@ class UI {
                     return `${describeCard(this.selectedCard)}: ${this.describeCardRole(this.selectedCard)}. ${this.pressWords('Click')} a glowing space, or the card again to place it.`;
                 }
                 const setupHint = this.pressWords('Pick a card, then a glowing space. Click a monster on your field to fuse it.');
+                if (this.isTabletop() && !g.isAttackAllowedThisTurn(g.player)) return 'No attacks this turn. Pick a card, then a glowing space.';
                 if (this.isPhone() && !g.isAttackAllowedThisTurn(g.player)) return `No attacks this turn. ${setupHint}`;
                 return g.isAttackAllowedThisTurn(g.player)
                     ? setupHint
