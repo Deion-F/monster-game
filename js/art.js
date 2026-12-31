@@ -187,6 +187,7 @@ const CardArt = (() => {
      *   skin: markings on the body, in the same coordinates; back: what stands behind it
      *   top, eyes, mouth: where those parts hang (y); side: the right shoulder; size: how big it is overall
      *   hat: the top sits over the body, not behind it, and ends at this height; floats: hovers over its shadow
+     *   behind: the arms come from behind the body, so they join it at its edge and never cross the face
      * Parts are drawn around their own anchor, so a fusion can hang one creature's parts on another's body.
      */
     const MONSTERS = {};
@@ -344,13 +345,13 @@ const CardArt = (() => {
         },
         // A scarab with a polished shell
         4: {
-            size: 0.8, topAt: 174, eyesAt: 200, mouthAt: 224, sideAt: [62, 246], chestAt: 282, mark: 0.22,
+            size: 0.8, topAt: 174, eyesAt: 200, mouthAt: 224, sideAt: [84, 254], behind: true, chestAt: 282, mark: 0.22,
             body: [[0, 164], [40, 164, 56, 178, 60, 200], [82, 214, 88, 240, 84, 262], [78, 296, 46, 316, 0, 316]],
             back: (p, c) => p.both(() => p.limb('M56 226L98 208L114 226', c.shade, 8) + p.limb('M64 254L106 254L118 282', c.shade, 8) + p.limb('M58 282L94 294L100 320', c.shade, 8)),
             skin: (p, c) => p.flat('M-88 236Q0 262 88 236V320H-88Z', c.shade, 0.45) + p.flat('M20 262Q52 262 68 250Q70 284 40 300Q24 290 20 262Z', '#FFFFFF', 0.22)
                 + p.line('M-90 234Q0 262 90 234M0 250V262M0 300V316', INK, 5),
             top: (p, c) => p.shape('M-13 12L-9-22L-34-46L-32-64L-8-42L0-62L8-42L32-64L34-46L9-22L13 12Z', c.horn) + p.flat('M-4 6L-2-24L2-24L4 6Z', c.eye),
-            side: (p, c) => p.limb('M-10 2L20-12L34 8', c.base, 13) + p.shape('M26 4L46 4L40 30L32 18L24 26Z', c.horn, 4),
+            side: (p, c) => p.limb('M-16 4L14-14L26 8', c.base, 13) + p.shape('M17 4L37 4L31 30L24 18L15 26Z', c.horn, 4),
             eyes: (p, c) => p.eye(-33, 0, 16, { iris: c.eye, lidColor: c.shade, lid: 0.26, tilt: 16, look: 0.14 }) + p.eye(33, 0, 16, { iris: c.eye, lidColor: c.shade, lid: 0.26, tilt: -16, look: -0.14 }),
             mouth: (p, c) => p.line('M-13-4Q0 4 13-4', INK, 5) + p.both(() => p.shape('M12-8C34-12 42 8 26 24C28 12 22 6 10 6Z', c.horn, 4))
         },
@@ -412,7 +413,7 @@ const CardArt = (() => {
         },
         // A stone scorpion, its sting raised over its head
         9: {
-            size: 1.4, topAt: 154, eyesAt: 182, mouthAt: 216, sideAt: [62, 210], chestAt: 272, mark: 0.36,
+            size: 1.4, topAt: 154, eyesAt: 182, mouthAt: 216, sideAt: [64, 206], behind: true, chestAt: 272, mark: 0.36,
             body: rock([[0, 142], [44, 138], [74, 162], [70, 200], [98, 214], [102, 264], [76, 312], [40, 330], [0, 332]]),
             back: (p, c) => p.both(() => p.limb('M80 232L112 220L122 262', c.shade, 12) + p.limb('M80 262L112 264L118 306', c.shade, 12) + p.limb('M66 294L98 300L100 332', c.shade, 12))
                 + [[92, 236, 27], [110, 196, 25], [112, 154, 23], [98, 114, 22], [72, 84, 20]].map(([x, y, r]) => p.at(x, y, 1, () => p.shape(`M${-r} ${n(-r * 0.4)}L${n(-r * 0.3)} ${-r}L${n(r * 0.7)} ${n(-r * 0.8)}L${r} ${n(r * 0.3)}L${n(r * 0.3)} ${r}L${n(-r * 0.7)} ${n(r * 0.8)}Z`, c.base)
@@ -449,7 +450,7 @@ const CardArt = (() => {
     MONSTERS.clubs = {
         // An acorn that has just sprouted
         2: {
-            size: 0.6, topAt: 206, eyesAt: 266, mouthAt: 288, sideAt: [46, 284], chestAt: 303, mark: 0.14,
+            size: 0.6, topAt: 206, eyesAt: 266, mouthAt: 288, sideAt: [48, 290], behind: true, chestAt: 303, mark: 0.14,
             body: [[0, 202], [36, 202, 58, 222, 58, 246], [56, 252, 52, 252, 50, 254], [54, 294, 24, 316, 0, 316]],
             skin: (p, c) => p.flat('M-70 196H70V248Q0 262-70 248Z', c.shade) + p.line('M-46 216Q0 230 46 216M-56 234Q0 250 56 234M-30 204L-22 250M0 202V256M30 204L22 250', INK, 2.5, 0.5) + p.line('M-60 247Q0 262 60 247', INK, 5),
             top: (p, c) => p.line('M0 8Q-2-6 0-18', INK, 13) + leaf(p, 0, -14, 44, 17, -58, c.base) + leaf(p, 0, -14, 48, 18, 44, c.light) + p.line('M0 8Q-2-6 0-14', c.base, 5),
@@ -459,22 +460,22 @@ const CardArt = (() => {
         },
         // A mushroom in a cap too big for it
         3: {
-            size: 0.7, hat: 150, topAt: 216, eyesAt: 256, mouthAt: 278, sideAt: [34, 280], chestAt: 299, mark: 0.16,
+            size: 0.7, hat: 150, topAt: 216, eyesAt: 256, mouthAt: 278, sideAt: [40, 290], behind: true, chestAt: 299, mark: 0.16,
             body: [[0, 196], [30, 200, 38, 226, 40, 262], [46, 300, 40, 316, 24, 316], [12, 316, 10, 310, 0, 310]],
             top: (p, c) => p.shape('M-82 18C-94-34-46-68 0-68C46-68 94-34 82 18C52 32-52 32-82 18Z', c.shade) + p.flat('M-66 0C-68-34-34-54-6-56C-34-46-50-26-52 2Z', '#FFFFFF', 0.25)
                 + p.dot(-38, -18, 11, c.eye, 4) + p.dot(4, -42, 13, c.eye, 4) + p.dot(44, -12, 12, c.eye, 4) + p.dot(4, 0, 8, c.eye, 4),
-            side: (p, c) => p.arm('M-8-8C8-12 22-4 26 8C28 18 18 24 10 18C6 10 0 8-8 8', c.base),
+            side: (p, c) => p.limb('M-12 0C6 6 22 2 28-15', c.base, 13),
             eyes: (p, c) => p.eye(-16, 0, 13, { iris: c.shade, look: 0.1 }) + p.eye(16, 0, 13, { iris: c.shade, look: -0.1 }),
             mouth: (p) => p.shape('M-13-4Q0 1 13-4Q11 10 0 10Q-11 10-13-4Z', '#5B1036', 4) + p.teeth(-9, 0, -2, 8, 1)
         },
         // A cactus with a flower and a grudge
         4: {
-            size: 0.8, topAt: 168, eyesAt: 214, mouthAt: 246, sideAt: [58, 248], chestAt: 286, mark: 0.22,
+            size: 0.8, topAt: 168, eyesAt: 214, mouthAt: 246, sideAt: [70, 258], behind: true, chestAt: 286, mark: 0.22,
             body: [[0, 158], [46, 158, 66, 188, 68, 234], [70, 290, 50, 316, 0, 316]],
             skin: (p, c) => p.line('M-38 164C-54 214-52 270-36 316M38 164C54 214 52 270 36 316M0 158V188M0 300V316', c.shade, 6, 0.8)
                 + p.line('M-20 182L-14 176M20 182L14 176M-58 220L-52 214M58 220L52 214M-24 268L-18 262M24 268L18 262M-56 262L-50 256M56 262L50 256', BONE, 4),
             top: (p, c) => [-72, -36, 0, 36, 72].map(t => leaf(p, 0, 6, 34, 14, t, c.eye)).join('') + p.dot(0, 2, 11, '#FF7A2E', 4),
-            side: (p, c) => p.limb('M-14 6C22 12 34 0 32-32', c.base, 24) + p.line('M34-38V-28M26-20L20-24M40-12L46-16M16 4L14-2', BONE, 4),
+            side: (p, c) => p.limb('M-16 8C18 12 32 2 31-32', c.base, 23) + p.line('M31-40V-30M27-20L22-24M36-14L41-18M20 6L18 0', BONE, 4),
             eyes: (p, c) => p.eye(-25, 0, 18, { iris: c.shade, lidColor: c.shade, lid: 0.32, tilt: 16, look: 0.14 }) + p.eye(25, 0, 18, { iris: c.shade, lidColor: c.shade, lid: 0.32, tilt: -16, look: -0.14 }),
             mouth: (p) => p.shape('M-28-6Q0 4 28-6Q24 20 0 20Q-24 20-28-6Z', '#5B1036') + p.teeth(-22, 22, -3, 10, 4, BONE, 4)
         },
@@ -491,7 +492,7 @@ const CardArt = (() => {
         },
         // A bramble with a temper
         6: {
-            size: 1, topAt: 144, eyesAt: 200, mouthAt: 240, sideAt: [70, 240], chestAt: 288, mark: 0.28,
+            size: 1, topAt: 144, eyesAt: 200, mouthAt: 240, sideAt: [80, 266], behind: true, chestAt: 288, mark: 0.28,
             body: [[0, 148], [48, 148, 78, 178, 80, 228], [82, 288, 56, 318, 0, 318]],
             back: (p, c) => [...Array(13)].map((_, i) => {
                 const t = -126 + i * 21, a = t * Math.PI / 180;
@@ -499,32 +500,32 @@ const CardArt = (() => {
             }).join(''),
             skin: (p, c) => p.line('M-70 200Q-40 178-14 158M14 158Q40 178 70 200M-78 262Q-52 262-40 312M78 262Q52 262 40 312', c.shade, 6, 0.7),
             top: (p, c) => p.both(() => p.limb('M14 14C18-14 34-30 58-38M28-14C26-32 32-46 42-54', c.horn, 7) + leaf(p, 58, -36, 26, 9, 70, c.base) + leaf(p, 42, -50, 24, 9, 20, c.base)),
-            side: (p, c) => p.limb('M-12 6C24 18 48 2 42-32C38-50 20-46 24-32', c.shade, 12) + p.shape('M20 6L28-8L34 6ZM42-6L56-8L46 6Z', BONE, 3),
+            side: (p, c) => p.limb('M-16 2C14 12 34 2 32-30C30-50 10-48 13-33', c.light, 13) + p.shape('M14 15L22 27L26 11ZM32 2L45 8L39-8Z', BONE, 3),
             eyes: (p, c) => p.both(() => p.glare(28, 0, 21, 15, c.eye, -22)),
             mouth: (p) => p.shape('M-40-12Q0 4 40-12Q34 24 0 24Q-34 24-40-12Z', '#0B2B22') + p.teeth(-32, 32, -8, 13, 5, BONE, 6) + p.teeth(-22, 22, 20, -11, 4, BONE, 4)
         },
         // A stump that walks
         7: {
-            size: 1.12, hat: 98, topAt: 112, eyesAt: 160, mouthAt: 206, sideAt: [66, 196], chestAt: 264, mark: 0.34,
+            size: 1.12, hat: 98, topAt: 112, eyesAt: 160, mouthAt: 206, sideAt: [66, 214], behind: true, chestAt: 264, mark: 0.34,
             body: [[0, 106], [30, 106, 62, 104, 66, 112], [62, 150, 62, 214, 68, 258], [74, 290, 100, 300, 106, 320], [74, 312, 56, 324, 36, 320], [22, 312, 12, 314, 0, 320]],
             skin: (p, c) => p.line('M-50 126C-46 190-56 240-66 290M50 126C46 190 56 240 66 290M-28 238C-32 270-34 290-40 312M28 238C32 270 34 290 40 312M0 130V142M0 292V312', c.shade, 6, 0.8),
             top: (p, c) => p.both(() => p.limb('M46 0C56-22 62-34 86-46M60-22C54-36 54-48 60-60', c.shade, 10) + leaf(p, 84, -44, 34, 12, 74, c.base) + leaf(p, 86, -44, 34, 12, 16, c.light) + leaf(p, 60, -58, 28, 10, -14, c.base))
                 + p.shape('M-66 2C-66-18 66-18 66 2C66 20-66 20-66 2Z', c.horn) + p.line('M-42 2C-42-9 42-9 42 2C42 12-42 12-42 2ZM-18 2C-18-4 18-4 18 2C18 6-18 6-18 2Z', c.shade, 3),
-            side: (p, c) => p.limb('M34 74L16 100M36 76L40 108M38 72L62 94', c.shade, 9) + p.limb('M-12 2C32-4 44 24 36 72', c.shade, 24) + p.line('M10 0C26 8 32 28 28 56', c.base, 5) + leaf(p, 26, 0, 38, 14, 40, c.base) + leaf(p, 20, 2, 32, 12, -10, c.light),
+            side: (p, c) => p.limb('M34 74L16 100M36 76L40 108M38 72L62 94', c.shade, 9) + p.limb('M-14 0C28-4 42 24 36 70', c.shade, 23) + p.line('M14-1C28 8 33 28 29 54', c.base, 5) + leaf(p, 28, -4, 34, 13, 34, c.base) + leaf(p, 20, -6, 28, 11, -8, c.light),
             eyes: (p, c) => p.both(() => p.shape('M6 2C10-22 40-26 46-10C44 12 20 22 6 2Z', INK, 3) + p.dot(27, -4, 9, c.eye, 0) + p.dot(24, -7, 3, '#FFFFFF', 0)),
-            mouth: (p, c) => p.shape('M-44-10L-28 0L-14-8L0 2L14-8L28 0L44-10C48 24 24 34 0 34C-24 34-48 24-44-10Z', INK) + p.flat('M-26 22C-16 10 16 10 26 22C14 32-14 32-26 22Z', c.eye, 0.9)
-                + p.teeth(-26, -14, 28, -18, 1) + p.teeth(14, 26, 28, -18, 1)
+            mouth: (p, c) => p.shape('M-44-12C-28 2 28 2 44-12C48 22 24 32 0 32C-24 32-48 22-44-12Z', p.linear([[0, '#B4570A'], [1, c.eye]]))
+                + p.teeth(-26, -13, 26, -18, 1) + p.teeth(13, 26, 26, -18, 1) + p.teeth(-8, 8, -1, 13, 1)
         },
         // The bloom that bites
         8: {
-            size: 1.25, topAt: 104, eyesAt: 140, mouthAt: 202, sideAt: [58, 286], chestAt: 299, mark: 0.2,
+            size: 1.25, topAt: 104, eyesAt: 140, mouthAt: 202, sideAt: [56, 296], behind: true, chestAt: 299, mark: 0.2,
             body: [[0, 100], [54, 100, 88, 136, 88, 186], [88, 234, 58, 262, 24, 268], [22, 274, 22, 276, 26, 280], [56, 282, 60, 304, 52, 324], [30, 324, 20, 318, 0, 318]],
             back: (p, c) => [...Array(12)].map((_, i) => {
                 const t = i * 30 + 15, a = t * Math.PI / 180;
                 return leaf(p, n(Math.sin(a) * 66), n(184 - Math.cos(a) * 66), 62, 26, t, i % 2 ? c.eye : '#FF9A3D');
             }).join(''),
             top: (p, c) => p.both(() => p.line('M12 12C14-10 24-22 38-28', INK, 11) + p.line('M12 12C14-10 24-22 38-28', c.light, 4) + p.dot(42, -31, 9, c.eye)) + p.line('M0 8V-26', INK, 11) + p.line('M0 8V-26', c.light, 4) + p.dot(0, -34, 9, c.eye),
-            side: (p, c) => p.limb('M-14 0C22 14 58 2 56-36C54-60 30-60 32-40', c.shade, 14) + leaf(p, 30, 2, 40, 14, 120, c.base) + leaf(p, 54, -20, 36, 13, 60, c.base),
+            side: (p, c) => p.limb('M-16 0C20 14 58 2 56-36C54-60 32-60 34-42', c.base, 15) + leaf(p, 30, 6, 34, 13, 128, c.light),
             eyes: (p, c) => p.eye(-34, 0, 21, { iris: c.eye, lidColor: c.shade, lid: 0.4, tilt: 24, slit: true, look: 0.12 }) + p.eye(34, 0, 21, { iris: c.eye, lidColor: c.shade, lid: 0.4, tilt: -24, slit: true, look: -0.12 }),
             mouth: (p) => p.shape('M0-36C44-36 66-14 62 10C58 40 32 56 0 56C-32 56-58 40-62 10C-66-14-44-36 0-36Z', '#7A0F45') + p.dot(0, 14, 24, '#3A0630', 0)
                 + [...Array(14)].map((_, i) => p.at(n(Math.sin(i * Math.PI / 7) * 57), n(10 + Math.cos(i * Math.PI / 7) * 41), 1, () => p.shape('M-9 0L0-23L9 0Z', BONE, 3), n(-i * 180 / 7))).join('')
@@ -544,20 +545,20 @@ const CardArt = (() => {
         },
         // The oldest tree in the wood
         10: {
-            size: 1.6, topAt: 70, eyesAt: 120, mouthAt: 162, sideAt: [88, 206], chestAt: 280, mark: 0.38,
+            size: 1.6, topAt: 70, eyesAt: 120, mouthAt: 162, sideAt: [93, 218], chestAt: 280, mark: 0.38,
             body: [[0, 62], [36, 60, 66, 70, 66, 104], [64, 134, 52, 150, 60, 164], [106, 160, 130, 190, 120, 242], [110, 300, 120, 340, 130, 366], [70, 366, 30, 366, 0, 366]],
             back: (p, c) => p.both(() => p.limb('M54 190C98 166 104 130 116 96M100 146C116 138 122 130 130 118', c.shade, 15) + leaf(p, 114, 104, 50, 19, -24, c.base) + leaf(p, 114, 104, 50, 19, 24, c.light)),
             skin: (p, c) => p.line('M-52 78C-48 110-40 130-46 160M52 78C48 110 40 130 46 160M-90 190C-80 240-92 300-96 360M90 190C80 240 92 300 96 360M-62 220C-56 270-62 320-60 360M62 220C56 270 62 320 60 360', c.shade, 7, 0.8),
             top: (p, c) => p.both(() => p.limb('M36 10C62-6 90-4 104-36M76-6C74-24 78-36 82-48', c.horn, 10) + leaf(p, 104, -32, 34, 13, 24, c.light))
                 + p.shape('M-66 16C-94 2-88-36-58-38C-54-62-18-70 0-54C18-70 54-62 58-38C88-36 94 2 66 16C40 30-40 30-66 16Z', c.shade)
                 + p.flat('M-56-2C-72-10-66-28-46-28C-40-48-18-52-4-42C-22-34-30-20-28-6C-38 0-48 2-56-2ZM10-20C16-42 44-44 50-28C62-24 62-10 52-6C40-14 24-18 10-20Z', c.base) + p.dot(-34, -8, 7, c.eye, 4) + p.dot(26, -34, 7, c.eye, 4) + p.dot(58, 0, 7, c.eye, 4),
-            side: (p, c) => p.limb('M18 104L-8 136M22 106L16 148M26 106L40 144M30 98L58 126', c.shade, 11) + p.limb('M-18 4C34 8 44 52 26 98', c.shade, 36) + p.line('M14 12C32 26 34 56 24 84M0 14C10 26 16 40 14 56', c.base, 6)
-                + p.shape('M-46 10C-58-14-38-34-22-30C-14-52 20-52 28-34C50-34 62-8 46 8C30 24-30 28-46 10Z', c.base) + p.flat('M-34 0C-38-14-26-22-14-18C-6-34 10-36 18-28C4-22-4-10-6 4C-16 10-28 8-34 0Z', c.light, 0.8),
+            side: (p, c) => p.limb('M4 96L-16 126M8 98L4 138M14 96L26 132', c.shade, 11) + p.limb('M-2-4C18 18 20 56 10 94', c.base, 32) + p.line('M6 14C15 32 16 56 9 82', c.light, 6)
+                + p.at(8, -20, 0.78, () => p.shape('M-46 10C-58-14-38-34-22-30C-14-52 20-52 28-34C50-34 62-8 46 8C30 24-30 28-46 10Z', c.base) + p.flat('M-34 0C-38-14-26-22-14-18C-6-34 10-36 18-28C4-22-4-10-6 4C-16 10-28 8-34 0Z', c.light, 0.8)),
             chest: (p, c) => [0, 45, 90, 135, 180, 225, 270, 315].map((t, i) => leaf(p, n(Math.sin(t * Math.PI / 180) * 26), n(-Math.cos(t * Math.PI / 180) * 26), 38, 17, t, i % 2 ? c.light : c.eye)).join('')
                 + p.shape('M0-34C22-36 38-20 36 2C34 26 18 38 0 38C-18 38-34 26-36 2C-38-20-22-36 0-34Z', c.shade),
             eyes: (p, c) => p.both(() => p.shape('M6 6C8-20 48-32 58-14C54 14 24 28 6 6Z', INK, 3) + p.glare(33, -2, 18, 12, c.eye, -20)),
             mouth: (p, c) => [[-44, 58, 152], [44, 58, 208], [-24, 72, 166], [24, 72, 194], [0, 66, 180]].map(([x, l, t], i) => leaf(p, x * 0.8, 10, l, 21, t, i % 2 ? c.light : c.base)).join('')
-                + p.shape('M-50-12L-32-4L-16-12L0-2L16-12L32-4L50-12C52 18 28 32 0 32C-28 32-52 18-50-12Z', INK) + p.flat('M-34 14C-20 2 20 2 34 14C20 28-20 28-34 14Z', c.eye) + p.teeth(-34, 34, 26, -18, 4, BONE, 4)
+                + p.shape('M-52-16C-34 0 34 0 52-16C52 18 28 32 0 32C-28 32-52 18-52-16Z', p.linear([[0, '#E8890C'], [1, c.eye]])) + p.teeth(-42, 42, -9, 14, 6, BONE, 6) + p.teeth(-28, 28, 28, -15, 4, BONE, 4)
         }
     };
 
@@ -584,7 +585,7 @@ const CardArt = (() => {
         },
         // A crab
         4: {
-            size: 0.8, stalks: true, topAt: 170, eyesAt: 184, mouthAt: 236, sideAt: [68, 232], chestAt: 0,
+            size: 0.8, stalks: true, topAt: 170, eyesAt: 184, mouthAt: 236, sideAt: [74, 238], behind: true, chestAt: 0,
             body: [[0, 166], [46, 166, 78, 196, 78, 238], [78, 278, 46, 298, 0, 298]],
             back: (p, c) => p.both(() => p.limb('M46 270C76 262 84 280 88 316', c.shade, 9) + p.limb('M26 282C52 282 56 296 58 320', c.shade, 9)),
             top: (p, c) => p.shape('M-36 12C-42-8-24-18-15-6C-14-28 14-28 15-6C24-18 42-8 36 12Z', c.horn),
@@ -626,7 +627,7 @@ const CardArt = (() => {
         },
         // A shark that learned to walk
         7: {
-            size: 1.12, topAt: 108, eyesAt: 146, mouthAt: 186, sideAt: [74, 202], chestAt: 262, mark: 0.36,
+            size: 1.12, topAt: 108, eyesAt: 146, mouthAt: 186, sideAt: [80, 212], chestAt: 262, mark: 0.36,
             body: [[0, 92], [24, 98, 54, 124, 62, 162], [90, 166, 106, 190, 100, 228], [96, 280, 84, 320, 48, 320], [30, 320, 26, 302, 0, 302]],
             skin: (p, c) => p.flat('M-60 172Q0 128 60 172L54 214Q0 232-54 214Z', BONE) + p.flat('M0 214C40 214 58 250 52 330H-52C-58 250-40 214 0 214Z', BONE, 0.28) + p.dot(-9, 116, 3.4, INK, 0) + p.dot(9, 116, 3.4, INK, 0)
                 + p.line('M-78 186L-66 200M-86 194L-72 210M78 186L66 200M86 194L72 210', INK, 4),
@@ -806,11 +807,11 @@ const CardArt = (() => {
         const out = drawBackdrop(p, [suit], power) + drawSparks(p, power, c.glow)
             + (m.floats ? `<ellipse cx="125" cy="326" rx="52" ry="9" fill="${INK}" opacity=".5"/>` : `<ellipse cx="125" cy="318" rx="${n(40 + m.size * 52)}" ry="12" fill="${INK}" opacity=".5"/>`)
             + (m.back ? `<g transform="translate(125 0)">${m.back(p, c)}</g>` : '')
-            + (m.floats ? `<g transform="translate(125 ${sy})">${p.both(() => `<g transform="translate(${sx} 0)">${m.side(p, c)}</g>`)}</g>` : '')
+            + (m.floats || m.behind ? `<g transform="translate(125 ${sy})">${p.both(() => `<g transform="translate(${sx} 0)">${m.side(p, c)}</g>`)}</g>` : '')
             + (m.hat ? '' : p.at(125, m.topAt, 1, () => m.top(p, c)))
             + drawBody(p, m, c, null, [suit])
             + (m.hat ? p.at(125, m.topAt, 1, () => m.top(p, c)) : '')
-            + (m.floats ? '' : `<g transform="translate(125 ${sy})">${p.both(() => `<g transform="translate(${sx} 0)">${m.side(p, c)}</g>`)}</g>`)
+            + (m.floats || m.behind ? '' : `<g transform="translate(125 ${sy})">${p.both(() => `<g transform="translate(${sx} 0)">${m.side(p, c)}</g>`)}</g>`)
             + p.at(125, m.mouthAt, 1, () => m.mouth(p, c))
             + p.at(125, m.eyesAt, 1, () => m.eyes(p, c))
             + drawCorner(p, value, suit)
@@ -837,10 +838,10 @@ const CardArt = (() => {
             + (w.back ? p.at(125, m.sideAt[1] - w.sideAt[1] * grow * 0.92, grow * 0.92, () => w.back(p, c2)) : '')
             + (m.back ? `<g transform="translate(125 0)">${m.back(p, c)}</g>` : '')
             + pair(() => w.side(p, c2), sy - 26 * m.size, sx * 0.92, grow, -24)
-            + (m.floats ? pair(() => m.side(p, c), sy, sx, 1) : '')
+            + (m.floats || m.behind ? pair(() => m.side(p, c), sy, sx, 1) : '')
             + (m.hat ? '' : p.at(125, m.topAt, 1, () => m.top(p, c)))
             + drawBody(p, m, c, c2, [strong.suit, weak.suit])
-            + (m.floats ? '' : pair(() => m.side(p, c), sy, sx, 1))
+            + (m.floats || m.behind ? '' : pair(() => m.side(p, c), sy, sx, 1))
             + (m.hat && w.hat ? topped() + wearing() : m.hat ? wearing() + topped() : wearing())
             + p.at(125, m.mouthAt, 1, () => m.mouth(p, c))
             + p.at(125, m.eyesAt + (w.stalks ? 16 * grow : 0), Math.min(m.size > 1.5 ? 1 : 1.25, grow), () => w.eyes(p, c2))
