@@ -17,12 +17,27 @@ function initializeGame() {
     // Create game instance
     window.game = new Game();
     
+    renderWelcomeMonsters();
+
     // Show welcome screen
     document.getElementById('welcome-dialog').showModal();
     
     // Set default game settings
     renderModeOptions();
     renderLevelOptions();
+}
+
+/**
+ * A monster of each suit looks out over the start screen
+ */
+function renderWelcomeMonsters() {
+    const faces = [['hearts', '8'], ['clubs', '9'], ['spades', '9'], ['diamonds', '6']];
+    document.getElementById('welcome-monsters').replaceChildren(...faces.map(([suit, value]) => {
+        const image = document.createElement('img');
+        image.alt = '';
+        image.src = CardArt.url(new Card(suit, value));
+        return image;
+    }));
 }
 
 /**

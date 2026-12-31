@@ -108,6 +108,7 @@ The code is organized into modular components:
 - `js/board.js`: Game board and attack resolution
 - `js/ui.js`: User interface management
 - `js/fx.js`: Visual effects (banners, attack arrows, card animations)
+- `js/field.js`: The ground on each side of the board, which takes after the monsters standing on it: hearts burn, diamonds bring stone and crystal, clubs grow wild, spades flood. Only a picture, it changes no rule
 - `assets/cards/`: The original Ace of Spades illustration. The game no longer shows it, since every card is now drawn by `js/art.js`
 - `js/bot.js`: AI opponent logic (tuning in `BOT_SETTINGS` and `BOT_LEVELS`, `js/constants.js`)
 - `tools/simulate.js`: plays the bot against simulated opponents in Node to measure its win rate (`node tools/simulate.js 500 --level=easy|medium|hard --opponent=casual|expert`)

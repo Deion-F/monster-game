@@ -6,8 +6,9 @@
     transform: translate(-50%, -50%);
     z-index: 10000;
     padding: 0;
-    border: 1px solid var(--line-strong);
-    border-radius: 16px;
+    border: 3px solid var(--line-strong);
+    outline: 3px solid var(--outline);
+    border-radius: 22px;
     box-shadow: var(--shadow-raised);
     width: 440px;
     max-width: 90vw;
@@ -55,10 +56,45 @@
 
 .modal-dialog h2 {
     margin: 0 0 18px;
-    font: 700 24px/1.1 var(--font-display);
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
+    font: 700 30px/1.05 var(--font-display);
     text-align: left;
+}
+
+/* One monster of each suit looking out over the start screen */
+.welcome-monsters {
+    display: flex;
+    justify-content: center;
+    margin: -4px 0 18px;
+}
+
+.welcome-monsters img {
+    display: block;
+    width: 84px;
+    aspect-ratio: 250 / 352;
+    margin: 0 -5px;
+    border-radius: 7px;
+    box-shadow: 0 0 0 2px var(--outline), 0 5px 0 1px rgba(18, 6, 31, 0.6);
+}
+
+.welcome-monsters img:nth-child(1) { rotate: -9deg; translate: 0 9px; }
+.welcome-monsters img:nth-child(2) { rotate: -3deg; }
+.welcome-monsters img:nth-child(3) { rotate: 3deg; }
+.welcome-monsters img:nth-child(4) { rotate: 9deg; translate: 0 9px; }
+
+/* They duck behind the title when there is less room */
+@media (max-height: 940px) {
+    .welcome-monsters {
+        height: 74px;
+        margin-bottom: 12px;
+        overflow: hidden;
+        padding-top: 4px;
+    }
+}
+
+@media (max-height: 640px) {
+    .welcome-monsters {
+        display: none;
+    }
 }
 
 .welcome-form {
@@ -99,15 +135,15 @@
     margin-bottom: 8px;
     font-size: 13px;
     font-weight: 600;
-    color: var(--text-muted);
+    color: var(--text-soft);
 }
 
 .input-group input[type="text"] {
     width: 100%;
     height: 44px;
     padding: 0 12px;
-    border: 1px solid var(--line-strong);
-    border-radius: 10px;
+    border: 2px solid var(--line-strong);
+    border-radius: 12px;
     background: var(--ground);
     color: var(--text);
     font: inherit;
@@ -159,19 +195,19 @@
 .mode-body {
     display: block;
     padding: 10px 14px;
-    border: 1px solid var(--line-strong);
-    border-radius: 12px;
-    background: var(--ground);
+    border: 2px solid transparent;
+    border-radius: 14px;
+    background: var(--surface-sunken);
 }
 
 .mode-label {
     display: block;
-    font: 600 16px/1.4 var(--font-display);
+    font: 700 17px/1.4 var(--font-display);
 }
 
 .mode input:checked + .mode-body {
     border-color: var(--you);
-    box-shadow: inset 0 0 0 1px var(--you);
+    background: var(--surface-raised);
 }
 
 .mode input:checked + .mode-body .mode-label {
@@ -188,7 +224,7 @@
 }
 
 .mode-later .mode-body {
-    border-style: dashed;
+    border: 2px dashed var(--line);
     background: transparent;
 }
 
@@ -199,7 +235,7 @@
 .soon-tag {
     margin-left: 6px;
     padding: 2px 8px;
-    border: 1px solid var(--line-strong);
+    border: 1px solid var(--line);
     border-radius: 99px;
     font: 600 11px var(--font-body);
 }
@@ -217,16 +253,15 @@
     padding: 0;
     font-size: 13px;
     font-weight: 600;
-    color: var(--text-muted);
+    color: var(--text-soft);
 }
 
 .choice-options {
     display: flex;
     gap: 4px;
     padding: 4px;
-    border: 1px solid var(--line-strong);
-    border-radius: 12px;
-    background: var(--ground);
+    border-radius: 14px;
+    background: var(--surface-sunken);
 }
 
 .choice {
@@ -248,9 +283,8 @@
     align-items: center;
     justify-content: center;
     min-height: 44px;
-    border-radius: 9px;
-    font-size: 15px;
-    font-weight: 600;
+    border-radius: 11px;
+    font: 600 16px var(--font-display);
     color: var(--text-soft);
 }
 
@@ -327,7 +361,7 @@
     gap: 24px;
     padding: 32px 24px max(24px, env(safe-area-inset-bottom));
     overflow-y: auto;
-    background: var(--ground);
+    background: radial-gradient(110% 75% at 50% 40%, #2A1448 0%, var(--ground) 100%) var(--ground);
     -webkit-user-select: none;
     user-select: none;
 }
@@ -346,6 +380,25 @@
     gap: 12px;
 }
 
+/* The back of a card: whoever holds the phone now sees nothing else */
+.cover-body::before {
+    content: '';
+    width: 78px;
+    height: 109px;
+    margin: 0 0 16px 6px;
+    border-radius: 9px;
+    background: var(--card-back);
+    box-shadow: 0 0 0 2px var(--outline), 0 6px 0 1px rgba(18, 6, 31, 0.6);
+    rotate: -6deg;
+    flex: none;
+}
+
+@media (max-height: 640px) {
+    .cover-body::before {
+        display: none;
+    }
+}
+
 .cover-kicker {
     font-size: 14px;
     font-weight: 600;
@@ -353,7 +406,7 @@
 }
 
 .cover-title {
-    font: 700 34px/1.1 var(--font-display);
+    font: 700 38px/1.05 var(--font-display);
     text-wrap: balance;
     overflow-wrap: anywhere;
 }
@@ -365,8 +418,9 @@
 .cover-recap {
     margin-top: 12px;
     padding: 16px;
-    border-radius: 16px;
-    background: var(--surface);
+    border-radius: 18px;
+    background: var(--surface-sunken);
+    border: 2px solid var(--line);
 }
 
 .cover-recap h3 {
@@ -414,19 +468,19 @@
     min-height: 60px;
     padding: 8px 18px;
     overflow: hidden;
-    border: 0;
-    border-radius: 14px;
+    border: 2px solid var(--outline);
+    border-radius: 18px;
     background: var(--you);
+    box-shadow: inset 0 -5px 0 var(--you-shade), 0 3px 0 var(--outline);
     color: var(--on-you);
-    font-size: 17px;
-    font-weight: 700;
+    font: 700 19px/1.2 var(--font-display);
     cursor: pointer;
     touch-action: none;
 }
 
 .cover-button.quiet {
-    border: 1px solid var(--line-strong);
-    background: transparent;
+    background: var(--surface-raised);
+    box-shadow: 0 3px 0 var(--outline);
     color: var(--text);
 }
 

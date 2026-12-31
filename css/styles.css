@@ -1,69 +1,72 @@
 /*
- * Theme: accents from the Flat UI "Dutch" palette (flatuicolors.com/palette/nl) on
- * Material Design purples (materialui.co/colors).
- * Sunflower yellow marks you; its complement, Forgotten Purple, marks the bot.
+ * Theme: made to sit under the monsters (js/art.js), not beside them.
+ * - Grounds are the ink the monsters are outlined in and shades of it. They stay darker than every card.
+ * - Text is the cream of their teeth.
+ * - Full color is kept for what you can act on: sunflower yellow marks you, violet marks the bot.
+ *   Neither is one of the four suits' colors.
+ * - Buttons and frames borrow the monsters' heavy ink outline.
  */
 :root {
     color-scheme: dark; /* for browsers that don't know "only" */
     color-scheme: only dark; /* Android's forced dark mode leaves the colors alone (see index.html) */
     /* Palette */
     --sunflower: #FFC312;
-    --radiant-yellow: #F79F1F;
-    --forgotten-purple: #9980FA;
-    --bara-red: #ED4C67;
-    --red-pigment: #EA2027;
-    --very-berry: #B53471;
-    --hollyhock: #833471;
-    --lavender-rose: #FDA7DF;
-    --energos: #C4E538;
-    --blue-martina: #12CBC4;
-    --puffins-bill: #EE5A24;
-    --turkish-aqua: #006266;
+    --sunflower-light: #FFD658;
+    --sunflower-shade: #B87A00;
+    --violet: #B08CFF;
+    --violet-light: #C7ADFF;
+    --coral-red: #FF5D6C;
+    --berry: #C23A78;
+    --plum: #8A2F78;
+    --lime: #C4E538;
+    --turquoise: #1FD6CC;
+    --tangerine: #FF7A3D;
+    --deep-teal: #006266;
 
-    /*
-     * Material Purple. Its darkest swatch, Purple 900, is lighter than this game's
-     * backgrounds, so the dark tones below are shades of it (same hue, darker). Each is
-     * matched to the luminance of the navy it replaced, so every contrast ratio is unchanged.
-     */
-    --purple-900: #4A148C; /* Material Purple 900 */
-    --purple-800: #6A1B9A; /* Material Purple 800 */
-    --purple-shade-950: #2F1154;
-    --purple-shade-975: #260D45;
-    --purple-shade-990: #1E0B35;
-    --purple-mid: #7B4BB6;
+    --ink-900: #12061F; /* outlines */
+    --ink-800: #1A0A2E; /* the monsters' own outline color */
+    --ink-700: #211039;
+    --ink-600: #2E1850;
+    --ink-500: #3B2263;
+    --ink-400: #54357F;
+    --ink-300: #9470C6;
 
     /* Surfaces and text */
-    --ground: var(--purple-shade-990);
-    --surface: var(--purple-shade-950);
-    --surface-sunken: var(--purple-shade-975);
-    --line: var(--purple-900);
-    --line-strong: var(--purple-mid);
-    --text: #F7F0FF;
-    --text-soft: #E4D5F6;
-    --text-muted: #C8AFE7;
-    --ink: var(--purple-shade-950); /* dark text on light fills: cards, yellow buttons */
-    --backdrop: rgba(15, 5, 27, 0.72);
-    --label-fill: rgba(30, 11, 53, 0.82);
+    --outline: var(--ink-900);
+    --ground: var(--ink-800);
+    --surface: var(--ink-600);
+    --surface-sunken: var(--ink-700);
+    --surface-raised: var(--ink-500);
+    --line: var(--ink-400);
+    --line-strong: var(--ink-300);
+    --text: #FFF3DC;
+    --text-soft: #EDDDE6;
+    --text-muted: #CDB6DF;
+    --ink: var(--ink-800); /* dark text on light fills: yellow buttons */
+    --backdrop: rgba(12, 4, 22, 0.78);
+    --label-fill: rgba(26, 10, 46, 0.86);
 
     /* Roles */
     --you: var(--sunflower);
-    --you-hover: var(--radiant-yellow);
+    --you-hover: var(--sunflower-light);
+    --you-shade: var(--sunflower-shade);
     --on-you: var(--ink);
-    --bot: var(--forgotten-purple);
-    --danger: var(--bara-red);
-    --success: var(--energos);
-    --react: var(--blue-martina);
-    --redirect: var(--puffins-bill);
+    --bot: var(--violet);
+    --danger: var(--coral-red);
+    --success: var(--lime);
+    --react: var(--turquoise);
+    --redirect: var(--tangerine);
 
     /* Cards */
-    --card-face: #F7F4EC;
+    --card-face: #FFF3DC;
     --card-ink: var(--ink);
     --card-ink-muted: #6A5781;
     --badge-normal: var(--ink);
-    --badge-big: var(--turkish-aqua);
-    --badge-fusion: var(--hollyhock);
-    --badge-weakened: var(--very-berry);
-    --card-back: repeating-linear-gradient(45deg, var(--purple-800) 0 6px, var(--purple-900) 6px 12px);
+    --badge-big: var(--deep-teal);
+    --badge-fusion: var(--plum);
+    --badge-weakened: var(--berry);
+    /* Something is grinning on the back of every card, quietly */
+    --card-back: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20139'%20preserveAspectRatio='none'%3E%3Crect%20width='100'%20height='139'%20fill='%232E1850'/%3E%3Cpath%20d='M50%20-6L118%2069L50%20145L-18%2069Z'%20fill='%233B2263'/%3E%3Crect%20x='7'%20y='7'%20width='86'%20height='125'%20rx='6'%20fill='none'%20stroke='%236B489B'%20stroke-width='3'/%3E%3Cg%20stroke='%2312061F'%20stroke-width='3'%20stroke-linejoin='round'%3E%3Cpath%20d='M22%2048L44%2059C42%2069%2026%2068%2022%2048Z%20M78%2048L56%2059C58%2069%2074%2068%2078%2048Z'%20fill='%239470C6'/%3E%3Cpath%20d='M20%2080C36%2088%2064%2088%2080%2080C78%20102%2066%20110%2050%20110C34%20110%2022%20102%2020%2080Z'%20fill='%2312061F'/%3E%3Cpath%20d='M23%2082L31%2096L38%2085L46%2098L50%2086L54%2098L62%2085L69%2096L77%2082C64%2088%2036%2088%2023%2082Z'%20fill='%239470C6'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat var(--ink-600);
 
     --font-display: 'Chakra Petch', 'Inter', sans-serif;
     --font-body: 'Inter', system-ui, sans-serif;
@@ -82,7 +85,7 @@
     --trap-width: calc(var(--trap-height) * 0.74);
     --crest: clamp(96px, calc(var(--c) * 0.7), 136px);
 
-    --shadow-card: 0 4px 0 rgba(0, 0, 0, 0.4);
+    --shadow-card: 0 0 0 2px var(--outline), 0 5px 0 1px rgba(18, 6, 31, 0.6);
     --shadow-lift: 0 18px 40px rgba(0, 0, 0, 0.6);
     --shadow-raised: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
@@ -102,7 +105,7 @@
 body {
     font-family: var(--font-body);
     color: var(--text);
-    background-color: var(--ground);
+    background: radial-gradient(110% 75% at 50% 50%, #2A1448 0%, var(--ground) 100%) no-repeat var(--ground);
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
 }
@@ -173,10 +176,11 @@ button:focus-visible,
     position: relative;
     width: max(440px, calc(var(--card-width) * 3.52 + 64px));
     min-height: 0;
-    background: var(--surface-sunken);
-    border: 1px solid var(--line);
+    background: var(--outline);
+    border: 3px solid var(--outline);
+    box-shadow: 0 0 0 2px var(--line);
     border-radius: 24px;
-    padding: 12px 24px;
+    padding: 9px 22px;
     display: flex;
     flex-direction: column;
     justify-content: space-evenly;
@@ -184,13 +188,50 @@ button:focus-visible,
 }
 
 .player-area {
+    position: relative;
+    align-self: stretch;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: calc(var(--c) * 0.08);
-    padding: 4px 12px;
-    border-radius: 16px;
+    padding: 4px 0;
+}
+
+/*
+ * The ground under a side (js/field.js): one picture of bare rock and one for each monster's land.
+ * It is drawn for the owner at the bottom, so the bot's is mirrored and both grow in from the far edges.
+ * The pictures only ever fade and stretch, which a phone can do without redrawing them.
+ */
+.field,
+.field-land {
+    position: absolute;
+    background-position: 50% 100%;
+    background-size: auto 100%;
+    background-repeat: no-repeat;
+    pointer-events: none;
+}
+
+.field {
+    --bleed: calc(var(--c) * 0.05);
+    left: -20px;
+    right: -20px;
+    top: calc(var(--bleed) * -1);
+    bottom: calc(var(--bleed) * -1);
+    border-radius: 18px;
+    background-color: var(--surface-sunken);
+    overflow: hidden;
     transition: box-shadow 0.2s ease;
+}
+
+.field-land {
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+body:not(.mode-tabletop) .bot-area .field {
+    transform: scaleY(-1);
 }
 
 .monster-row {
@@ -207,8 +248,9 @@ button:focus-visible,
 .trap-space {
     width: var(--card-width);
     height: var(--card-height);
-    border: 1px dashed var(--line-strong);
+    border: 2px dashed var(--line-strong);
     border-radius: 12px;
+    background-color: rgba(18, 6, 31, 0.5); /* the same slab on every land, so an open space always shows */
     display: flex;
     justify-content: center;
     align-items: center;
@@ -224,17 +266,34 @@ button:focus-visible,
 .monster-space:has(.card),
 .trap-space:has(.card) {
     border-color: transparent;
+    background-color: transparent;
 }
 
 /* Setup: open spaces you can play into. Battle: monsters that can attack. */
 .player-area-human .phase-highlight {
-    border: 1px dashed var(--you);
-    background-color: rgba(255, 195, 18, 0.07);
+    border: 2px dashed var(--you);
     cursor: pointer;
+}
+
+.player-area-human .phase-highlight:not(:has(.card)) {
+    background-color: rgba(58, 38, 24, 0.82);
 }
 
 .player-area-human .phase-highlight .card {
     cursor: pointer;
+}
+
+/*
+ * A ring around a card is always bright on ink: the gap between ring and card is filled with the outline color,
+ * so it reads the same over every land and next to every monster.
+ */
+.monster-space.highlight .card,
+.monster-space.targeted .card,
+.monster-space.attack-source .card,
+.attack-target .card,
+.board-panel .pickable .card,
+.board-panel .picked .card {
+    box-shadow: 0 0 0 5px var(--outline);
 }
 
 /* Selected attacker */
@@ -246,7 +305,7 @@ button:focus-visible,
 
 /* Valid attack targets, then the one under the pointer */
 .bot-area .monster-space.highlight .card {
-    outline: 2px dashed var(--danger);
+    outline: 3px dashed var(--danger);
     outline-offset: 4px;
     cursor: pointer;
 }
@@ -255,13 +314,16 @@ button:focus-visible,
     outline: 3px solid var(--danger);
     outline-offset: 4px;
     transform: translateY(-4px);
-    box-shadow: var(--shadow-card), 0 0 28px rgba(237, 76, 103, 0.45);
+    box-shadow: 0 0 0 5px var(--outline), 0 0 28px 6px rgba(255, 93, 108, 0.5);
 }
 
 /* A direct attack aims at the bot's whole side */
 .bot-area.direct-target {
-    box-shadow: inset 0 0 0 2px var(--danger);
     cursor: pointer;
+}
+
+.direct-target .field {
+    box-shadow: 0 0 0 3px var(--danger);
 }
 
 /* The monster making an attack while it resolves, in its owner's color */
@@ -285,8 +347,9 @@ button:focus-visible,
 
 .center-rule {
     flex: 1;
-    height: 1px;
-    background: var(--line-strong);
+    height: 2px;
+    border-radius: 1px;
+    background: var(--line);
 }
 
 .turn-tracker {
@@ -317,15 +380,15 @@ button:focus-visible,
     display: flex;
     gap: 4px;
     padding: 4px;
-    background: var(--ground);
-    border-radius: 10px;
+    background: var(--ink-700);
+    border-radius: 12px;
 }
 
 .phase-steps li {
     padding: 0 16px;
-    font: 500 14px/34px var(--font-body);
+    font: 600 15px/34px var(--font-display);
     color: var(--text-muted);
-    border-radius: 7px;
+    border-radius: 8px;
 }
 
 .phase-steps li[aria-current="step"] {
@@ -394,7 +457,7 @@ button:focus-visible,
     color: #FFFFFF;
     font: 700 calc(var(--card-height) * 0.1)/calc(var(--card-height) * 0.19) var(--font-display);
     text-align: center;
-    box-shadow: 0 0 0 2px #FFFFFF, 0 2px 6px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 0 0 2px var(--card-face), 0 0 0 4px var(--outline);
 }
 
 .card.big .monster-strength {
@@ -411,7 +474,7 @@ button:focus-visible,
 }
 
 .card.weakened {
-    box-shadow: 0 0 0 2px var(--badge-weakened), var(--shadow-card);
+    box-shadow: 0 0 0 2px var(--outline), 0 0 0 4px var(--badge-weakened);
 }
 
 /* While a choice tags a fusion (e.g. KEEP during upkeep), the tag takes the upkeep badge's place */
@@ -427,7 +490,8 @@ button:focus-visible,
     transform: translateX(-50%);
     padding: 3px 8px;
     border-radius: 99px;
-    background: var(--very-berry);
+    background: var(--berry);
+    box-shadow: 0 0 0 2px var(--outline);
     color: #FFFFFF;
     font: 700 10px var(--font-body);
     letter-spacing: 0.05em;
@@ -445,7 +509,7 @@ button:focus-visible,
 }
 
 .card.can-attack {
-    box-shadow: 0 0 0 2px rgba(255, 195, 18, 0.6), var(--shadow-card);
+    box-shadow: 0 0 0 2px var(--outline), 0 0 0 4px var(--you), 0 0 0 6px var(--outline);
 }
 
 .card.attacked {
@@ -461,7 +525,7 @@ button:focus-visible,
 .card.face-down,
 .card.card-back {
     background: var(--card-back);
-    border: 1px solid var(--bot);
+    border: 0;
 }
 
 /* Traps on the field: an armed / next-turn label */
@@ -488,7 +552,7 @@ button:focus-visible,
 }
 
 .card.trap-active {
-    box-shadow: 0 0 0 2px var(--you), var(--shadow-card);
+    box-shadow: 0 0 0 2px var(--outline), 0 0 0 4px var(--you);
 }
 
 /* A trap that was just sprung, shown in its slot until it is answered or the attack goes through */
@@ -502,16 +566,16 @@ button:focus-visible,
 }
 
 .trap-face-label {
-    color: var(--text-soft);
+    bottom: 4%;
+    color: var(--text);
 }
 
 .card.face-down.armed {
-    box-shadow: 0 0 0 1px var(--bot);
+    box-shadow: 0 0 0 2px var(--outline), 0 0 0 4px var(--bot);
 }
 
 .card.face-down:not(.armed) {
-    border-color: var(--line-strong);
-    opacity: 0.85;
+    box-shadow: 0 0 0 2px var(--outline);
 }
 
 /* Every face is a picture (js/art.js) with the rank and suit in it, so only the labels sit on top */
@@ -578,7 +642,7 @@ button:focus-visible,
     z-index: var(--fan-z, 1);
     transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg));
     transform-origin: 50% 100%;
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 0 0 2px var(--outline), 0 6px 14px rgba(0, 0, 0, 0.45);
     transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
 }
 
@@ -637,7 +701,7 @@ button:focus-visible,
     top: calc(var(--card-height) * -0.2);
     transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg));
     transform-origin: 50% 0;
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 0 0 2px var(--outline), 0 6px 14px rgba(0, 0, 0, 0.45);
     cursor: default;
 }
 
@@ -676,8 +740,8 @@ button:focus-visible,
 
 .crest-track {
     fill: var(--surface);
-    stroke: var(--line);
-    stroke-width: 10;
+    stroke: var(--outline);
+    stroke-width: 16;
 }
 
 .crest-fill {
@@ -741,7 +805,7 @@ button:focus-visible,
 }
 
 /* Whose turn it is: the active crest glows */
-.bot-stats.phase-active .crest-ring { filter: drop-shadow(0 0 14px rgba(153, 128, 250, 0.45)); }
+.bot-stats.phase-active .crest-ring { filter: drop-shadow(0 0 14px rgba(176, 140, 255, 0.5)); }
 .player-stats.phase-active .crest-ring { filter: drop-shadow(0 0 14px rgba(255, 195, 18, 0.35)); }
 
 /* A quarter of health or less */
@@ -749,12 +813,12 @@ button:focus-visible,
 .crest-group.low .health-value { color: var(--danger); }
 .crest-group.low .crest-dots { stroke: var(--danger); }
 .crest-group.low .crest-ring {
-    filter: drop-shadow(0 0 16px rgba(237, 76, 103, 0.6));
+    filter: drop-shadow(0 0 16px rgba(255, 93, 108, 0.6));
     animation: low-pulse 1.6s ease-in-out infinite;
 }
 
 @keyframes low-pulse {
-    50% { filter: drop-shadow(0 0 4px rgba(237, 76, 103, 0.3)); }
+    50% { filter: drop-shadow(0 0 4px rgba(255, 93, 108, 0.3)); }
 }
 
 .low-tag {
@@ -830,19 +894,19 @@ button.pile:hover .pile-label {
 
 .pile-layer {
     border-radius: calc(var(--card-height) * 0.065);
-    background: var(--purple-900);
-    border: 1px solid var(--line-strong);
+    background: var(--ink-400);
+    border: 2px solid var(--outline);
 }
 
 .pile-layer.top {
     background: var(--card-back);
-    border-color: var(--bot);
+    border-color: var(--outline);
     box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
 }
 
 .pile-slot {
     border-radius: calc(var(--card-height) * 0.065);
-    border: 1px dashed var(--line-strong);
+    border: 2px dashed var(--line);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -898,9 +962,10 @@ button.pile:hover .pile-label {
     position: relative;
     width: 48px;
     height: 48px;
-    border-radius: 12px;
-    border: 1px solid var(--line-strong);
-    background: transparent;
+    border-radius: 14px;
+    border: 2px solid var(--outline);
+    background: var(--surface-raised);
+    box-shadow: 0 3px 0 var(--outline);
     color: var(--text);
     display: flex;
     align-items: center;
@@ -910,13 +975,13 @@ button.pile:hover .pile-label {
 
 .icon-button:hover:not(:disabled),
 .icon-button[aria-expanded="true"] {
-    background: var(--surface);
-    border-color: var(--you);
+    background: var(--ink-400);
     color: var(--you);
 }
 
 .icon-button:disabled {
-    opacity: 0.4;
+    opacity: 0.45;
+    box-shadow: none;
     cursor: not-allowed;
 }
 
@@ -951,9 +1016,9 @@ button.pile:hover .pile-label {
     bottom: calc(100% + 8px);
     min-width: 170px;
     padding: 6px;
-    border-radius: 12px;
+    border-radius: 14px;
     background: var(--surface);
-    border: 1px solid var(--line-strong);
+    border: 2px solid var(--line-strong);
     box-shadow: var(--shadow-raised);
     display: flex;
     flex-direction: column;
@@ -978,7 +1043,7 @@ button.pile:hover .pile-label {
 }
 
 .menu-item.danger {
-    color: var(--lavender-rose);
+    color: #FFB0B8;
 }
 
 .menu-item:disabled {
@@ -988,10 +1053,11 @@ button.pile:hover .pile-label {
 
 .action-button {
     height: 56px;
-    padding: 0 22px;
-    border-radius: 14px;
-    border: 0;
+    padding: 0 22px 4px;
+    border-radius: 16px;
+    border: 2px solid var(--outline);
     background: var(--you);
+    box-shadow: inset 0 -5px 0 var(--you-shade), 0 3px 0 var(--outline);
     color: var(--on-you);
     display: flex;
     align-items: center;
@@ -1006,8 +1072,17 @@ button.pile:hover .pile-label {
 
 .action-button:disabled {
     background: var(--surface);
+    box-shadow: none;
     color: var(--text-muted);
     cursor: not-allowed;
+}
+
+/* A button goes down when it is pressed */
+.action-button:active:not(:disabled),
+.icon-button:active:not(:disabled),
+.dialog-button:active:not(:disabled),
+.prompt-button:active:not(:disabled) {
+    translate: 0 2px;
 }
 
 .end-text {
@@ -1018,8 +1093,7 @@ button.pile:hover .pile-label {
 }
 
 #end-phase-label {
-    font-size: 17px;
-    font-weight: 700;
+    font: 700 19px/1.2 var(--font-display);
 }
 
 .end-sub {
@@ -1052,7 +1126,7 @@ button.pile:hover .pile-label {
     width: min(400px, 90vw);
     padding: 22px 22px 22px 28px;
     background: var(--surface);
-    border-right: 1px solid var(--line-strong);
+    border-right: 3px solid var(--outline);
     box-shadow: 16px 0 40px rgba(0, 0, 0, 0.5);
     z-index: 800;
     display: flex;
@@ -1177,7 +1251,7 @@ button.pile:hover .pile-label {
 
 /* Each kind of choice has a color for its panel border and card marks */
 body.prompt-danger { --pick: var(--danger); --on-pick: var(--ground); }
-body.prompt-fusion { --pick: var(--very-berry); --on-pick: #FFFFFF; }
+body.prompt-fusion { --pick: #F06BAA; --on-pick: var(--ground); }
 body.prompt-react { --pick: var(--react); --on-pick: var(--ground); }
 body.prompt-redirect { --pick: var(--redirect); --on-pick: var(--ground); }
 body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
@@ -1238,9 +1312,9 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
 .prompt-button {
     min-height: 32px;
     padding: 0 10px;
-    border-radius: 8px;
-    border: 1px solid var(--line-strong);
-    background: transparent;
+    border-radius: 10px;
+    border: 2px solid var(--outline);
+    background: var(--surface-raised);
     color: var(--text);
     font-size: 13px;
     font-weight: 600;
@@ -1248,19 +1322,18 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
 }
 
 .prompt-button:hover:not(:disabled) {
-    background: var(--surface-sunken);
+    background: var(--ink-400);
 }
 
 .prompt-button.primary {
-    border-color: var(--you);
     background: var(--you);
+    box-shadow: inset 0 -3px 0 var(--you-shade);
     color: var(--on-you);
     font-weight: 700;
 }
 
 .prompt-button.primary:hover:not(:disabled) {
     background: var(--you-hover);
-    border-color: var(--you-hover);
 }
 
 .prompt-button:disabled {
@@ -1311,14 +1384,14 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
 .player-hand .card.pickable {
     opacity: 1;
     cursor: pointer;
-    box-shadow: 0 0 0 2px var(--pick), 0 6px 14px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 0 0 2px var(--outline), 0 0 0 5px var(--pick), 0 6px 14px rgba(0, 0, 0, 0.45);
 }
 
 .player-hand .card.picked {
     opacity: 1;
     z-index: 24;
     transform: translateY(calc(var(--card-height) * -0.22)) rotate(0deg);
-    box-shadow: 0 0 0 3px var(--pick), var(--shadow-lift);
+    box-shadow: 0 0 0 2px var(--outline), 0 0 0 6px var(--pick), var(--shadow-lift);
 }
 
 .board-panel .pickable,
@@ -1338,7 +1411,7 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
 
 /* Traps that can answer an attack glow in their slots */
 .prompt-react .trap-space.pickable .card {
-    box-shadow: 0 0 0 2px var(--react), 0 0 20px rgba(18, 203, 196, 0.55);
+    box-shadow: 0 0 0 5px var(--outline), 0 0 20px 6px rgba(31, 214, 204, 0.6);
 }
 
 .card[data-pick-label]::before,
@@ -1446,10 +1519,11 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     transform: translate(-50%, -50%);
     z-index: 700;
     width: min(340px, calc(100vw - 32px));
-    padding: 20px 22px;
-    border-radius: 16px;
+    padding: 22px 24px;
+    border-radius: 20px;
     background: var(--surface);
-    border: 1px solid var(--line-strong);
+    border: 3px solid var(--you);
+    outline: 3px solid var(--outline);
     box-shadow: var(--shadow-raised);
     text-align: center;
 }
@@ -1494,8 +1568,9 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     background-color: var(--surface);
     color: var(--text);
     padding: 24px;
-    border-radius: 16px;
-    border: 1px solid var(--line-strong);
+    border-radius: 20px;
+    border: 3px solid var(--line-strong);
+    outline: 3px solid var(--outline);
     box-shadow: var(--shadow-raised);
     max-width: 640px;
     width: 92%;
@@ -1505,7 +1580,7 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
 
 .dialog-content h2 {
     margin-bottom: 12px;
-    font: 600 20px var(--font-display);
+    font: 700 22px var(--font-display);
     color: var(--text);
 }
 
@@ -1523,29 +1598,28 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
 .dialog-button {
     min-height: 44px;
     padding: 0 18px;
-    border-radius: 10px;
-    border: 1px solid var(--line-strong);
-    background: transparent;
+    border-radius: 14px;
+    border: 2px solid var(--outline);
+    background: var(--surface-raised);
+    box-shadow: 0 3px 0 var(--outline);
     color: var(--text);
-    font-weight: 500;
-    font-size: 14px;
+    font: 600 16px var(--font-display);
     cursor: pointer;
 }
 
 .dialog-button:hover {
-    background: var(--surface-sunken);
+    background: var(--ink-400);
 }
 
 .dialog-button.primary {
-    border-color: var(--you);
     background: var(--you);
+    box-shadow: inset 0 -4px 0 var(--you-shade), 0 3px 0 var(--outline);
     color: var(--on-you);
     font-weight: 700;
 }
 
 .dialog-button.primary:hover {
     background: var(--you-hover);
-    border-color: var(--you-hover);
 }
 
 .dialog-button:disabled {
@@ -1692,7 +1766,7 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
 
 @keyframes damage {
     0% { background-color: transparent; }
-    50% { background-color: rgba(237, 76, 103, 0.3); }
+    50% { background-color: rgba(255, 93, 108, 0.3); }
     100% { background-color: transparent; }
 }
 
@@ -1715,13 +1789,13 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     animation: pulse-target 1.2s infinite;
 }
 
-.direct-attack-target {
-    box-shadow: inset 0 0 0 2px var(--danger), inset 0 0 24px rgba(237, 76, 103, 0.35);
+.direct-attack-target .field {
+    box-shadow: 0 0 0 3px var(--danger), 0 0 24px rgba(255, 93, 108, 0.5);
 }
 
 @keyframes pulse-target {
-    0%, 100% { outline-color: rgba(237, 76, 103, 0.6); }
-    50% { outline-color: rgba(237, 76, 103, 1); }
+    0%, 100% { outline-color: rgba(255, 93, 108, 0.6); }
+    50% { outline-color: rgba(255, 93, 108, 1); }
 }
 
 /* Your trap glows while you're asked to respond */
@@ -1758,7 +1832,7 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
 
 .drop-target {
     border: 1px solid var(--you);
-    background-color: rgba(255, 195, 18, 0.08);
+    background-color: rgba(58, 38, 24, 0.82);
 }
 
 /* Short windows: drop the type label from field cards; the badge color still tells */
@@ -1865,6 +1939,14 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     .hint-line { text-align: center; }
     .center-rule { display: none; }
     .phase-steps li { padding: 0 10px; }
+
+    .field {
+        left: -8px;
+        right: -8px;
+        width: auto;
+        margin: 0;
+        border-radius: 14px;
+    }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1945,6 +2027,8 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
         width: 44px;
         height: 44px;
         border-color: transparent;
+        background: none;
+        box-shadow: none;
     }
 
     .game-menu {
@@ -1969,9 +2053,10 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     .crest-group::after {
         content: '';
         grid-column: 1 / -1;
-        height: 6px;
-        border-radius: 3px;
-        background: linear-gradient(var(--bar), var(--bar)) 0 0 / calc(var(--health, 1) * 100%) 100% no-repeat var(--line);
+        height: 8px;
+        border-radius: 4px;
+        box-shadow: 0 0 0 2px var(--outline);
+        background: linear-gradient(var(--bar), var(--bar)) 0 0 / calc(var(--health, 1) * 100%) 100% no-repeat var(--ink-400);
         transition: background-size 0.5s ease;
     }
 
@@ -2029,7 +2114,7 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
 
     .bot-hand-fan {
         --card-height: 26px;
-        --card-width: 18px;
+        --card-width: 19px;
         position: relative;
         right: auto;
         top: auto;
@@ -2050,7 +2135,7 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
         top: 0;
         width: var(--card-width);
         height: var(--card-height);
-        border: 1px dashed var(--line-strong);
+        border: 2px dashed var(--line-strong);
         border-radius: 3px;
     }
 
@@ -2064,8 +2149,14 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     .bot-area { grid-area: theirs; }
     .player-area-human { grid-area: mine; }
 
-    .player-area {
-        padding: 4px 0;
+    /* The ground runs from edge to edge of the screen */
+    .field {
+        --bleed: min(5px, calc(var(--c) * 0.05));
+        left: 50%;
+        right: auto;
+        width: 100vw;
+        margin-left: -50vw;
+        border-radius: 0;
     }
 
     .monster-space,
@@ -2106,6 +2197,7 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     .phase-steps li {
         padding: 0;
         font-size: 12px;
+        font-size: 13px;
         line-height: 30px;
         text-align: center;
     }
@@ -2351,9 +2443,9 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     gap: 12px;
     min-height: 64px;
     padding: 10px 12px;
-    border: 1px solid var(--line-strong);
-    border-radius: 12px;
-    background: var(--surface-sunken);
+    border: 2px solid var(--outline);
+    border-radius: 14px;
+    background: var(--surface-raised);
     text-align: left;
     cursor: pointer;
 }
@@ -2445,9 +2537,10 @@ body:not(.mode-tabletop) .only-tabletop {
 .peek-button {
     min-height: 44px;
     padding: 0 16px;
-    border: 1px solid var(--line-strong);
-    border-radius: 12px;
-    background: var(--surface);
+    border: 2px solid var(--outline);
+    border-radius: 14px;
+    background: var(--surface-raised);
+    box-shadow: 0 3px 0 var(--outline);
     color: var(--text);
     font-size: 14px;
     font-weight: 600;
@@ -2508,7 +2601,6 @@ body:not(.mode-tabletop) .only-tabletop {
     z-index: 5;
     display: grid;
     place-items: center;
-    border: 1px solid var(--line-strong);
     border-radius: inherit;
     background: var(--card-back);
     color: var(--text-soft);
@@ -2516,7 +2608,7 @@ body:not(.mode-tabletop) .only-tabletop {
 }
 
 .mode-tabletop:not(.show-mine) .player-area-human .trap-space .card.set-face-down::after { content: 'Set'; }
-.mode-tabletop:not(.show-mine) .player-area-human .trap-space .card.trap-active::after { content: 'Armed'; border-color: var(--you); }
+.mode-tabletop:not(.show-mine) .player-area-human .trap-space .card.trap-active::after { content: 'Armed'; color: var(--you); }
 
 /* ...and nothing hints at which card or trap could be used */
 .mode-tabletop:not(.show-mine) .player-hand .card.pickable,
@@ -2524,7 +2616,7 @@ body:not(.mode-tabletop) .only-tabletop {
 .mode-tabletop:not(.show-mine) .player-hand .card:focus-visible {
     z-index: var(--fan-z, 1);
     transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg));
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 0 0 2px var(--outline), 0 6px 14px rgba(0, 0, 0, 0.45);
 }
 
 .mode-tabletop:not(.show-mine) .player-area-human .trap-space.pickable,
@@ -2559,8 +2651,9 @@ body:not(.mode-tabletop) .only-tabletop {
 
 /* Colors belong to the people, not to the side of the board */
 .flipped {
-    --you: var(--forgotten-purple);
-    --you-hover: #B5A2FC;
+    --you: var(--violet);
+    --you-hover: var(--violet-light);
+    --you-shade: #6F48C4;
     --bot: var(--sunflower);
 }
 
@@ -2634,12 +2727,12 @@ body:not(.mode-tabletop) .only-tabletop {
     align-items: center;
     gap: 12px;
     padding: 10px 18px;
-    border-radius: 12px;
+    border-radius: 14px;
     background: var(--ground);
-    border: 2px solid var(--line-strong);
+    border: 3px solid var(--line-strong);
+    outline: 2px solid var(--outline);
     box-shadow: var(--shadow-raised);
-    font-weight: 700;
-    font-size: 15px;
+    font: 700 17px/1.3 var(--font-display);
     pointer-events: none;
 }
 
@@ -2676,8 +2769,7 @@ body:not(.mode-tabletop) .only-tabletop {
 }
 
 .fx-chip-back {
-    background: repeating-linear-gradient(45deg, var(--purple-800) 0 5px, var(--purple-900) 5px 10px);
-    border: 1px solid var(--bot);
+    background: var(--card-back);
 }
 
 .fx-connector {
@@ -2756,11 +2848,11 @@ body:not(.mode-tabletop) .only-tabletop {
 }
 
 .fx-destroy .card {
-    box-shadow: 0 0 0 3px var(--danger), 0 0 24px rgba(237, 76, 103, 0.6);
+    box-shadow: 0 0 0 3px var(--danger), 0 0 24px rgba(255, 93, 108, 0.6);
 }
 
 .fx-reveal .card {
-    box-shadow: 0 0 0 3px var(--react), 0 0 24px rgba(18, 203, 196, 0.55);
+    box-shadow: 0 0 0 3px var(--react), 0 0 24px rgba(31, 214, 204, 0.55);
 }
 
 .fx-float {
@@ -2775,12 +2867,12 @@ body:not(.mode-tabletop) .only-tabletop {
 .fx-float.tone-redirect { color: var(--redirect); }
 .fx-float.tone-you { color: var(--you); }
 
-.fx-ring-danger { box-shadow: 0 0 0 3px var(--danger), 0 0 22px rgba(237, 76, 103, 0.5) !important; }
+.fx-ring-danger { box-shadow: 0 0 0 3px var(--danger), 0 0 22px rgba(255, 93, 108, 0.5) !important; }
 .fx-ring-you { box-shadow: 0 0 0 3px var(--you) !important; }
 .fx-ring-bot { box-shadow: 0 0 0 3px var(--bot) !important; }
 .fx-ring-react { box-shadow: 0 0 0 3px var(--react) !important; }
-.fx-ring-redirect { box-shadow: 0 0 0 3px var(--redirect), 0 0 22px rgba(238, 90, 36, 0.5) !important; }
-.fx-ring-fusion { box-shadow: 0 0 0 3px var(--badge-fusion), 0 0 24px rgba(181, 52, 113, 0.7) !important; }
+.fx-ring-redirect { box-shadow: 0 0 0 3px var(--redirect), 0 0 22px rgba(255, 122, 61, 0.5) !important; }
+.fx-ring-fusion { box-shadow: 0 0 0 3px var(--badge-fusion), 0 0 24px rgba(194, 58, 120, 0.7) !important; }
 
 .fx-ring-danger,
 .fx-ring-you,

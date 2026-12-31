@@ -16,6 +16,8 @@
     <!-- Welcome Dialog -->
     <dialog id="welcome-dialog" class="modal-dialog">
         <div class="dialog-content">
+            <!-- One monster of each suit, added by js/main.js -->
+            <div id="welcome-monsters" class="welcome-monsters" aria-hidden="true"></div>
             <h2>Monster Card Battle</h2>
             <p class="welcome-tagline">A monster duel for one standard deck.</p>
             <div class="welcome-form">
@@ -317,6 +319,7 @@
         <script src="js/player.js"></script>
         <script src="js/board.js"></script>
         <script src="js/fx.js"></script>
+        <script src="js/field.js"></script>
         <script src="js/sfx.js"></script>
         <script src="js/ui.js"></script>
         <script src="js/bot.js"></script>

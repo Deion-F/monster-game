@@ -24,6 +24,7 @@ class TutorialManager {
                         <li>Each player has 3 Monster Spaces (for summoning monsters)</li>
                         <li>Each player has 3 Trap Spaces (for setting traps face-down)</li>
                         <li>Players draw from the same deck</li>
+                        <li>The ground on your side takes after your monsters: hearts burn, diamonds bring stone and crystal, clubs grow wild and spades flood it. It is only for looks and changes no strength</li>
                         <li>Used/destroyed cards go to a shared Discard Pile</li>
                         <li>When the deck runs out, the discard pile is shuffled into a new deck</li>
                     </ul>

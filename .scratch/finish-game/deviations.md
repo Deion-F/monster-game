@@ -25,3 +25,7 @@ Choices the designs and rules don't settle. Each works now and is easy to change
 | 10 | On a phone, banners show over the hint instead of the middle of the board | They covered the cards they were about |
 | 10 | On a phone, a question on the board is one short line, with its buttons in the thumb row | The boxed panel covered your traps and health |
 | 10 | The attack arrow fades as the attacker starts to move, on every screen | It was drawn over the moving card |
+| 13 | Both sides of the board change, not only yours | One changing side next to a flat one looked unfinished, and the bot's ground shows what it has at a glance |
+| 13 | An empty lane belongs to the nearest monster, so one monster changes the whole side | A third of a side in color with the rest bare read as a mistake |
+| 13 | The ground follows the number printed on the card, so a halved monster keeps its land | A land that shrinks for one battle would be motion for nothing |
+| 13 | The bot is violet instead of the old lilac purple | It has to stay apart from the blue of spades |

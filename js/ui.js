@@ -557,11 +557,21 @@ class UI {
             }
         }
         
+        this.updateField();
         this.animateBoardChanges(before);
         this.hideZoomIfDetached();
 
         // Highlight spaces based on current phase
         this.highlightSpacesForCurrentPhase();
+    }
+
+    /**
+     * The ground on each side takes after the monsters on it (js/field.js)
+     */
+    updateField() {
+        const still = this._redrawing;
+        Field.update(document.querySelector('.player-area-human'), this.game.player.monsterSpaces.map(s => s.card), still);
+        Field.update(document.querySelector('.bot-area'), this.game.bot.monsterSpaces.map(s => s.card), still);
     }
 
     /**
