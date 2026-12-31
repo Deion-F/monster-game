@@ -7,7 +7,7 @@
  * - Suits: each has its colors and leaves its mark on the chest.
  * - Fusions: the stronger card gives the body, arms and mouth; the weaker one gives its eyes, headgear and
  *   a second pair of limbs, in its own colors. 36 rank pairs times 16 suit pairs, no two alike.
- * - Traps show what they do: the Ace stops, the Jack turns an attack around, the Queen cuts a trap in two, the
+ * - Traps show what they do: the Ace stops, the Jack holds up another monster to take the hit, the Queen cuts a trap in two, the
  *   King halves a monster. Each is built from its suit's family (TRAP_KIT). The Joker is chaos.
  *
  * CardArt.svg(card) returns the drawing, CardArt.url(card) the same as an image address.
@@ -865,7 +865,7 @@ const CardArt = (() => {
 
     const TRAP_KIT = {
         hearts: {
-            hot: [[0, '#FF5A2B'], [0.6, '#FFC93B'], [1, '#FFF6B0']], teeth: [6, 5],
+            hot: [[0, '#FF5A2B'], [0.6, '#FFC93B'], [1, '#FFF6B0']], teeth: 8, claw: c => c.horn,
             face: 'M-50-30C-46-62 46-62 50-30L70-20L54-2L66 14L48 22C38 44 18 56 0 74C-18 56-38 44-48 22L-66 14L-54-2L-70-20Z',
             mark: (p, c) => p.line('M-8-34L0-20L8-34M-42 20L-32 34M42 20L32 34', c.eye, 5),
             finger: (p, c, l) => p.shape(`M-14 ${8 - l}C-16 ${-l - 14} -6 ${-l - 30} 2 ${-l - 42}C16 ${-l - 24} 18 ${-l - 8} 14 ${8 - l}Z`, c.horn, 4)
@@ -883,7 +883,7 @@ const CardArt = (() => {
         },
         diamonds: {
             blocks: true,
-            hot: [[0, '#0FA3A8'], [1, '#D8FFFA']],
+            hot: [[0, '#0FA3A8'], [1, '#D8FFFA']], teeth: 7, claw: c => c.eye,
             face: 'M-52-42L-32-58H32L52-42L60 12L34 54L0 66L-34 54L-60 12Z',
             mark: (p, c) => p.flat('M-52-42L-32-58H32L52-42L20-32H-24Z', '#FFFFFF', 0.4) + p.flat('M52-42L60 12L34 54L30 24Z', c.shade, 0.55) + p.line('M-54 14L-40 20L-36 40', c.eye, 4),
             finger: (p, c, l) => shard(p, 0, 6 - l, 26, 44, 0, c.eye)
@@ -899,7 +899,7 @@ const CardArt = (() => {
             beard: (p, c) => [[-48, 4, 28, 66, 200], [48, 4, 28, 66, 160], [-26, 10, 32, 86, 190], [26, 10, 32, 86, 170], [0, 12, 36, 102, 180]].map(a => shard(p, ...a, c.eye)).join('')
         },
         clubs: {
-            hot: [[0, '#E8890C'], [1, '#FFD93B']], teeth: [4, 3],
+            hot: [[0, '#E8890C'], [1, '#FFD93B']], teeth: 6, claw: c => c.eye,
             face: 'M0-68C10-54 28-60 42-50C44-36 62-32 58-12C68 2 58 14 56 24C54 42 34 44 26 54C16 58 8 62 0 70C-8 62-16 58-26 54C-34 44-54 42-56 24C-58 14-68 2-58-12C-62-32-44-36-42-50C-28-60-10-54 0-68Z',
             mark: (p, c) => p.line('M0-60V-26M0-40L-14-50M0-34L14-46M-54 6L-40 14M54 6L40 14M-50 28L-36 28M50 28L36 28', c.shade, 4),
             finger: (p, c, l) => leaf(p, 0, 12 - l, 46, 19, 0, c.eye) + leaf(p, 14, n(-l * 0.6), 34, 12, 62, c.light) + leaf(p, -14, n(-l * 0.34), 34, 12, -62, c.light)
@@ -916,7 +916,7 @@ const CardArt = (() => {
             beard: (p, c) => [[-50, 4, 66, 24, 206], [50, 4, 66, 24, 154], [-28, 10, 88, 27, 193], [28, 10, 88, 27, 167], [0, 12, 104, 30, 180]].map((a, i) => leaf(p, ...a, i % 2 ? c.eye : c.light)).join('')
         },
         spades: {
-            hot: [[0, '#43082F'], [1, '#C2185B']], teeth: [9, 7],
+            hot: [[0, '#43082F'], [1, '#C2185B']], teeth: 11, claw: () => BONE,
             face: 'M0-60C34-60 54-44 54-20L82-34L76-14L88-2L72 8L76 24L52 20C46 46 24 60 0 60C-24 60-46 46-52 20L-76 24L-72 8L-88-2L-76-14L-82-34L-54-20C-54-44-34-60 0-60Z',
             mark: (p, c) => p.line('M58-10L76-22M60 0L78-2M58 10L68 14M-58-10L-76-22M-60 0L-78-2M-58 10L-68 14', c.eye, 4) + [[-44, 26], [-36, 36], [44, 26], [36, 36], [0, -30]].map(([x, y]) => p.dot(x, y, 4, '#4FF0E6', 0)).join(''),
             finger: (p, c, l) => p.shape(`M-21 12C-20 ${n(-l * 0.4)} -26 ${n(-l * 0.6)} -14 ${-l}C-6 ${-l - 34} 34 ${-l - 34} 32 ${-l - 6}C30 ${8 - l} 12 ${6 - l} 12 ${-l - 6}C16 ${2 - l} 22 ${-l - 6} 18 ${-l - 13}C8 ${-l - 18} 6 ${n(-l * 0.9)} 12 ${n(-l * 0.66)}C18 ${n(-l * 0.4)} 20 ${n(-l * 0.2)} 21 12Z`, c.base)
@@ -934,16 +934,40 @@ const CardArt = (() => {
         }
     };
 
-    /** A grin full of teeth, `w` to each side of 0 */
+    /** A wide, clenched grin, `w` to each side of 0: the lip sneers, the corners cut into the cheeks, no two teeth match */
     function maw(p, kit, w, h) {
-        const hot = p.linear(kit.hot), [upper, lower] = kit.teeth || [];
-        if (kit.blocks) {
-            const t = w / 4, blocks = [-3, -1, 1, 3].map(i => `M${n(i * t - t * 0.8)} ${n(-h * 0.2)}H${n(i * t + t * 0.8)}V${n(h * 0.24)}H${n(i * t - t * 0.8)}Z`).join('') + [-1.9, 0, 1.9].map(i => `M${n(i * t - t * 0.7)} ${n(h * 0.78 - Math.abs(i) * h * 0.06)}V${n(h * 0.44)}H${n(i * t + t * 0.7)}V${n(h * 0.78 - Math.abs(i) * h * 0.06)}Z`).join('');
-            return p.shape(`M${-w} ${n(-h * 0.24)}H${w}L${n(w * 0.8)} ${n(h * 0.62)}L0 ${n(h * 0.86)}L${n(-w * 0.8)} ${n(h * 0.62)}Z`, hot) + p.shape(blocks, BONE, 3);
-        }
-        return p.shape(`M${-w} ${n(-h * 0.35)}C${n(-w * 0.5)} ${n(h * 0.05)} ${n(w * 0.5)} ${n(h * 0.05)} ${w} ${n(-h * 0.35)}C${n(w * 1.06)} ${n(h * 0.5)} ${n(w * 0.5)} ${n(h * 0.86)} 0 ${n(h * 0.86)}C${n(-w * 0.5)} ${n(h * 0.86)} ${n(-w * 1.06)} ${n(h * 0.5)} ${-w} ${n(-h * 0.35)}Z`, hot)
-            + p.teeth(-w * 0.86, w * 0.86, -h * 0.24, h * 0.44, upper, BONE, h * 0.24) + p.teeth(-w * 0.62, w * 0.62, h * 0.52, -h * 0.34, lower, BONE, h * 0.28);
+        const lip = u => -h * (0.1 + 0.55 * Math.abs(u) ** 2.4 + 0.17 * Math.exp(-(((Math.abs(u) - 0.38) / 0.17) ** 2)));
+        const jaw = u => h * (0.56 - 1.21 * Math.abs(u) ** 3 - 0.1 * Math.exp(-((u / 0.2) ** 2)));
+        const steps = kit.blocks ? [-1, -0.72, -0.4, 0, 0.4, 0.72, 1] : [...Array(25)].map((_, i) => i / 12 - 1);
+        const edge = (at, us) => us.map(u => `${n(u * w)} ${n(at(u))}`).join('L');
+        const mouth = `M${edge(lip, steps)}L${edge(jaw, [...steps].reverse())}Z`;
+        const fangs = (at, count, dir, long) => [...Array(count)].map((_, i) => {
+            const a = -0.86 + 1.72 * i / count, b = -0.86 + 1.72 * (i + 1) / count, mid = (a + b) / 2;
+            const reach = (jaw(mid) - lip(mid)) * (Math.abs(Math.abs(mid) - 0.45) < 0.12 ? long : long * (i % 2 ? 0.62 : 0.78));
+            return `M${n(a * w)} ${n(at(a))}L${n((mid + (mid < 0 ? 0.03 : -0.03)) * w)} ${n(at(mid) + dir * reach)}L${n(b * w)} ${n(at(b))}Z`;
+        }).join('');
+        return p.shape(mouth, p.linear(kit.hot)) + p.shape(fangs(jaw, kit.teeth - 1, -1, 0.62), BONE, 2.5) + p.shape(fangs(lip, kit.teeth, 1, 0.92), BONE, 2.5) + p.line(mouth, INK, 5)
+            + p.both(() => p.line(`M${n(w * 0.98)} ${n(-h * 0.62)}L${n(w * 1.16)} ${n(-h * 0.84)}M${n(w * 1.04)} ${n(-h * 0.36)}L${n(w * 1.12)} ${n(-h * 0.1)}`, INK, 4));
     }
+
+    /** A fist closed around a handle that runs up and down through 0, 0; its arm comes in from the left */
+    function fist(p, c, kit, claws = true) {
+        const finger = y => kit.blocks ? `M-15 ${y}H20L26 ${y + 4}V${y + 10}L20 ${y + 14}H-15Z` : `M-12 ${y}H18C28 ${y} 28 ${y + 14} 18 ${y + 14}H-12C-19 ${y + 14} -19 ${y} -12 ${y}Z`;
+        return p.shape(kit.blocks ? 'M-38-24L-26-32H8V32H-26L-38 24Z' : 'M-20-32C-36-32-42-18-42 0C-42 18-36 32-20 32H6V-32Z', c.base)
+            + [-29, -14.5, 0, 14.5].map(y => (claws ? p.shape(`M22 ${y + 2}L37 ${y + 9}L21 ${y + 13}Z`, kit.claw(c), 3) : '') + p.shape(finger(y), c.light, 4)).join('')
+            + p.shape(kit.blocks ? 'M-34-22L-14-40L10-36L12-24L-10-20L-22-6Z' : 'M-36-14C-34-34-14-44 6-39C18-36 16-22 4-23C-10-24-16-16-20-4Z', c.base, 4);
+    }
+
+    /** A bare arm with a gold band at the wrist, ending where the fist starts */
+    const forearm = (p, c, d, band) => p.line(d, INK, 45) + p.line(d, c.base, 36) + p.at(...band.slice(0, 2), 1, () => p.shape('M-9-24H9V24H-9Z', '#FFC312', 4) + p.dot(0, 0, 6, c.eye, 3), band[2]);
+
+    /** A little monster having the worst day of its life */
+    const panic = (p, c = ['#D9B8FF', '#A06BFF', '#5B2BB8']) => p.both(() => p.shape('M22-34C28-50 42-58 56-56C56-42 50-32 40-24Z', BONE, 4))
+        + p.shape('M0-46C36-46 52-20 52 8C52 40 34 52 0 52C-34 52-52 40-52 8C-52-20-36-46 0-46Z', p.radial([[0, c[0]], [0.5, c[1]], [1, c[2]]]))
+        + p.eye(-20, -10, 18, { iris: INK, look: 0 }) + p.eye(20, -10, 18, { iris: INK, look: 0 })
+        + p.line('M-38-30L-14-38M38-30L14-38', INK, 5)
+        + p.shape('M-24 34C-26 12 26 12 24 34C16 28 8 36 0 31C-8 36-16 28-24 34Z', '#43082F', 4)
+        + p.both(() => p.shape('M36 4C46 16 46 26 38 27C30 26 30 16 36 4Z', '#7FE9FF', 3));
 
     /** A steel sword pointing up from its guard at 0, 0 */
     const sword = (p, l, w = 13) => p.shape(`M${-w} 0L${n(-w * 0.8)} ${n(-l * 0.8)}L0 ${-l}L${n(w * 0.8)} ${n(-l * 0.8)}L${w} 0Z`, p.linear([[0, '#FFFFFF'], [0.5, '#D3DDF2'], [0.5, '#A9B7DB'], [1, '#8796C2']], 1, 0), 4)
@@ -968,30 +992,24 @@ const CardArt = (() => {
                     + p.at(182, 262, 1.1, () => kit.finger(p, c, 62), 44)
                     + p.at(122, 216, 0.95, () => p.shape(kit.palm, p.radial([[0, c.light], [0.42, c.base], [1, c.shade]]))
                         + `<g clip-path="url(#${clip})"><path d="${kit.palm}" fill="none" stroke="#FFFFFF" stroke-width="9" opacity=".28" transform="translate(6 7)"/></g>` + p.line(kit.palm)
-                        + p.shape('M-58-2C-40-44 40-44 58-2C36 26-36 26-58-2Z', INK, 3) + p.eye(0, -8, 29, { iris: c.eye, lidColor: c.shade, lid: 0.24, slit: true })
-                        + p.shape('M-64-14C-40-52 40-52 64-14L50-16C30-36-30-36-50-16Z', c.shade)
-                        + p.at(0, 52, 1, () => maw(p, kit, 56, 44)))
-                    + p.at(122, 318, 0.98, () => kit.cuff(p, c));
+                        + p.flat('M-74-46L-14-16L0-4L14-16L74-46L66 12C40 34-40 34-66 12Z', INK, 0.5)
+                        + p.shape('M-62-30L0-2L62-30C60 8 32 26 0 26C-32 26-60 8-62-30Z', p.radial([[0, '#FFFFFF'], [0.3, c.eye], [1, c.shade]], 0.5, 0.6, 0.6))
+                        + p.line('M-50-14L-36-6L-30-8M-46 2L-32 4M50-14L36-6L30-8M46 2L32 4', '#C2183F', 3) + p.flat('M0-4C7 4 7 16 0 25C-7 16-7 4 0-4Z', INK)
+                        + p.shape('M-78-50C-50-50-16-34 0-18C16-34 50-50 78-50L66-26C42-26 18-14 0 4C-18-14-42-26-66-26Z', c.shade)
+                        + p.at(0, 60, 1, () => maw(p, kit, 66, 52)))
+                    + p.at(122, 332, 0.98, () => kit.cuff(p, c));
             }
         },
-        // Sends the attack to someone else: a serpent that is a U-turn arrow, with its next victim in sight
+        // Sends the attack to someone else: a trickster ducks behind the nearest monster and holds it up instead
         J: {
             bg: ['#0F8F9C', '#0A1440'], glow: '#7FF5E8',
             draw: (p, c, kit) => {
-                const road = 'M280 306H118C22 306 18 188 112 188H160';
-                const head = kit.blocks ? 'M-74-88L-8-70L62-36L114 0L62 44L-8 78L-74 92L-50 44L-60 0L-50-42Z' : 'M-74-88C-20-84 64-50 114 0C64 52-20 88-74 92C-56 62-50 46-50 32C-62 18-62-14-50-28C-50-44-58-66-74-88Z';
-                const target = p.dot(0, 0, 46, '#EA2027') + p.dot(0, 0, 32, '#FFFDF7', 0) + p.dot(0, 0, 19, '#EA2027', 0) + p.dot(0, 0, 7, '#FFFDF7', 0);
-                return p.at(208, 54, 1, () => target) + p.line('M150 34L128 24M160 64L132 62M178 96L164 108', '#FFFDF7', 6, 0.9)
-                    + [[62, 322, -160], [28, 292, -128], [16, 250, -92], [30, 206, -56], [64, 172, -26]].map(([x, y, t]) => p.at(x, y, 1.05, () => kit.spine(p, c), t)).join('')
-                    + p.line(road, INK, 68) + p.line(road, c.shade, 58) + p.line(road, c.base, 46) + p.line('M280 292H122C48 290 46 204 112 200', c.light, 6, 0.8)
-                    + p.line('M84 310L70 291L90 280M36 248L48 232L60 248', c.eye, 7)
-                    + p.at(196, 306, 1, () => sword(p, 78, 14), -90)
-                    + p.at(152, 186, 0.9, () => p.at(-34, 0, 1, () => kit.crest(p, c, 0.62), -78)
-                        + [[-44, -76, 4], [-8, -68, 14], [28, -52, 28], [62, -30, 38]].map(([x, y, t], i) => p.at(x, y, 1.1 - i * 0.14, () => kit.spine(p, c), t)).join('')
-                        + p.shape(head, p.radial([[0, c.light], [0.4, c.base], [1, c.shade]], 0.4, 0.2))
-                        + p.line('M-34-62C10-56 52-34 82-12', '#FFFFFF', 7, 0.4)
-                        + p.glare(38, -20, 22, 15, c.eye, 16) + `<g transform="scale(-1 1)">${p.glare(16, -28, 24, 16, c.eye, -20)}</g>`
-                        + p.at(20, 22, 1, () => maw(p, kit, 56, 50), -4), -24);
+                const grip = p.at(0, 0, 1, () => p.both(() => forearm(p, c, 'M150 336L88 298', [100, 305, 32]) + p.at(63, 280, 1, () => p.at(0, 0, 1, () => `<g transform="scale(-1 1)">${fist(p, c, kit)}</g>`), 10)));
+                return p.at(130, 110, 1, () => kit.crest(p, c, 1.35))
+                    + p.shape('M125 8C50 20 24 92 6 200C-6 260-10 300-10 360H260C260 300 256 260 244 200C226 92 200 20 125 8Z', c.shade)
+                    + p.at(140, 120, 1.34, () => p.shape(kit.face, p.radial([[0, c.light], [0.42, c.base], [1, c.shade]])) + kit.mark(p, c) + p.both(() => p.shape('M0 2L60-26L54-4C40 12 16 14 0 2Z', INK, 3) + p.glare(30, -5, 20, 11, c.eye, -20)) + p.at(0, 30, 1, () => maw(p, kit, 48, 42)))
+                    + p.at(125, 252, 1.2, () => panic(p)) + p.at(125, 0, 1, () => grip)
+                    + p.at(-10, 212, 1, () => sword(p, 74, 15), 98) + p.at(260, 212, 1, () => sword(p, 74, 15), -98) + p.line('M10 186L30 188M12 240L26 240M240 178L222 181M238 232L224 233', '#FFFDF7', 5, 0.9);
             }
         },
         // Cancels a trap: a queen whose crossed blades have just cut one in two
@@ -1004,34 +1022,38 @@ const CardArt = (() => {
                     + p.at(130, 186, 1.24, () => kit.cuff(p, c))
                     + `<ellipse cx="125" cy="262" rx="80" ry="90" fill="${p.radial([[0, '#FFFFFF', 0.95], [0.4, '#FFE27A', 0.6], [1, '#FF9BF0', 0]], 0.5, 0.5, 0.5)}"/>`
                     + half(-1) + half(1)
-                    + p.at(125, 0, 1, () => p.both(() => p.at(98, 186, 1, () => kit.blade(p, c, 212), 238)))
-                    + p.flat('M125 206L131 230L152 224L138 242L156 256L132 256L126 280L118 256L94 258L112 242L98 226L119 230Z', '#FFFDF7')
-                    + p.at(125, 0, 1, () => p.both(() => p.dot(101, 184, 25, c.base) + p.line('M87 174C97 168 109 170 115 178M85 186C95 180 107 182 113 190', INK, 4) + p.line('M91 166C97 162 105 162 111 166', c.light, 5)))
+                    + p.at(125, 0, 1, () => p.both(() => p.at(82, 202, 1, () => p.at(0, -44, 1, () => kit.blade(p, c, 150)) + p.shape('M-8-44H8V46H-8Z', '#7A2E6B', 4) + p.dot(0, 49, 13, '#FFC312', 4) + p.shape('M-38-58C-24-48 24-48 38-58L36-40H-36Z', '#FFC312', 4), 226)))
+                    + p.at(125, 279, 0.76, () => p.flat('M0-36L6-12L27-18L13 0L31 14L7 14L1 38L-7 14L-31 16L-13 0L-27-16L-6-12Z', '#FFFDF7'))
+                    + p.at(125, 0, 1, () => p.both(() => forearm(p, c, 'M160 284L100 220', [112, 233, 47]) + p.at(82, 202, 0.96, () => fist(p, c, kit), 226)))
                     + p.at(132, 118, 0.98, () => p.shape(kit.face, p.radial([[0, c.light], [0.42, c.base], [1, c.shade]])) + kit.mark(p, c)
                         + p.both(() => p.shape('M2 0C8-34 46-40 62-26C54 8 24 18 2 0Z', c.shade, 4) + p.line('M48-24L64-38M54-14L70-22', INK, 5) + p.glare(31, -10, 21, 14, c.eye, -20))
-                        + p.at(0, 28, 1, () => maw(p, kit, 36, 32)) + p.at(0, -42, 1, () => crown(p, c, 48, 62)));
+                        + p.at(0, 28, 1, () => maw(p, kit, 42, 40)) + p.at(0, -42, 1, () => crown(p, c, 48, 62)));
             }
         },
         // Halves the attacker: a king whose sword splits it, and only one half still glows
         K: {
             bg: ['#2F6BC4', '#120A38'], glow: '#A9D4FF',
             draw: (p, c, kit) => {
-                const brute = (side, [light, base, shade], eye) => p.at(125 + side * 15, 285, 1, () => `<g transform="scale(${side} 1)">` + p.shape('M44-46C54-66 74-76 92-76C94-56 84-38 70-30Z', BONE, 4)
-                    + p.shape('M0-58C56-60 92-34 96 10C98 36 98 60 90 70H0L12 40L-2 14L12-14Z', p.radial([[0, light], [0.5, base], [1, shade]], 0.5, 0.1))
-                    + p.shape('M8 14C30 22 58 16 76 0C76 34 48 48 10 44Z', '#43082F', 4) + p.teeth(20, 70, 12, 15, 4, BONE, 4) + p.glare(44, -16, 21, 14, eye, -20) + '</g>', side * 9);
+                // The attacker, not taking it well: one half wails at the other, which is already out cold
+                const half = (side, [light, base, shade], face) => p.at(125 + side * 28, 281, 1, () => `<g transform="scale(${side} 1)">` + p.shape('M40-42C50-62 70-72 90-70C90-52 80-36 66-28Z', BONE, 4)
+                    + p.shape('M0-54C56-56 92-30 94 12C96 36 98 60 88 70H0L12 44L-3 22L12 0L-3-24Z', p.radial([[0, light], [0.5, base], [1, shade]], 0.5, 0.1)) + face + '</g>', side * 9);
+                const wail = p.eye(46, -12, 21, { iris: INK, look: -0.24 }) + p.line('M22-36L62-42', INK, 6)
+                    + p.shape('M10 48C14 14 62 10 72 44C62 38 54 48 44 42C32 50 22 40 10 48Z', '#43082F', 4)
+                    + p.shape('M74-10C88 8 88 20 78 21C68 20 66 8 74-10ZM88-34C98-22 98-14 91-13C84-14 82-22 88-34Z', '#7FE9FF', 3);
+                const gone = p.line('M28-26L54 0M54-26L28 0', INK, 8) + p.line('M14 34C24 22 34 40 44 28C54 20 62 34 72 26', INK, 6) + p.shape('M44 29C62 24 66 58 54 60C42 60 42 44 44 29Z', '#FF7D9C', 4);
                 return p.at(125, 112, 1, () => kit.crest(p, c, 1.16))
-                    + p.at(125, 196, 1, () => p.both(() => p.shape('M20-24C60-44 112-40 140-6V120H20Z', c.shade) + p.shape('M46-22C70-52 122-46 136-10C128 18 72 26 50 8C44-2 42-12 46-22Z', c.base) + p.line('M64-20C80-34 104-32 118-18', c.light, 6, 0.8)
+                    + p.at(125, 188, 1, () => p.both(() => p.shape('M0-40H20C60-44 112-40 140-6V130H0Z', c.shade) + p.shape('M46-22C70-52 122-46 136-10C128 18 72 26 50 8C44-2 42-12 46-22Z', c.base) + p.line('M64-20C80-34 104-32 118-18', c.light, 6, 0.8)
                         + [[62, -26, 8], [92, -36, 20], [120, -28, 40]].map(([x, y, t]) => p.at(x, y, 0.8, () => kit.spine(p, c), t)).join('')))
-                    + p.at(125, 142, 1, () => kit.beard(p, c))
+                    + p.at(125, 122, 0.8, () => kit.beard(p, c))
                     + p.shape('M125 236L70 352H180Z', '#FFF6B0', 0) + `<ellipse cx="125" cy="290" rx="70" ry="80" fill="${p.radial([[0, '#FFFFFF', 1], [0.45, '#FFF6B0', 0.7], [1, '#A9D4FF', 0]], 0.5, 0.5, 0.5)}"/>`
-                    + brute(-1, ['#D9B8FF', '#A06BFF', '#5B2BB8'], '#FFE14D') + brute(1, ['#A9A3BD', '#6E6888', '#3E3858'], '#CFCBE0')
-                    + p.at(125, 207, 1, () => p.shape('M-21 4L-17 96L0 134L17 96L21 4Z', p.linear([[0, '#FFFFFF'], [0.5, '#D3DDF2'], [0.5, '#A9B7DB'], [1, '#8796C2']], 1, 0)) + p.line('M0 20V104', c.eye, 6)
-                        + p.shape('M-66-10C-40-2 40-2 66-10L70 8C40 18-40 18-70 8Z', '#FFC312') + p.dot(-70, -1, 11, c.eye, 4) + p.dot(70, -1, 11, c.eye, 4)
-                        + p.shape('M-9-52H9V2H-9Z', '#7A2E6B') + p.dot(0, -54, 12, '#FFC312')
-                        + p.both(() => p.shape('M-6-40C6-48 34-46 38-34C42-20 40-10 34-4C22 2 0 2-6-4Z', c.base) + p.line('M-4-28H22M-4-16H22', INK, 4)))
-                    + p.at(125, 106, 1.06, () => p.shape(kit.face, p.radial([[0, c.light], [0.42, c.base], [1, c.shade]])) + kit.mark(p, c)
+                    + half(-1, ['#D9B8FF', '#A06BFF', '#5B2BB8'], wail) + half(1, ['#A9A3BD', '#6E6888', '#3E3858'], gone)
+                    + p.at(125, 252, 1, () => p.shape('M-21 4L-17 66L0 100L17 66L21 4Z', p.linear([[0, '#FFFFFF'], [0.5, '#D3DDF2'], [0.5, '#A9B7DB'], [1, '#8796C2']], 1, 0)) + p.line('M0 16V74', c.eye, 6)
+                        + p.shape('M-9-94H9V2H-9Z', '#7A2E6B') + p.shape('M-44-10C-26-3 26-3 44-10L46 7C28 14-28 14-46 7Z', '#FFC312') + p.dot(-47, -1, 9, c.eye, 4) + p.dot(47, -1, 9, c.eye, 4) + p.dot(0, -99, 12, '#FFC312', 4))
+                    + `<g transform="translate(250 0) scale(-1 1)">${forearm(p, c, 'M-20 182L74 219', [78, 220, 20])}${p.at(125, 224, 0.72, () => fist(p, c, kit, false))}</g>`
+                    + forearm(p, c, 'M-20 146L74 172', [78, 173, 14]) + p.at(125, 177, 0.72, () => fist(p, c, kit, false))
+                    + p.at(125, 82, 0.88, () => p.shape(kit.face, p.radial([[0, c.light], [0.42, c.base], [1, c.shade]])) + kit.mark(p, c)
                         + p.both(() => p.glare(29, -8, 22, 14, c.eye, -20) + p.shape('M4-12C20-34 46-42 64-34L58-20C42-26 26-18 8-2Z', c.shade, 4))
-                        + p.at(0, 28, 1, () => maw(p, kit, 42, 32)) + p.at(0, -40, 1, () => crown(p, c, 54, 62)));
+                        + p.at(0, 28, 1, () => maw(p, kit, 46, 40)) + p.at(0, -40, 1, () => crown(p, c, 54, 62)));
             }
         }
     };

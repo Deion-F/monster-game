@@ -6,7 +6,7 @@ Then, after the first version: "Great start, love the style. Make the base monst
 
 - 36 different monsters, a family for each suit: fire and horns (hearts), stone and crystal (diamonds), the wild garden (clubs), the deep sea (spades). Fusions take their parts from the exact two creatures.
 - On the owner's note that the clubs' arms were oddly placed and could look like a mustache, arms now join at the side of the body, clear of the mouth (the clubs, and four others that came close).
-- On the owner's note that the traps no longer matched the top monsters ("redo them to match the energy and detail of the top monsters"), all 16 traps are new: a hand that slams a stop sign, a serpent that is a U-turn arrow, a queen cutting a trap in two, a king halving a monster, each built from its suit's family. Monsters and Joker unchanged.
+- On the owner's note that the traps no longer matched the top monsters ("redo them to match the energy and detail of the top monsters"), all 16 traps are new: a hand that slams a stop sign, a trickster using another monster as a shield, a queen cutting a trap in two, a king halving a monster, each built from its suit's family. Then, on the owner's notes: wide clenched grins with sharp, uneven teeth and hard brows instead of smiles, a new idea for the Jack (it was a serpent, "lanky"), fists that clearly hold the Queen's and King's swords, and a split monster that is not happy about it. Monsters and Joker unchanged.
 - `js/art.js` draws all 53 faces and all 576 fusions in code. No image files, about 31 KB compressed.
 - Every place that shows a card uses the pictures: hand, field, trap slots, dialogs, piles, the sacrifice tray and banners.
 - The Ace of Spades illustration stays in `assets/cards/` but isn't shown.
