@@ -583,6 +583,7 @@ body:not(.mode-tabletop) .bot-area .field {
 .fx-chip.has-art {
     background-color: var(--ink);
     background-size: 100% 100%;
+    background-repeat: no-repeat;
 }
 
 .card.has-art .card-type,
@@ -1786,7 +1787,7 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
 .attack-target .card {
     outline: 3px solid var(--danger);
     outline-offset: 4px;
-    animation: pulse-target 1.2s infinite;
+    animation: pulse-target 1.2s steps(5) infinite; /* in steps: each change of color paints the card again */
 }
 
 .direct-attack-target .field {
@@ -1970,6 +1971,11 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
         :root {
             --c: clamp(58px, min(calc((100dvh - 342px - var(--foot)) / 4.5), calc((100vw - 48px) / 2.54)), 180px);
         }
+    }
+
+    /* The ground keeps a layer of its own, so a change to a card doesn't paint the scenery under it again */
+    .field {
+        will-change: transform;
     }
 
     .game-container {
@@ -2786,8 +2792,7 @@ body:not(.mode-tabletop) .only-tabletop {
 .fx-banner.tone-redirect { border-color: var(--redirect); }
 
 .fx-arrow {
-    position: absolute;
-    inset: 0;
+    position: absolute; /* js/fx.js says where */
     overflow: visible;
 }
 

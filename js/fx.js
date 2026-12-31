@@ -149,6 +149,22 @@ class Fx {
     }
 
     /**
+     * Fit an arrow's picture around its points, which stay in window coordinates. A picture as large as
+     * the screen costs a phone a whole extra screen of memory each time an arrow fades or pulses.
+     */
+    static _frame(svg, points) {
+        const room = 24; // for the head, the width of the line and its glow
+        const xs = points.map(p => p.x), ys = points.map(p => p.y);
+        const x = Math.floor(Math.min(...xs) - room), y = Math.floor(Math.min(...ys) - room);
+        const w = Math.ceil(Math.max(...xs) + room) - x, h = Math.ceil(Math.max(...ys) + room) - y;
+        svg.setAttribute('width', w);
+        svg.setAttribute('height', h);
+        svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
+        svg.style.left = `${x}px`;
+        svg.style.top = `${y}px`;
+    }
+
+    /**
      * Draw an arrow between two elements, from edge to edge
      * @returns {SVGElement|null}
      */
@@ -176,8 +192,7 @@ class Fx {
         const ns = 'http://www.w3.org/2000/svg';
         const svg = document.createElementNS(ns, 'svg');
         svg.setAttribute('class', `fx-arrow tone-${tone}${breathing ? ' breathing' : ''}`);
-        svg.setAttribute('width', window.innerWidth);
-        svg.setAttribute('height', window.innerHeight);
+        Fx._frame(svg, [{ x: x1, y: y1 }, { x: x2, y: y2 }]);
 
         const line = document.createElementNS(ns, 'line');
         line.setAttribute('x1', x1);
@@ -232,8 +247,7 @@ class Fx {
         const ns = 'http://www.w3.org/2000/svg';
         const svg = document.createElementNS(ns, 'svg');
         svg.setAttribute('class', `fx-arrow tone-${tone}${breathing ? ' breathing' : ''}`);
-        svg.setAttribute('width', window.innerWidth);
-        svg.setAttribute('height', window.innerHeight);
+        Fx._frame(svg, [p, c, q]); // a curve never leaves the triangle of its three points
 
         // Stop short of the target so the head sits on its edge of the curve
         const tx = q.x - c.x, ty = q.y - c.y, tl = Math.hypot(tx, ty);

@@ -444,8 +444,6 @@ class UI {
         // Update player monster spaces
         for (let i = 0; i < this.game.player.monsterSpaces.length; i++) {
             const space = document.getElementById(`player-monster-${i}`);
-            space.innerHTML = '';
-            
             const card = this.game.player.monsterSpaces[i].card;
             if (card) {
                 const cardElement = card.getElement();
@@ -467,22 +465,15 @@ class UI {
                     cardElement.classList.remove('attacked');
                 }
                 
-                space.appendChild(cardElement);
-                // Forward clicks on the inner card element to the monster-space container
-                try {
-                    cardElement.addEventListener('click', (ev) => {
-                        ev.stopPropagation();
-                        if (space) space.click();
-                    });
-                } catch (e) {}
+                this.showInSpace(space, cardElement);
+            } else {
+                this.showInSpace(space, null);
             }
         }
         
         // Update player trap spaces
         for (let i = 0; i < this.game.player.trapSpaces.length; i++) {
             const space = document.getElementById(`player-trap-${i}`);
-            space.innerHTML = '';
-            
             const card = this.game.player.trapSpaces[i].card;
             if (card) {
                 // Traps are set face-down; render a face-up copy so the owner can see their own trap
@@ -500,7 +491,7 @@ class UI {
                     cardElement.classList.remove('trap-active');
                 }
 
-                space.appendChild(cardElement);
+                this.showInSpace(space, cardElement);
             } else {
                 this.renderHeldTrap(space);
             }
@@ -509,8 +500,6 @@ class UI {
         // Update bot monster spaces
         for (let i = 0; i < this.game.bot.monsterSpaces.length; i++) {
             const space = document.getElementById(`bot-monster-${i}`);
-            space.innerHTML = '';
-            
             const card = this.game.bot.monsterSpaces[i].card;
             if (card) {
                 // Always face-down for bot unless it's a monster
@@ -523,22 +512,15 @@ class UI {
                     if (card.attackedThisTurn) {
                         cardElement.classList.add('attacked');
                     }
-                space.appendChild(cardElement);
-                // Forward clicks on the inner card element to the monster-space container (ensure fusion cards clickable)
-                try {
-                    cardElement.addEventListener('click', (ev) => {
-                        ev.stopPropagation();
-                        if (space) space.click();
-                    });
-                } catch (e) {}
+                this.showInSpace(space, cardElement);
+            } else {
+                this.showInSpace(space, null);
             }
         }
         
         // Update bot trap spaces
         for (let i = 0; i < this.game.bot.trapSpaces.length; i++) {
             const space = document.getElementById(`bot-trap-${i}`);
-            space.innerHTML = '';
-            
             const card = this.game.bot.trapSpaces[i].card;
             if (card) {
                 // Bot traps remain face-down for player; only whether they are armed is shown
@@ -551,7 +533,7 @@ class UI {
                     label.textContent = card.active ? 'Armed' : 'Set';
                     cardElement.appendChild(label);
                 }
-                space.appendChild(cardElement);
+                this.showInSpace(space, cardElement);
             } else {
                 this.renderHeldTrap(space);
             }
@@ -563,6 +545,33 @@ class UI {
 
         // Highlight spaces based on current phase
         this.highlightSpacesForCurrentPhase();
+    }
+
+    /**
+     * Put a card's element in a board slot, or empty the slot. The element already there stays when it
+     * shows the same card with the same face, and only takes on the new one's classes: putting every card
+     * in anew on each update made the browser paint the whole board again, which is hard on a phone.
+     * @param {HTMLElement} space
+     * @param {HTMLElement|null} fresh - a newly made element, see Card.getElement
+     */
+    showInSpace(space, fresh) {
+        const shown = space.firstElementChild;
+        const same = fresh && shown && space.childNodes.length === 1 && shown.dataset.cardId === fresh.dataset.cardId &&
+            shown.innerHTML === fresh.innerHTML && shown.style.backgroundImage === fresh.style.backgroundImage;
+        if (!same) {
+            space.replaceChildren(...(fresh ? [fresh] : []));
+            // A monster's clicks go to its slot
+            if (fresh && space.classList.contains('monster-space')) {
+                fresh.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    space.click();
+                });
+            }
+            return;
+        }
+        const effects = [...shown.classList].filter(name => name.startsWith('fx-')); // still playing (js/fx.js)
+        const classes = [fresh.className, ...effects].join(' ');
+        if (shown.className !== classes) shown.className = classes;
     }
 
     /**
@@ -808,35 +817,35 @@ class UI {
         document.getElementById('deck-count').textContent = deckCount;
         document.getElementById('deck').setAttribute('aria-label', `Deck, ${deckCount} card${deckCount === 1 ? '' : 's'}: view contents`);
         const deckStack = document.getElementById('deck-stack');
-        deckStack.innerHTML = '';
+        const backs = [];
         const layers = deckCount === 0 ? 0 : Math.min(6, 1 + Math.floor(deckCount / 10));
-        if (layers === 0) deckStack.appendChild(this.pileSlot());
+        if (layers === 0) backs.push(this.pileSlot());
         for (let i = layers - 1; i >= 0; i--) {
             const layer = document.createElement('span');
             layer.className = i === 0 ? 'pile-layer top' : 'pile-layer';
             layer.style.left = `${i * 2}px`;
             layer.style.top = `${i * 2}px`;
-            deckStack.appendChild(layer);
+            backs.push(layer);
         }
+        this.fillPile(deckStack, backs);
 
         // Discard: the last three cards face up, slightly fanned
         const pile = deck.discardPile;
         document.getElementById('discard-count').textContent = pile.length;
         document.getElementById('discard-pile').setAttribute('aria-label', `Discard pile, ${pile.length} card${pile.length === 1 ? '' : 's'}: view contents`);
         const discardStack = document.getElementById('discard-stack');
-        discardStack.innerHTML = '';
         const recent = pile.slice(-3);
-        if (recent.length === 0) discardStack.appendChild(this.pileSlot());
         const angles = [-8, -2, 5].slice(3 - recent.length);
-        recent.forEach((card, i) => {
+        const faces = recent.map((card, i) => {
             const view = card.clone();
             view.flipFaceUp();
             const el = view.getElement(true);
             el.style.left = `calc(var(--card-width) * ${(i * 0.2).toFixed(2)})`;
             el.style.top = `${(recent.length - 1 - i) * 3}px`;
             el.style.transform = `rotate(${angles[i]}deg)`;
-            discardStack.appendChild(el);
+            return el;
         });
+        this.fillPile(discardStack, faces.length ? faces : [this.pileSlot()]);
 
         // Jokers: played ones face up in front, the rest as empty outlines
         const total = GAME_SETTINGS.JOKER_COUNT;
@@ -844,7 +853,7 @@ class UI {
         document.getElementById('joker-count').textContent = `${used} / ${total}`;
         document.getElementById('joker-pile').setAttribute('aria-label', `Jokers played: ${used} of ${total}`);
         const jokerStack = document.getElementById('joker-stack');
-        jokerStack.innerHTML = '';
+        const jokers = [];
         for (let i = total - 1; i >= 0; i--) {
             let el;
             if (i < used) {
@@ -857,8 +866,18 @@ class UI {
             el.style.left = `calc(var(--card-width) * ${(i * 0.28).toFixed(2)})`;
             el.style.top = i === 0 ? '8px' : '0px';
             el.style.transform = `rotate(${i === 0 ? -4 : 6}deg)`;
-            jokerStack.appendChild(el);
+            jokers.push(el);
         }
+        this.fillPile(jokerStack, jokers);
+    }
+
+    /**
+     * Show these elements in a pile, unless it shows the same already (see showInSpace)
+     */
+    fillPile(stack, elements) {
+        const next = document.createElement('div');
+        next.append(...elements);
+        if (next.innerHTML !== stack.innerHTML) stack.replaceChildren(...elements);
     }
 
     /**
@@ -1023,7 +1042,7 @@ class UI {
 
     renderHeldTrap(space) {
         const card = this._heldTraps.get(space.id);
-        if (!card) return;
+        if (!card) return this.showInSpace(space, null);
         const view = card.clone();
         view.flipFaceUp();
         view.active = true; // the card itself was disarmed when it was discarded
@@ -1031,7 +1050,7 @@ class UI {
         el.classList.add('trap-sprung');
         const badge = el.querySelector('.trap-status-badge');
         if (badge) badge.textContent = 'Sprung';
-        space.appendChild(el);
+        this.showInSpace(space, el);
     }
 
     /**

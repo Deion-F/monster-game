@@ -161,12 +161,14 @@ const Field = (() => {
         const blend = 26, span = x1 - x0 + 2 * blend;
         const share = n(100 * 2 * blend / span);
         const open = from <= 0, shut = to >= 3;
+        // A side with one land has no edges to soften. Masks are slow to paint, so only draw one when it shows
+        const soft = !(open && shut);
         let out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><defs>`
-            + `<linearGradient id="side"><stop offset="0" stop-color="#fff" stop-opacity="${open ? 1 : 0}"/><stop offset="${share}%" stop-color="#fff"/>`
+            + (soft ? `<linearGradient id="side"><stop offset="0" stop-color="#fff" stop-opacity="${open ? 1 : 0}"/><stop offset="${share}%" stop-color="#fff"/>`
             + `<stop offset="${n(100 - share)}%" stop-color="#fff"/><stop offset="100%" stop-color="#fff" stop-opacity="${shut ? 1 : 0}"/></linearGradient>`
-            + `<mask id="m" maskUnits="userSpaceOnUse" x="-60" y="0" width="${W + 120}" height="${H}"><rect x="${n(x0 - blend)}" width="${n(span)}" height="${H}" fill="url(#side)"/></mask>`
+            + `<mask id="m" maskUnits="userSpaceOnUse" x="${n(x0 - blend)}" y="0" width="${n(span)}" height="${H}"><rect x="${n(x0 - blend)}" width="${n(span)}" height="${H}" fill="url(#side)"/></mask>` : '')
             + `<linearGradient id="wash" x2="0" y2="1"><stop offset="0" stop-color="${second.deep}"/><stop offset="0.45" stop-color="${second === first ? first.deep : second.wash}"/><stop offset="1" stop-color="${first.wash}"/></linearGradient>`
-            + `</defs><g mask="url(#m)">`
+            + `</defs><g${soft ? ' mask="url(#m)"' : ''}>`
             + `<rect x="-60" width="${W + 120}" height="${H}" fill="url(#wash)" opacity="${n(0.6 + k * 0.36)}"/>`
             + shape(ground(suits[suits.length - 1], x0 - blend, x1 + blend, 70 * k, random), second.far, 'opacity="0.85"')
             + shape(ground(suits[0], x0 - blend, x1 + blend, 34 * k, random), first.far, inked) + '</g>';
