@@ -4,6 +4,8 @@
  * Sunflower yellow marks you; its complement, Forgotten Purple, marks the bot.
  */
 :root {
+    color-scheme: dark; /* for browsers that don't know "only" */
+    color-scheme: only dark; /* Android's forced dark mode leaves the colors alone (see index.html) */
     /* Palette */
     --sunflower: #FFC312;
     --radiant-yellow: #F79F1F;
@@ -617,7 +619,10 @@ button:focus-visible,
     opacity: 0.85;
 }
 
-/* Illustrated faces: the artwork carries the rank and suit, so only the labels sit on top */
+/*
+ * Illustrated faces: the artwork carries the rank and suit, so only the labels sit on top.
+ * Corners of our own cover the painted ones on borrowed artwork, and on phones.
+ */
 .card.has-art,
 .fx-chip.has-art {
     background-color: transparent;
@@ -629,6 +634,35 @@ button:focus-visible,
 .card.has-art .card-content {
     visibility: hidden;
 }
+
+.art-corner {
+    --corner-of: var(--card-height);
+    display: none;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 22%;
+    height: 28%;
+    place-content: center;
+    border-radius: calc(var(--corner-of) * 0.065) 0;
+    background: var(--card-face);
+    color: var(--card-ink);
+    font: 700 calc(var(--corner-of) * 0.125)/1 var(--font-display);
+    text-align: center;
+}
+
+.trap-space .art-corner { --corner-of: var(--trap-height); }
+.art-corner.red { color: var(--suit-red); }
+
+.art-corner.end {
+    left: auto;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    rotate: 180deg;
+}
+
+.card.art-borrowed .art-corner { display: grid; }
 
 .card.has-art .card-type,
 .card.has-art .trap-status-badge {
@@ -1302,6 +1336,8 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     flex-direction: column;
     gap: 4px;
 }
+
+.prompt-head { display: contents; }
 
 .prompt-kicker {
     font: 700 14px/1.25 var(--font-display);
@@ -2143,6 +2179,18 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
         box-shadow: none;
     }
 
+    /* No cards left: an empty outline, so the 0 beside it has a meaning */
+    .bot-hand-fan:empty::before {
+        content: '';
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: var(--card-width);
+        height: var(--card-height);
+        border: 1px dashed var(--line-strong);
+        border-radius: 3px;
+    }
+
     .bot-hand-count {
         display: block;
         font: 700 15px var(--font-display);
@@ -2215,12 +2263,12 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     .trap-space .card-value { font-size: calc(var(--trap-height) * 0.26); }
     .trap-space .trap-status-badge { bottom: 5%; letter-spacing: 0; }
 
-    /* The rank painted into an illustration is too small to read here */
-    .player-hand .card.has-art .card-value {
-        visibility: visible;
-        padding: 1px 4px;
-        border-radius: 4px;
-        background: var(--card-face);
+    /* The rank and suit painted into an illustration are too small to read here */
+    .art-corner:not(.end) {
+        display: grid;
+        width: 32%;
+        height: 38%;
+        font-size: calc(var(--corner-of) * 0.18);
     }
 
     /* Two lines, kept free, so the board doesn't move when the hint changes */
@@ -2281,17 +2329,52 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     .prompting #undo-btn,
     .prompting #end-phase-btn { display: flex; visibility: hidden; }
 
-    /* Choices made on the board: asked over your health and hint, leaving monsters and hand in reach */
-    .prompt-panel,
-    .player-corner .prompt-panel {
-        position: absolute;
-        grid-row: me-start / hint-end;
-        grid-column: 1 / -1;
+    /*
+     * Choices made on the board: asked in place of the hint, answered in place of the thumb row,
+     * so every card, your health and your hand stay in view
+     */
+    .prompt-panel:not(.sheet) { display: contents; }
+
+    .prompt-panel:not(.sheet) .prompt-head {
+        position: absolute; /* a long line grows upward instead of moving the board */
+        grid-area: hint;
         left: 0;
         right: 0;
-        top: auto;
         bottom: 0;
-        width: auto;
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        background: var(--ground);
+        text-align: center;
+    }
+
+    .prompt-panel:not(.sheet) .prompt-kicker { color: var(--pick, var(--text)); }
+
+    .prompt-panel:not(.sheet) .prompt-row {
+        grid-row: undo;
+        grid-column: 1 / -1;
+        align-self: stretch;
+        z-index: 50;
+        flex-wrap: nowrap;
+        margin: 0;
+    }
+
+    .prompt-panel:not(.sheet) .prompt-actions {
+        flex: 1;
+        align-self: stretch;
+    }
+
+    .prompt-panel:not(.sheet) .prompt-button {
+        flex: 1;
+        padding: 0 10px;
+        line-height: 1.15;
+    }
+
+    /* The tag goes inside a chosen hand card: above it, it would lie on the question */
+    .player-hand .card[data-pick-label]::before {
+        top: auto;
+        bottom: 6px;
     }
 
     .prompt-button {
@@ -2301,8 +2384,14 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     }
 
     /* Choices between a few cards: a sheet over the bottom of the screen */
-    .prompt-panel.sheet {
+    .prompt-panel.sheet,
+    .player-corner .prompt-panel.sheet {
         position: fixed;
+        left: 0;
+        right: 0;
+        top: auto;
+        bottom: 0;
+        width: auto;
         z-index: 60;
         max-width: 560px;
         max-height: 80vh;
@@ -2329,7 +2418,30 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     /* Arrows point at the board, not over the sheet */
     .sheet-open #fx-layer { z-index: 55; }
 
-    /* The damage preview lies across your trap row (see UI.showAttackPreview) */
+    /* What just happened, said over the hint instead of over the cards it happened to */
+    .fx-banner {
+        grid-area: hint;
+        width: max-content;
+        max-width: 100%;
+        gap: 10px;
+        padding: 5px 14px;
+        font-size: 14px;
+        line-height: 1.2;
+    }
+
+    .fx-chip {
+        width: 26px;
+        height: 34px;
+        line-height: 34px;
+    }
+
+    /* A question on the board takes the hint's place, so the banner moves up to the phases */
+    .prompting:not(.sheet-open) .fx-banner {
+        grid-row: phases;
+        grid-column: 1 / -1;
+    }
+
+    /* The damage preview lies over the hint (see UI.showAttackPreview) */
     .attack-preview {
         width: auto;
         right: 12px;
