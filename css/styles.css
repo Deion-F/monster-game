@@ -538,6 +538,16 @@ button:focus-visible,
     max-width: calc(100% - 6px);
 }
 
+/* A trap's name is one slim line at the foot of the card, below the grin */
+.card.trap.has-art .card-type {
+    left: 50%;
+    bottom: 2.5%;
+    transform: translateX(-50%);
+    max-width: calc(100% - 6px);
+    font-size: max(9px, calc(var(--card-height) * 0.045));
+    text-align: center;
+}
+
 .card.has-art.trap-active .trap-status-badge {
     color: var(--you);
 }
@@ -2100,13 +2110,16 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
         text-align: center;
     }
 
-    /* Small cards: larger strengths, no type label */
+    /* Small cards: larger strengths, tucked into the corner so the circle clears
+       the faces of the smallest monsters; no type label */
     .monster-strength,
     .fusion-value {
-        min-width: calc(var(--card-height) * 0.25);
-        height: calc(var(--card-height) * 0.25);
-        font-size: calc(var(--card-height) * 0.15);
-        line-height: calc(var(--card-height) * 0.25);
+        right: 3%;
+        bottom: 2.5%;
+        min-width: calc(var(--card-height) * 0.21);
+        height: calc(var(--card-height) * 0.21);
+        font-size: calc(var(--card-height) * 0.14);
+        line-height: calc(var(--card-height) * 0.21);
     }
 
     .trap-space .trap-status-badge { bottom: 5%; letter-spacing: 0; }

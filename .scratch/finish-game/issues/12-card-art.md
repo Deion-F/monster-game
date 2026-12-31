@@ -13,6 +13,11 @@ Then, after the first version: "Great start, love the style. Make the base monst
 
 All 83 tests pass, screen tests included (jsdom 31).
 
-Not seen in a real browser yet: the cards inside the game, until they are on the site.
+Played on the live site on Dec 31 at 1440x900 and 500x990. Two small fixes came out of it:
+
+- On phones the strength circle covered the edge of the smallest monsters' faces (3 of clubs, 3 of diamonds). It is a little smaller and sits in the corner.
+- A zoomed Ace's name covered its grin. A trap's name is now one slim line at the foot of the card.
+
+Not seen live: a King halving a monster, and a Joker being played.
 
 Status: done
