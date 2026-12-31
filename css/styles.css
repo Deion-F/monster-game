@@ -2419,7 +2419,7 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     .sheet-open #fx-layer { z-index: 55; }
 
     /* What just happened, said over the hint instead of over the cards it happened to */
-    .fx-banner {
+    .board-panel .fx-banner {
         grid-area: hint;
         width: max-content;
         max-width: 100%;
@@ -2429,7 +2429,7 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
         line-height: 1.2;
     }
 
-    .fx-chip {
+    .fx-banner .fx-chip {
         width: 26px;
         height: 34px;
         line-height: 34px;
