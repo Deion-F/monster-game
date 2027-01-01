@@ -32,3 +32,7 @@ Choices the designs and rules don't settle. Each works now and is easy to change
 | 17 | Traps are answered before the attacker moves | The strike used to land, then wait for the trap prompt, then do its damage. Damage at contact needs the prompt first |
 | 18 | Sounds are plain WAV files | Older iPhones can't play the old format at all, and a compressed file starts a little late |
 | 18 | On an iPhone with the silent switch on, the game is silent | The sounds now go the way game sounds usually go, and that switch turns those off |
+| 19 | The cards are pictures painted ahead instead of SVG drawn by the page | Clay needs real light and shadow on every lump, far too slow to draw on a phone. The old drawer is in git history |
+| 19 | 576 fusions, not one for every two monsters | Two of the same number can't fuse, so those pairs never show |
+| 19 | `tests/art.test.js` checks picture files instead of drawing code | Same promises: 53 different faces, 576 different fusions, the same one whichever card was picked first |
+| 19 | The letters are Fredoka, kept in the repo with its open licence | Round like the clay. One small file, and nothing to wait for from another site |

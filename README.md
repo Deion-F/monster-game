@@ -101,7 +101,9 @@ The code is organized into modular components:
 - `css/styles.css`: Game styling
 - `js/constants.js`: Game constants and enums
 - `js/utils.js`: Utility functions
-- `js/art.js`: The card pictures, drawn in code as SVG. Each suit has its own family of nine monsters that grow with their rank, every pair of monsters makes its own fusion, each trap shows what it does with its suit's own creature, and the Joker is chaos
+- `js/looks.js`, `js/look-clay.js`, `css/look-clay.css`: how the game looks, sounds and moves. Everything a look brings is in its own files, and its pictures and sounds in `assets/looks/`
+- `js/art.js`: finds the picture of a card in the look that is on, and fetches the ones that may turn up soon. Each suit has its own family of nine monsters that grow meaner with their number, and every pair of monsters that can fuse has a picture that shows both
+- `tools/cards/make.js`: paints those pictures (`tools/cards/`)
 - `js/card.js`: Card class implementation
 - `js/deck.js`: Deck and discard pile management
 - `js/player.js`: Player state and actions
@@ -109,7 +111,7 @@ The code is organized into modular components:
 - `js/ui.js`: User interface management
 - `js/fx.js`: Visual effects (banners, attack arrows, card animations)
 - `js/field.js`: The ground on each side of the board, which takes after the monsters standing on it: hearts burn, diamonds bring stone and crystal, clubs grow wild, spades flood. Only a picture, it changes no rule
-- `assets/cards/`: The original Ace of Spades illustration. The game no longer shows it, since every card is now drawn by `js/art.js`
+- `assets/cards/`: The original Ace of Spades illustration. The game no longer shows it
 - `js/bot.js`: AI opponent logic (tuning in `BOT_SETTINGS` and `BOT_LEVELS`, `js/constants.js`)
 - `tools/simulate.js`: plays the bot against simulated opponents in Node to measure its win rate (`node tools/simulate.js 500 --level=easy|medium|hard --opponent=casual|expert`)
 - `tools/balance.js`: the balance lab. The bot plays itself thousands of times to show which cards, or which side, win too often (`node tools/balance.js 20000 --level=medium|hard`)

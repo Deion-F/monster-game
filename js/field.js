@@ -8,7 +8,7 @@
  * - A fusion brings the lands of both its cards at once.
  * - With no monsters the ground is bare rock. When a monster leaves, its land goes with it.
  *
- * The land is kept darker and duller than any card (see LANDS), so the monsters stay the brightest thing
+ * The land is kept darker and duller than any card (see `ground` in js/look-clay.js), so the monsters stay the brightest thing
  * on the board. It is only a picture: it changes no strength and no rule.
  *
  * Field.read(cards) says which lands a side has, Field.svg(land) draws one, Field.update(area, cards) shows them.
@@ -19,15 +19,9 @@ const Field = (() => {
     const W = 720, H = 190, MID = W / 2;
     const LANES = [MID - 90.7, MID, MID + 90.7];
     const FLOOR = 192;
-    const INK = '#12061F';
 
-    // Every color here is darker than the middle tones of the same suit's monsters (js/art.js)
-    const LANDS = {
-        hearts:   { deep: '#350B2B', wash: '#741B42', far: '#4F1036', near: '#7A1D44', edge: '#9A2C50', spark: '#C25A3C' },
-        diamonds: { deep: '#33141F', wash: '#75401B', far: '#50251E', near: '#70401F', edge: '#8E5A28', spark: '#2A7C86' },
-        clubs:    { deep: '#08262D', wash: '#125F49', far: '#0C4239', near: '#17694E', edge: '#2F8560', spark: '#94792F' },
-        spades:   { deep: '#140E42', wash: '#2F43A6', far: '#212E80', near: '#3449A8', edge: '#4F69C6', spark: '#853F88' }
-    };
+    /** What the look that is on makes its ground of: its colors, and how a lump and a cord are painted */
+    const made = () => Look.current.ground;
 
     const n = v => Math.round(v * 10) / 10;
 
@@ -44,7 +38,8 @@ const Field = (() => {
     }
 
     const shape = (d, fill, extra = '') => `<path d="${d}" fill="${fill}" ${extra}/>`;
-    const inked = `stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"`;
+    /** Something solid lying on the ground, in the way of the look */
+    const lump = (d, fill) => made().lump(d, fill);
     const line = (d, color, width) =>
         `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
     const at = (x, y, turn, body, flip = 1) => `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(turn)}) scale(${flip} 1)">${body}</g>`;
@@ -56,26 +51,26 @@ const Field = (() => {
         hearts: [
             (h, c) => { // a horn of rock with a glowing crack
                 const w = h * 0.24;
-                return shape(`M${n(-w)} 0C${n(-w)} ${n(-h * 0.45)} ${n(-w * 0.5)} ${n(-h * 0.8)} ${n(w * 1.1)} ${n(-h)}C${n(w * 0.7)} ${n(-h * 0.7)} ${n(w * 1.2)} ${n(-h * 0.4)} ${n(w * 1.2)} 0Z`, c.near, inked)
+                return lump(`M${n(-w)} 0C${n(-w)} ${n(-h * 0.45)} ${n(-w * 0.5)} ${n(-h * 0.8)} ${n(w * 1.1)} ${n(-h)}C${n(w * 0.7)} ${n(-h * 0.7)} ${n(w * 1.2)} ${n(-h * 0.4)} ${n(w * 1.2)} 0Z`, c.near)
                     + line(`M${n(w * 0.1)} ${n(-h * 0.62)}L${n(-w * 0.2)} ${n(-h * 0.42)}L${n(w * 0.35)} ${n(-h * 0.3)}L${n(w * 0.05)} ${n(-h * 0.08)}`, c.spark, 1.8);
             },
             (h, c) => { // a flame
                 const w = h * 0.3;
-                const flame = (k, fill, extra) => shape(`M${n(-w * k)} ${n(-h * 0.16)}C${n(-w * 1.3 * k)} ${n(-h * 0.5 * k)} ${n(-w * 0.2 * k)} ${n(-h * 0.6 * k)} ${n(w * 0.1 * k)} ${n(-h * k)}C${n(w * 0.5 * k)} ${n(-h * 0.7 * k)} ${n(w * 1.4 * k)} ${n(-h * 0.5 * k)} ${n(w * k)} ${n(-h * 0.16)}C${n(w * 0.7 * k)} 0 ${n(-w * 0.7 * k)} 0 ${n(-w * k)} ${n(-h * 0.16)}Z`, fill, extra);
-                return flame(1, c.edge, inked) + flame(0.56, c.spark, 'opacity="0.75"');
+                const flame = (k, fill, paint) => paint(`M${n(-w * k)} ${n(-h * 0.16)}C${n(-w * 1.3 * k)} ${n(-h * 0.5 * k)} ${n(-w * 0.2 * k)} ${n(-h * 0.6 * k)} ${n(w * 0.1 * k)} ${n(-h * k)}C${n(w * 0.5 * k)} ${n(-h * 0.7 * k)} ${n(w * 1.4 * k)} ${n(-h * 0.5 * k)} ${n(w * k)} ${n(-h * 0.16)}C${n(w * 0.7 * k)} 0 ${n(-w * 0.7 * k)} 0 ${n(-w * k)} ${n(-h * 0.16)}Z`, fill);
+                return flame(1, c.edge, lump) + flame(0.56, c.spark, (d, fill) => shape(d, fill, 'opacity="0.75"'));
             }
         ],
         diamonds: [
             (h, c) => { // a cluster of crystal
-                const one = (w, k, fill, light) => shape(`M${-w} 0L${-w} ${n(-k * 0.72)}L0 ${n(-k)}L${w} ${n(-k * 0.72)}L${w} 0Z`, fill, inked)
+                const one = (w, k, fill, light) => lump(`M${-w} 0L${-w} ${n(-k * 0.72)}L0 ${n(-k)}L${w} ${n(-k * 0.72)}L${w} 0Z`, fill)
                     + shape(`M${n(-w * 0.1)} 0L${n(-w * 0.1)} ${n(-k * 0.9)}L${n(w * 0.8)} ${n(-k * 0.7)}L${n(w * 0.8)} 0Z`, light, 'opacity="0.55"');
                 const w = Math.max(4, h * 0.13);
-                return at(-w * 1.5, 0, -20, one(n(w * 0.8), h * 0.62, c.spark, '#1B5C68'))
-                    + at(w * 1.6, 0, 18, one(n(w * 0.8), h * 0.7, c.spark, '#1B5C68')) + one(n(w), h, c.spark, '#1B5C68');
+                return at(-w * 1.5, 0, -20, one(n(w * 0.8), h * 0.62, c.spark, c.dull))
+                    + at(w * 1.6, 0, 18, one(n(w * 0.8), h * 0.7, c.spark, c.dull)) + one(n(w), h, c.spark, c.dull);
             },
             (h, c) => { // a cut block of stone
                 const w = h * 0.36;
-                return shape(`M${n(-w)} 0L${n(-w)} ${n(-h * 0.66)}L${n(-w * 0.5)} ${n(-h)}L${n(w * 0.6)} ${n(-h * 0.92)}L${n(w)} ${n(-h * 0.5)}L${n(w)} 0Z`, c.near, inked)
+                return lump(`M${n(-w)} 0L${n(-w)} ${n(-h * 0.66)}L${n(-w * 0.5)} ${n(-h)}L${n(w * 0.6)} ${n(-h * 0.92)}L${n(w)} ${n(-h * 0.5)}L${n(w)} 0Z`, c.near)
                     + shape(`M${n(-w * 0.84)} ${n(-h * 0.62)}L${n(-w * 0.42)} ${n(-h * 0.9)}L${n(w * 0.5)} ${n(-h * 0.83)}L${n(w * 0.1)} ${n(-h * 0.55)}Z`, c.edge, 'opacity="0.7"');
             }
         ],
@@ -83,7 +78,7 @@ const Field = (() => {
             (h, c) => { // a fan of leaves
                 const leaf = (k, fill) => {
                     const w = k * 0.22;
-                    return shape(`M0 0C${n(-w * 1.6)} ${n(-k * 0.35)} ${n(-w)} ${n(-k * 0.8)} 0 ${n(-k)}C${n(w)} ${n(-k * 0.8)} ${n(w * 1.6)} ${n(-k * 0.35)} 0 0Z`, fill, inked)
+                    return lump(`M0 0C${n(-w * 1.6)} ${n(-k * 0.35)} ${n(-w)} ${n(-k * 0.8)} 0 ${n(-k)}C${n(w)} ${n(-k * 0.8)} ${n(w * 1.6)} ${n(-k * 0.35)} 0 0Z`, fill)
                         + line(`M0 ${n(-k * 0.08)}L0 ${n(-k * 0.76)}`, c.edge, 1.6);
                 };
                 return at(0, 0, -44, leaf(h * 0.74, c.far)) + at(0, 0, 44, leaf(h * 0.74, c.far))
@@ -91,26 +86,25 @@ const Field = (() => {
             },
             (h, c) => { // a mushroom
                 const w = h * 0.42;
-                return shape(`M${n(-w * 0.26)} 0L${n(-w * 0.2)} ${n(-h * 0.6)}H${n(w * 0.2)}L${n(w * 0.26)} 0Z`, '#4E6B55', inked)
-                    + shape(`M${n(-w)} ${n(-h * 0.5)}C${n(-w)} ${n(-h * 1.14)} ${n(w)} ${n(-h * 1.14)} ${n(w)} ${n(-h * 0.5)}C${n(w * 0.5)} ${n(-h * 0.42)} ${n(-w * 0.5)} ${n(-h * 0.42)} ${n(-w)} ${n(-h * 0.5)}Z`, c.near, inked)
+                return lump(`M${n(-w * 0.26)} 0L${n(-w * 0.2)} ${n(-h * 0.6)}H${n(w * 0.2)}L${n(w * 0.26)} 0Z`, c.dull)
+                    + lump(`M${n(-w)} ${n(-h * 0.5)}C${n(-w)} ${n(-h * 1.14)} ${n(w)} ${n(-h * 1.14)} ${n(w)} ${n(-h * 0.5)}C${n(w * 0.5)} ${n(-h * 0.42)} ${n(-w * 0.5)} ${n(-h * 0.42)} ${n(-w)} ${n(-h * 0.5)}Z`, c.near)
                     + `<circle cx="${n(-w * 0.35)}" cy="${n(-h * 0.74)}" r="${n(h * 0.07)}" fill="${c.spark}"/><circle cx="${n(w * 0.3)}" cy="${n(-h * 0.66)}" r="${n(h * 0.05)}" fill="${c.spark}"/>`;
             },
             (h, c) => // a curling vine
-                line(`M0 0C${n(-h * 0.2)} ${n(-h * 0.4)} ${n(h * 0.1)} ${n(-h * 0.6)} ${n(-h * 0.06)} ${n(-h * 0.86)}C${n(-h * 0.14)} ${n(-h)} ${n(-h * 0.36)} ${n(-h * 0.96)} ${n(-h * 0.32)} ${n(-h * 0.8)}C${n(-h * 0.3)} ${n(-h * 0.72)} ${n(-h * 0.2)} ${n(-h * 0.76)} ${n(-h * 0.22)} ${n(-h * 0.82)}`, INK, 7)
-                + line(`M0 0C${n(-h * 0.2)} ${n(-h * 0.4)} ${n(h * 0.1)} ${n(-h * 0.6)} ${n(-h * 0.06)} ${n(-h * 0.86)}C${n(-h * 0.14)} ${n(-h)} ${n(-h * 0.36)} ${n(-h * 0.96)} ${n(-h * 0.32)} ${n(-h * 0.8)}C${n(-h * 0.3)} ${n(-h * 0.72)} ${n(-h * 0.2)} ${n(-h * 0.76)} ${n(-h * 0.22)} ${n(-h * 0.82)}`, c.edge, 3.4)
+                made().cord(`M0 0C${n(-h * 0.2)} ${n(-h * 0.4)} ${n(h * 0.1)} ${n(-h * 0.6)} ${n(-h * 0.06)} ${n(-h * 0.86)}C${n(-h * 0.14)} ${n(-h)} ${n(-h * 0.36)} ${n(-h * 0.96)} ${n(-h * 0.32)} ${n(-h * 0.8)}C${n(-h * 0.3)} ${n(-h * 0.72)} ${n(-h * 0.2)} ${n(-h * 0.76)} ${n(-h * 0.22)} ${n(-h * 0.82)}`, c.edge, 4.6)
         ],
         spades: [
             (h, c) => { // a breaking wave
                 const w = h * 0.62;
-                return shape(`M${n(-w)} 0C${n(-w * 0.8)} ${n(-h * 0.6)} ${n(-w * 0.2)} ${n(-h)} ${n(w * 0.35)} ${n(-h * 0.94)}C${n(w * 0.8)} ${n(-h * 0.88)} ${n(w * 0.95)} ${n(-h * 0.56)} ${n(w * 0.66)} ${n(-h * 0.46)}C${n(w * 0.6)} ${n(-h * 0.66)} ${n(w * 0.3)} ${n(-h * 0.7)} ${n(w * 0.16)} ${n(-h * 0.52)}C${n(-w * 0.05)} ${n(-h * 0.3)} ${n(w * 0.3)} ${n(-h * 0.06)} ${n(w)} 0Z`, c.near, inked)
+                return lump(`M${n(-w)} 0C${n(-w * 0.8)} ${n(-h * 0.6)} ${n(-w * 0.2)} ${n(-h)} ${n(w * 0.35)} ${n(-h * 0.94)}C${n(w * 0.8)} ${n(-h * 0.88)} ${n(w * 0.95)} ${n(-h * 0.56)} ${n(w * 0.66)} ${n(-h * 0.46)}C${n(w * 0.6)} ${n(-h * 0.66)} ${n(w * 0.3)} ${n(-h * 0.7)} ${n(w * 0.16)} ${n(-h * 0.52)}C${n(-w * 0.05)} ${n(-h * 0.3)} ${n(w * 0.3)} ${n(-h * 0.06)} ${n(w)} 0Z`, c.near)
                     + line(`M${n(-w * 0.62)} ${n(-h * 0.24)}C${n(-w * 0.4)} ${n(-h * 0.62)} ${n(-w * 0.1)} ${n(-h * 0.8)} ${n(w * 0.26)} ${n(-h * 0.8)}`, c.edge, 2);
             },
             (h, c) => { // a branch of coral
                 const d = `M0 0V${n(-h * 0.5)}M0 ${n(-h * 0.3)}C${n(-h * 0.24)} ${n(-h * 0.38)} ${n(-h * 0.26)} ${n(-h * 0.5)} ${n(-h * 0.24)} ${n(-h * 0.76)}M0 ${n(-h * 0.46)}C${n(h * 0.04)} ${n(-h * 0.7)} ${n(-h * 0.02)} ${n(-h * 0.8)} 0 ${n(-h)}M0 ${n(-h * 0.2)}C${n(h * 0.22)} ${n(-h * 0.28)} ${n(h * 0.26)} ${n(-h * 0.4)} ${n(h * 0.24)} ${n(-h * 0.64)}`;
-                return line(d, INK, 9) + line(d, c.spark, 5);
+                return made().cord(d, c.spark, 6);
             },
             (h, c) => // a ribbon of weed
-                shape(`M-5 0C${n(-h * 0.2)} ${n(-h * 0.3)} ${n(h * 0.14)} ${n(-h * 0.5)} ${n(-h * 0.04)} ${n(-h)}C${n(h * 0.24)} ${n(-h * 0.56)} ${n(-h * 0.04)} ${n(-h * 0.3)} 6 0Z`, c.near, inked)
+                lump(`M-5 0C${n(-h * 0.2)} ${n(-h * 0.3)} ${n(h * 0.14)} ${n(-h * 0.5)} ${n(-h * 0.04)} ${n(-h)}C${n(h * 0.24)} ${n(-h * 0.56)} ${n(-h * 0.04)} ${n(-h * 0.3)} 6 0Z`, c.near)
         ]
     };
 
@@ -140,11 +134,12 @@ const Field = (() => {
     /** The bare ground under everything: rock, with nothing growing on it */
     function bare() {
         const random = seeded('bare');
+        const { sky, floor, far, near } = made().bare;
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">`
-            + `<defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="#200E3C"/><stop offset="1" stop-color="#321A58"/></linearGradient></defs>`
+            + `<defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="${sky}"/><stop offset="1" stop-color="${floor}"/></linearGradient></defs>`
             + `<rect width="${W}" height="${H}" fill="url(#g)"/>`
-            + shape(ground('bare', 0, W, 64, random), '#3A2064', 'opacity="0.55"')
-            + shape(ground('bare', 0, W, 34, random), '#45287A', 'opacity="0.6"') + '</svg>';
+            + shape(ground('bare', 0, W, 64, random), far, 'opacity="0.55"')
+            + shape(ground('bare', 0, W, 34, random), near, 'opacity="0.6"') + '</svg>';
     }
 
     /**
@@ -153,6 +148,7 @@ const Field = (() => {
      */
     function svg({ lane, suits, power, from, to }) {
         const random = seeded(`${lane}${suits}${power}${from}`);
+        const LANDS = made().lands;
         const [first, second = first] = suits.map(s => LANDS[s]);
         const k = POWER[power];
         // Lanes count from 0 to 3 at the edges; a land runs out over the ones beside it
@@ -163,7 +159,7 @@ const Field = (() => {
         const open = from <= 0, shut = to >= 3;
         // A side with one land has no edges to soften. Masks are slow to paint, so only draw one when it shows
         const soft = !(open && shut);
-        let out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><defs>`
+        let out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><defs>${made().defs}`
             + (soft ? `<linearGradient id="side"><stop offset="0" stop-color="#fff" stop-opacity="${open ? 1 : 0}"/><stop offset="${share}%" stop-color="#fff"/>`
             + `<stop offset="${n(100 - share)}%" stop-color="#fff"/><stop offset="100%" stop-color="#fff" stop-opacity="${shut ? 1 : 0}"/></linearGradient>`
             + `<mask id="m" maskUnits="userSpaceOnUse" x="${n(x0 - blend)}" y="0" width="${n(span)}" height="${H}"><rect x="${n(x0 - blend)}" width="${n(span)}" height="${H}" fill="url(#side)"/></mask>` : '')
@@ -171,7 +167,7 @@ const Field = (() => {
             + `</defs><g${soft ? ' mask="url(#m)"' : ''}>`
             + `<rect x="-60" width="${W + 120}" height="${H}" fill="url(#wash)" opacity="${n(0.6 + k * 0.36)}"/>`
             + shape(ground(suits[suits.length - 1], x0 - blend, x1 + blend, 70 * k, random), second.far, 'opacity="0.85"')
-            + shape(ground(suits[0], x0 - blend, x1 + blend, 34 * k, random), first.far, inked) + '</g>';
+            + lump(ground(suits[0], x0 - blend, x1 + blend, 34 * k, random), first.far) + '</g>';
 
         // Things growing, from the back (tall, at the sides) to the front
         const things = [];
@@ -258,5 +254,5 @@ const Field = (() => {
         });
     }
 
-    return { read, svg, bare, update, LANDS };
+    return { read, svg, bare, update };
 })();

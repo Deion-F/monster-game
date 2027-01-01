@@ -7,6 +7,10 @@
  * - ready:  only a finished look is offered to players
  * - sounds: event -> { files, volume, wait, at, ladder }, see js/sfx.js
  * - motion: how its cards land, break and fuse, see js/fx.js
+ * - suits:  the color of each suit's cards
+ * - ground: what the board's ground is made of, see js/field.js
+ *
+ * Its card pictures are in assets/looks/<name>/cards (js/art.js), and its board and buttons in css/look-<name>.css.
  */
 const LOOKS = {};
 
@@ -29,6 +33,11 @@ class Look {
         return `assets/looks/${Look.name}/${path}`;
     }
 
+    /** Tell the style sheets (css/look-*.css) which look is on */
+    static wear() {
+        if (typeof document !== 'undefined' && document.documentElement) document.documentElement.dataset.look = Look.name;
+    }
+
     static load() {
         try { return localStorage.getItem('look'); } catch (e) { return null; }
     }
@@ -36,6 +45,7 @@ class Look {
     static choose(name) {
         if (!Look.names().includes(name)) return;
         Look._name = name;
+        Look.wear();
         try { localStorage.setItem('look', name); } catch (e) { /* this visit only */ }
     }
 }

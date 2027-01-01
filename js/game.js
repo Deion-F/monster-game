@@ -57,6 +57,7 @@ class Game {
      * @param {{mode: string, secondName?: string}} [match] - see setupMatch; the current one when left out
      */
     startNewGame(playerName, botLevel = this.botLevel, match = this.match) {
+        this.started = true; // until then there is only a table behind the start screen
         this.setupMatch(playerName, botLevel, match);
         if (this.twoPlayer) this.openTwoPlayerMatch();
         else this.startTurn();

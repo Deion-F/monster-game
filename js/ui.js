@@ -2,6 +2,8 @@
  * UI class for handling game interface
  */
 class UI {
+    static CARDS_AHEAD = 6; // pictures fetched before their cards are drawn
+
     /**
      * Create UI manager
      * @param {Game} game - Game instance
@@ -335,6 +337,16 @@ class UI {
         this.updateTurnAndPhase();
         this.updateHandCounts();
         this.updateSidePanels();
+        this.expectCards();
+    }
+
+    /**
+     * Fetch the pictures of the cards that may turn up next: both hands, and the next few of the deck
+     */
+    expectCards() {
+        if (!this.game.started) return;
+        const { player, bot, deck } = this.game;
+        CardArt.expect([...player.hand, ...bot.hand, ...deck.cards.slice(-UI.CARDS_AHEAD)]);
     }
 
     /**
@@ -2510,7 +2522,9 @@ class UI {
         // Only strictly lower monsters from the hand can join it
         const isCandidate = c => isMonsterCard(c) && !c.isFusion && getCardNumericValue(c.value) < baseValue;
         const chosen = () => player.hand.find(c => c.id === this.fusionSelectedHandCardId) || null;
-        const anyCandidate = player.hand.some(isCandidate);
+        const candidates = player.hand.filter(isCandidate);
+        const anyCandidate = candidates.length > 0;
+        CardArt.expect(candidates.map(c => Card.createFusion(base, c)));
 
         this.startPrompt({
             kind: 'fusion',

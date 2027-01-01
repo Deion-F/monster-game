@@ -30,6 +30,30 @@ LOOKS.clay = {
         defeat:       { files: ['defeat'] }
     },
 
+    // The color of a card's frame
+    suits: { hearts: '#FF6F7D', diamonds: '#FFC02E', clubs: '#63C76A', spades: '#6F96FF' },
+
+    /*
+     * The ground is clay too, pressed flat and left in the shade: duller and darker than any card.
+     * A light edge and a dark one do the work of light here, because real shadows are slow to paint on a phone.
+     */
+    ground: {
+        lands: {
+            hearts:   { deep: '#35122B', wash: '#7A2A3C', far: '#541B34', near: '#85303F', edge: '#A2443F', spark: '#C06A35', dull: '#6B2A35' },
+            diamonds: { deep: '#33192A', wash: '#7C4B22', far: '#573022', near: '#7F5028', edge: '#9A6A33', spark: '#2E8587', dull: '#226468' },
+            clubs:    { deep: '#14262C', wash: '#2A6446', far: '#1C4838', near: '#2F7048', edge: '#4A8A50', spark: '#A07A34', dull: '#6B6A4C' },
+            spades:   { deep: '#1D1846', wash: '#35509C', far: '#293A7A', near: '#3D58A2', edge: '#5874BC', spark: '#8C4A84', dull: '#34487F' }
+        },
+        bare: { sky: '#2B1635', floor: '#40244D', far: '#4A2B58', near: '#563365' },
+        defs: '<linearGradient id="lit" x2="0.7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.38"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/>'
+            + '<stop offset="0.55" stop-color="#14061E" stop-opacity="0"/><stop offset="1" stop-color="#14061E" stop-opacity="0.55"/></linearGradient>',
+        lump: (d, fill) => `<path d="${d}" fill="#14061E" opacity="0.4" transform="translate(1.4 2.6)"/>`
+            + `<path d="${d}" fill="${fill}" stroke="${fill}" stroke-width="3" stroke-linejoin="round"/>`
+            + `<path d="${d}" fill="none" stroke="url(#lit)" stroke-width="2.6" stroke-linejoin="round"/>`,
+        cord: (d, color, width) => [['#14061E', 0.4, width, 1.4, 2.4], [color, 1, width, 0, 0], ['#fff', 0.2, width * 0.3, -width * 0.18, -width * 0.16]]
+            .map(([paint, opacity, w, x, y]) => `<path d="${d}" fill="none" stroke="${paint}" opacity="${opacity}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" transform="translate(${x} ${y})"/>`).join('')
+    },
+
     motion: {
         fly: 'cubic-bezier(.45, 0, .75, .8)', // heavy: it gathers speed and is still moving when it lands
 

@@ -42,6 +42,9 @@ function openPage({ width = 1440, height = 900, touch = false } = {}) {
     };
     const realTimeout = window.setTimeout.bind(window);
     window.setTimeout = (fn, ms, ...args) => realTimeout(fn, 0, ...args);
+    // Pictures fetched ahead of time
+    const pictures = new Set();
+    window.Image = class { set src(address) { pictures.add(address); } };
     const errors = [];
     window.addEventListener('error', e => errors.push(e.error || e.message));
 
@@ -58,6 +61,7 @@ function openPage({ width = 1440, height = 900, touch = false } = {}) {
         document: window.document,
         read: window.read,
         errors,
+        pictures,
         $,
         $$: selector => [...window.document.querySelectorAll(selector)],
         click(target) {

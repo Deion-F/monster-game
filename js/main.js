@@ -2,6 +2,7 @@
  * Main entry point for Monster Card Battle game
  */
 document.addEventListener('DOMContentLoaded', () => {
+    Look.wear();
     // Initialize game components
     initializeGame();
     setupEventListeners();

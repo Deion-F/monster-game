@@ -137,7 +137,7 @@ class Fx {
             el.classList.add('fx-chip-back');
         } else {
             el.classList.add('has-art');
-            el.style.backgroundImage = `url("${CardArt.url(card)}")`;
+            el.style.backgroundImage = CardArt.paint(card);
             // The picture's own rank is too small to read at this size
             const name = document.createElement('span');
             name.className = 'fx-chip-name';

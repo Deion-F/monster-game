@@ -73,7 +73,7 @@ class Card {
 
         // The picture carries the rank and suit; a fusion's shows those of both its cards
         cardElement.classList.add('has-art');
-        cardElement.style.backgroundImage = `url("${CardArt.url(this)}")`;
+        cardElement.style.backgroundImage = CardArt.paint(this);
 
         // A label for what the picture alone may not say
         const cardType = this.isFusion ? null : getCardType(this.value);

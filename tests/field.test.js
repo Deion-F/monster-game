@@ -49,12 +49,10 @@ test('every land is drawn, and no color in it is as bright as the monsters of th
     const Field = page.read('Field');
     const { make } = reader(page.read);
     const bright = hex => rgb(hex).reduce((sum, v, i) => sum + v * [0.299, 0.587, 0.114][i], 0);
-    const bodies = { hearts: '#FF4F7B', diamonds: '#FFA51F', clubs: '#3CCB74', spades: '#5C8BFF' };
-    const art = fs.readFileSync(path.join(root, 'js/art.js'), 'utf8');
-    for (const [suit, colors] of Object.entries(Field.LANDS)) {
-        assert.ok(art.includes(bodies[suit]), `${suit} monsters still have this body color`);
-        for (const [name, color] of Object.entries(colors)) {
-            assert.ok(bright(color) < bright(bodies[suit]) * 0.9, `${suit} ${name} ${color} is too bright`);
+    for (const { suits, ground } of Object.values(page.read('LOOKS'))) {
+        for (const suit of Object.keys(suits)) {
+            Object.entries(ground.lands[suit]).forEach(([name, color]) =>
+                assert.ok(bright(color) < bright(suits[suit]) * 0.9, `${suit} ${name} ${color} is too bright`));
         }
     }
     const all = Object.keys(SUITS);
@@ -123,10 +121,11 @@ test('when the board turns to the other person, their ground is there at once', 
     page.close();
 });
 
-test('text and role colors can be read on every surface', () => {
-    const css = fs.readFileSync(path.join(root, 'css/styles.css'), 'utf8');
+for (const look of ['clay']) test(`${look}: text and role colors can be read on every surface`, () => {
+    // A look's own colors stand in front of the shared ones
+    const sheets = [`css/look-${look}.css`, 'css/styles.css'].map(file => fs.readFileSync(path.join(root, file), 'utf8'));
     const value = name => {
-        const v = new RegExp(`--${name}:\\s*([^;]+);`).exec(css)[1].trim();
+        const v = sheets.map(css => new RegExp(`--${name}:\\s*([^;]+);`).exec(css)).find(Boolean)[1].trim();
         const other = /^var\(--([\w-]+)\)/.exec(v);
         return other ? value(other[1]) : v;
     };

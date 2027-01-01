@@ -1,0 +1,249 @@
+/*
+ * The clay look: the board, the buttons and the words, made of the same stuff as its cards.
+ * - Everything raised is a thick lump: light along its top, shade along its foot, and a soft shadow under it.
+ * - Everything empty is a dent pressed into the table.
+ * - The table is a dark plum clay, so that the cards on it stay the brightest thing.
+ *
+ * It only dresses what css/styles.css lays out. :where keeps these rules as weak as the ones they stand on,
+ * so a mark like "can attack" still wins. Nothing here moves or blurs, which would cost a phone.
+ */
+@font-face {
+    font-family: 'Fredoka';
+    src: url('../assets/looks/clay/fredoka.woff2') format('woff2');
+    font-weight: 300 700;
+    font-display: swap;
+}
+
+:root[data-look="clay"] {
+    --sunflower: #FFC42E;
+    --sunflower-light: #FFD564;
+    --sunflower-shade: #C27F0E;
+    --violet: #BC98FF;
+    --violet-light: #CFB4FF;
+    --coral-red: #FF7480;
+    --berry: #B93C66;
+    --plum: #93407F;
+    --lime: #A6DC5E;
+    --turquoise: #3CD3C4;
+    --tangerine: #FF8D4D;
+    --deep-teal: #1E6C66;
+
+    --ink-900: #1A0A22;
+    --ink-800: #26122F;
+    --ink-700: #311A3B;
+    --ink-600: #41254D;
+    --ink-500: #573366;
+    --ink-400: #6F4582;
+    --ink-300: #A681BA;
+
+    --text: #FFF3DC;
+    --text-soft: #F0DFE8;
+    --text-muted: #D5BFDF;
+    --backdrop: rgba(18, 7, 25, 0.78);
+    --label-fill: rgba(38, 18, 47, 0.88);
+
+    --card-back: url('../assets/looks/clay/cards/back.webp') 0 0 / 100% 100% no-repeat var(--ink-500);
+
+    --font-display: 'Fredoka', 'Inter', sans-serif;
+
+    /* A lump's own light and shade, and what it casts on the table */
+    --lump: inset 0 2px 1px rgba(255, 255, 255, 0.34), inset 0 -4px 3px rgba(26, 10, 34, 0.34);
+    --cast: 0 2px 0 rgba(26, 10, 34, 0.75), 0 5px 9px rgba(13, 3, 19, 0.45);
+    --dent: inset 0 3px 5px rgba(13, 3, 19, 0.6), inset 0 -2px 1px rgba(255, 255, 255, 0.11);
+
+    --shadow-card: 0 2px 0 rgba(26, 10, 34, 0.8), 0 6px 10px rgba(13, 3, 19, 0.5);
+    --shadow-back: var(--shadow-card);
+    --shadow-hand: var(--shadow-card);
+}
+
+:where(:root[data-look="clay"]) body {
+    background: radial-gradient(110% 75% at 50% 45%, #43264F 0%, var(--ground) 100%) no-repeat var(--ground);
+}
+
+/* The board is a thick slab, with the two sides pressed into it */
+:where(:root[data-look="clay"]) .board-panel {
+    background: var(--ink-500);
+    border-color: var(--ink-500);
+    border-radius: 30px;
+    box-shadow: var(--lump), 0 4px 0 var(--ink-900), 0 14px 26px rgba(13, 3, 19, 0.5);
+}
+
+:where(:root[data-look="clay"]) .field {
+    border-radius: 22px;
+}
+
+:where(:root[data-look="clay"]) .field::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 12px 2px rgba(13, 3, 19, 0.55);
+}
+
+/* Empty spaces are dents the size of a card */
+:where(:root[data-look="clay"]) .monster-space,
+:where(:root[data-look="clay"]) .trap-space {
+    border: 2px solid transparent;
+    border-radius: calc(var(--card-height) * 0.075);
+    background-color: rgba(26, 10, 34, 0.5);
+    background-clip: border-box;
+}
+
+:where(:root[data-look="clay"]) .monster-space:where(:not(:has(.card))),
+:where(:root[data-look="clay"]) .trap-space:where(:not(:has(.card))) {
+    box-shadow: var(--dent);
+}
+
+:where(:root[data-look="clay"]) .pile-slot {
+    border: 0;
+    background: rgba(26, 10, 34, 0.5);
+    box-shadow: var(--dent);
+}
+
+:where(:root[data-look="clay"]) .pile-layer {
+    border: 0;
+    background: var(--ink-400);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 0 var(--ink-900);
+}
+
+:where(:root[data-look="clay"]) .pile-layer.top {
+    background: var(--card-back);
+    box-shadow: var(--shadow-card);
+}
+
+/* Cards: the picture brings its own rounded rim */
+:where(:root[data-look="clay"]) .card.has-art,
+:where(:root[data-look="clay"]) .fx-chip.has-art {
+    background-color: transparent;
+}
+
+:where(:root[data-look="clay"]) .card {
+    border-radius: calc(var(--card-height) * 0.0515);
+}
+
+:where(:root[data-look="clay"]) .monster-strength,
+:where(:root[data-look="clay"]) .fusion-value {
+    box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.3), inset 0 -2px 2px rgba(13, 3, 19, 0.4), 0 0 0 2px var(--card-face), 0 3px 3px 2px rgba(13, 3, 19, 0.5);
+}
+
+:where(:root[data-look="clay"]) .upkeep-badge {
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 2px 3px rgba(13, 3, 19, 0.6);
+}
+
+/* Everything you can press is a lump */
+:where(:root[data-look="clay"]) .action-button,
+:where(:root[data-look="clay"]) .icon-button,
+:where(:root[data-look="clay"]) .dialog-button,
+:where(:root[data-look="clay"]) .prompt-button,
+:where(:root[data-look="clay"]) .peek-button,
+:where(:root[data-look="clay"]) .sheet-choice {
+    border-color: transparent;
+    background-clip: border-box;
+    background-origin: border-box;
+    box-shadow: var(--lump), var(--cast);
+}
+
+:where(:root[data-look="clay"]) .action-button,
+:where(:root[data-look="clay"]) .dialog-button,
+:where(:root[data-look="clay"]) .peek-button { border-radius: 20px; }
+:where(:root[data-look="clay"]) .icon-button { border-radius: 18px; }
+:where(:root[data-look="clay"]) .prompt-button { border-radius: 14px; }
+
+:where(:root[data-look="clay"]) .dialog-button.primary,
+:where(:root[data-look="clay"]) .prompt-button.primary {
+    box-shadow: var(--lump), var(--cast);
+}
+
+:where(:root[data-look="clay"]) .action-button:disabled,
+:where(:root[data-look="clay"]) .icon-button:disabled {
+    background: rgba(26, 10, 34, 0.5);
+    box-shadow: var(--dent);
+}
+
+/* Pressed: squashed into the table. Only its size changes, so nothing is laid out again */
+:where(:root[data-look="clay"]) .action-button:active:not(:disabled),
+:where(:root[data-look="clay"]) .icon-button:active:not(:disabled),
+:where(:root[data-look="clay"]) .dialog-button:active:not(:disabled),
+:where(:root[data-look="clay"]) .prompt-button:active:not(:disabled) {
+    translate: 0 2px;
+    scale: 1.03 0.94;
+}
+
+/* Trays that hold choices are dents; the one that is picked is a lump in it */
+:where(:root[data-look="clay"]) .phase-steps,
+:where(:root[data-look="clay"]) .choice-options {
+    border-radius: 18px;
+    background: rgba(26, 10, 34, 0.55);
+    box-shadow: var(--dent);
+}
+
+:where(:root[data-look="clay"]) .phase-steps li,
+:where(:root[data-look="clay"]) .choice span { border-radius: 14px; }
+
+:where(:root[data-look="clay"]) .phase-steps li[aria-current="step"],
+:where(:root[data-look="clay"]) .choice input:checked + span {
+    box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.4), inset 0 -3px 2px rgba(120, 60, 0, 0.3), 0 2px 3px rgba(13, 3, 19, 0.5);
+}
+
+:where(:root[data-look="clay"]) .mode-body {
+    border-radius: 18px;
+}
+
+:where(:root[data-look="clay"]) .mode input:checked + .mode-body {
+    box-shadow: var(--lump), var(--cast);
+}
+
+:where(:root[data-look="clay"]) .welcome-monsters img {
+    box-shadow: var(--shadow-card);
+}
+
+/* Panels and notices: thick, with a rim of the same clay */
+:where(:root[data-look="clay"]) .modal-dialog,
+:where(:root[data-look="clay"]) .game-over-pop {
+    border: 4px solid var(--ink-500);
+    outline: 0;
+    border-radius: 28px;
+    box-shadow: 0 5px 0 var(--ink-900), 0 18px 34px rgba(13, 3, 19, 0.6);
+}
+
+:where(:root[data-look="clay"]) .fx-banner {
+    border-radius: 20px;
+    background: var(--surface);
+    outline: 0;
+    box-shadow: var(--lump), var(--cast);
+}
+
+:where(:root[data-look="clay"]) .prompt-panel,
+:where(:root[data-look="clay"]) .attack-preview,
+:where(:root[data-look="clay"]) .game-menu {
+    border-radius: 18px;
+}
+
+:where(:root[data-look="clay"]) .input-group input[type="text"] {
+    border-color: transparent;
+    border-radius: 16px;
+    background: rgba(26, 10, 34, 0.55);
+    box-shadow: var(--dent);
+}
+
+/* Health: a thick roll of clay in a groove */
+:where(:root[data-look="clay"]) .crest-dots { display: none; }
+:where(:root[data-look="clay"]) .crest-fill { stroke-width: 12; }
+
+:where(:root[data-look="clay"]) .crest {
+    box-shadow: 0 4px 0 2px var(--ink-900), 0 9px 14px rgba(13, 3, 19, 0.45);
+}
+
+@media (max-width: 900px) and (min-height: 540px) {
+    :where(:root[data-look="clay"]) .field { border-radius: 0; }
+    :where(:root[data-look="clay"]) .crest { box-shadow: none; }
+
+    :where(:root[data-look="clay"]) .crest-group::after {
+        height: 10px;
+        border-radius: 5px;
+        box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.35), inset 0 -2px 2px rgba(13, 3, 19, 0.4), 0 0 0 2px var(--outline);
+    }
+
+    /* The sheet stands on the foot of the screen */
+    :where(:root[data-look="clay"]) .prompt-panel.sheet { border-radius: 26px 26px 0 0; }
+}
