@@ -5,7 +5,7 @@
  *   npm install --no-save @resvg/resvg-js sharp
  *   node tools/cards/make.js          every look: every card, the back and all 576 fusions. About 25 minutes a look
  *   node tools/cards/make.js 0 4      only one part in four, so that four can run side by side
- *   node tools/cards/make.js 0 1 paper      only one look
+ *   node tools/cards/make.js 0 1 glass      only one look
  *
  * The drawing is SVG with lights that a phone would be slow to draw, so it is done here, once.
  */
@@ -28,6 +28,7 @@ const look = (name, draw) => ({
 const LOOKS = {
     clay: look('clay', require('./draw')(require('./clay-pen'))),
     paper: look('paper', require('./draw')(require('./paper-pen'))),
+    glass: look('glass', require('./draw')(require('./glass-pen'))),
 };
 
 /** Drawn with room round it, since the renderer trips over soft shapes that hang far off the edge */

@@ -25,7 +25,7 @@ class El {
 }
 
 const context = vm.createContext({ console, window: {}, document: { createElement: () => new El(), addEventListener() {} } });
-const files = ['constants', 'utils', 'looks', 'look-clay', 'look-paper', 'art', 'card', 'fx'];
+const files = ['constants', 'utils', 'looks', 'look-clay', 'look-paper', 'look-glass', 'art', 'card', 'fx'];
 vm.runInContext(files.map(f => fs.readFileSync(path.join(root, 'js', `${f}.js`), 'utf8')).join('\n;\n'), context);
 const { CardArt, Card, Fx, LOOKS, Look } = vm.runInContext('({ CardArt, Card, Fx, LOOKS, Look })', context);
 

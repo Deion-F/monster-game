@@ -40,3 +40,5 @@ Choices the designs and rules don't settle. Each works now and is easy to change
 | 20 | A torn card is two copies of it, each cut to half | Moving copies is free for a phone; tearing one picture is not |
 | 20 | The timing test notes the moment of each card and sound instead of the wait | On a busy computer the waits of two cards could be equal though the cards were not |
 | 20 | A turned trap leaves its turn out of the landing | In Tabletop it would have swung round to face the wrong person |
+| 21 | The letters are Metamorphous, kept in the repo with its open licence | Like the writing in an old window. One small file |
+| 21 | Detailed pictures are saved a little rougher until they are under 40 KB | Leaded glass has far more fine lines than clay |

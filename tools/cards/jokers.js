@@ -61,7 +61,7 @@ function paper(){const H=require('./paper-back'),{DEFS,P,G,path,E,hole}=H;const 
  ,at(-98,0,1,P('M-17-10H17V116L0 104L-17 116Z',INK,'b')+G('a',J(0,8,.95,18,'stroke="#FFF4DF" stroke-width="4"'))))}
 
 /** Glass: a window that has been broken and leaded back together by something with a sense of humour */
-function glass(){const X=require('./glass').H,{g,two,rays,spot,window_,RED,LEAF,BLUE,FIRE,BONE,LEAD}=X;const VI=['#6A2FB8','#8A3FCB','#4B1E8F','#A04BE0'];
+function glass(){const {g,rays,spot,window_,RED,LEAF,BLUE,FIRE,BONE,LEAD}=require('./glass-back');const VI=['#6A2FB8','#8A3FCB','#4B1E8F','#A04BE0'];
  const sw=[...Array(16)].map((_,i)=>g(spiral(0,200,i*Math.PI/8,(i+1)*Math.PI/8,340,210),['#E3203F','#3A1470','#FFB02E','#4B1E8F','#1FB267','#3A1470','#2F6BFF','#4B1E8F'][i%8],0,1,3.4));
  const tri=(a,b,y0,y1,c='#FFFBE8')=>g(`M${a[0]} ${a[1]}L${b[0]} ${b[1]}L${y0} ${y1}Z`,c,0,1,2.8);
  const up=[[-72,196],[-52,214],[-32,226],[-10,232],[12,232],[34,226],[54,213],[74,192]],dn=[[-62,232],[-42,256],[-20,270],[2,275],[24,270],[44,255],[64,230]];

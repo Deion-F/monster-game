@@ -169,7 +169,59 @@ def paper():
     return {k: room(v, .06, .16, 5200) for k, v in s.items()}
 
 
-LOOKS = {'clay': clay, 'paper': paper}
+def glass():
+    """Small bells and panes of glass: clear tings tuned to one scale, a knock of lead under what matters, splinters when it breaks"""
+    s = {}
+    RT = [1, 2.32, 4.25, 6.63]
+
+    def modes(d, f, decs, amps, a=.0006):
+        t = T(d)
+        return sum(A * np.sin(2 * np.pi * f * r * t + i) * np.exp(-t / q) for i, (r, q, A) in enumerate(zip(RT, decs, amps)) if f * r < SR * .46) * np.minimum(t / a, 1)
+    ting = lambda f, g=1, q=1, d=.5: mix(d, (0, g, modes(d, f, [.13 * q, .07 * q, .035 * q, .018 * q], [1, .42, .2, .09], .0008)), (0, .05 * g, nb(.02, 3000, 9000, .0004, .002)))
+    # A tone that starts from nothing and swells: glass rubbed with a wet finger
+    sing = lambda d, a, b, p=1.8: (glide(T(d), a, b, d * .4) + .3 * glide(T(d), 2.01 * a, 2 * b, d * .4)) * np.linspace(0, 1, int(d * SR)) ** p * np.minimum((d - T(d)) / .012, 1)
+    lead = lambda d, a, b, dec: .8 * th(d, a, b, .02, dec) + .5 * th(d, 2 * a, 2 * b, .02, dec * .8) + .25 * th(d, 3 * a, 3 * b, .02, dec * .6)
+    clack = lambda g=1: nb(.06, 1400, 8000, .0004, .006) * g
+    # Splinters falling, mostly at first, on the notes of the scale so that it never turns shrill
+    fall = lambda d, k, lo, g=1: [(d * (R.random() ** 1.6), g * (.3 + .7 * R.random()), ting(lo * st(R.choice([0, 2, 4, 7, 9, 12, 14])), 1, .32, .3)) for _ in range(k)]
+    G4, C5, E5, G5, B5, D6 = 392, 523.3, 659.3, 784, 987.8, 1174.7
+
+    for i, p in enumerate(PENT):
+        s[f'draw-{i + 1}'] = mix(.3, (0, .8, ting(1050 * st(p), 1, .5, .28)), (0, .16, clack()))
+    s['select'] = mix(.2, (0, .8, ting(1568, 1, .35, .18)))
+    s['place'] = mix(.5, (0, .8, ting(700, 1, .75)), (0, .7, lead(.16, 190, 105, .035)), (0, .2, clack()))
+    # Set face down: two dull panes laid on lead
+    s['trap-set'] = mix(.42, (0, .6, lead(.2, 160, 100, .04)), (0, .5, ting(G4, 1, .35, .3)), (.07, .35, ting(466, 1, .3, .3)))
+    # Two panes sung towards each other until they ring as one
+    s['fusion'] = mix(1.25, (0, .34, sing(.43, 520, G5)), (0, .2, sing(.43, 1040, G5)), (.1, .04, sweep(.33, [(0, 2500), (.33, 7000)], .4) * np.linspace(0, 1, int(.33 * SR)) ** 2), (.42, .8, ting(G5, 1, 1.5, .8)), (.42, .46, ting(B5, 1, 1.5, .8)), (.42, .4, ting(D6, 1, 1.5, .8)), (.42, .7, lead(.24, 180, 92, .06)), (.5, .14, ting(2350, 1, 1, .6)))
+    # Joker: a music box that runs away with itself, and one wrong note
+    s['joker'] = mix(1.2, *[(.52 * (i / 9) ** .8, .3 + .04 * i, ting(C5 * st([0, 7, 4, 12, 7, 16, 12, 19, 16, 24][i]), 1, .5, .3)) for i in range(10)], (.58, .8, lead(.2, 210, 100, .05)), (.58, .6, ting(G5, 1, 1.1, .6)), (.58, .42, ting(1108.7, 1, 1.1, .6)), (.76, .4, ting(E5 * 2, 1, .8, .4)))
+    # Coins of glass poured from hand to hand
+    s['shuffle'] = mix(1, *[(.012 + .5 * i / 20, .2 + .22 * np.sin(np.pi * i / 20), ting(900 * st([0, 7, 2, 9, 4][i % 5] + (i % 3)), 1, .28, .22)) for i in range(21)], (.62, .6, ting(G5, 1, .7, .35)), (.62, .3, lead(.12, 170, 110, .03)))
+    s['attack'] = mix(.4, (0, .34, sing(.26, 620, 1240, 1.3) * .9), (.02, .1, sweep(.28, [(0, 1800), (.28, 6000)], .4) * np.sin(np.pi * np.linspace(0, 1, int(.28 * SR))) ** 2))
+    s['hit'] = mix(.5, (0, 1, lead(.26, 205, 76, .06)), (0, .5, clack()), (0, .5, ting(932, 1, .34, .3)), (.01, .3, ting(1480, 1, .3, .3)))
+    s['destroy'] = mix(1, (0, .8, nb(.1, 1800, 9500, .0004, .014)), (0, .45, lead(.16, 220, 120, .035)), *[(.02 + a, g * .42, x) for a, g, x in fall(.55, 15, 1320)])
+    s['damage'] = mix(.5, (0, .7, lead(.18, 260, 120, .045)), (0, .4, clack()), (.01, .4, ting(622, 1, .5, .35)), (.05, .3, ting(587, 1, .5, .35)))
+    # Time runs backwards for a moment, then the whole window lights up
+    back = (modes(.3, G5, [.1, .06, .03, .02], [1, .4, .2, .1]) + modes(.3, 1.06 * G5, [.1, .06, .03, .02], [1, .4, .2, .1]))[::-1]
+    s['trap'] = mix(.95, (0, .32, back), (.3, 1, lead(.3, 215, 68, .075)), (.3, .5, ting(622.3, 1, 1.1, .6)), (.3, .44, ting(880, 1, 1.1, .6)), (.3, .4, clack()))
+    # Queen: a hand laid on a ringing glass
+    damped = lambda f: modes(.5, f, [.2, .11, .05, .03], [1, .42, .2, .09]) * np.minimum(1, np.exp(-(T(.5) - .16) / .012))
+    s['cancel'] = mix(.6, (0, .8, damped(D6)), (0, .6, damped(740)), (0, .4, lead(.14, 230, 120, .04)), (.165, .5, lead(.14, 170, 95, .035)), (.165, .2, clack()))
+    # Jack: it skips off one pane after another, each higher
+    s['redirect'] = mix(.75, *[(.085 * i, .5 + .08 * i, ting(C5 * st([0, 4, 7, 12, 16][i]), 1, .45, .3)) for i in range(5)], (0, .5, lead(.12, 220, 130, .03)), (.34, .4, clack()))
+    # King: one clean score across the pane, and it parts
+    s['halve'] = mix(.8, (0, .12, sweep(.16, [(0, 3000), (.16, 6800)], .25) * np.linspace(.3, 1, int(.16 * SR))), (.17, .9, clack()), (.17, .6, ting(B5, 1, .6, .4)), (.17, .5, lead(.16, 230, 120, .04)), (.36, .6, ting(B5 / 2, 1, .8, .4)), (.36, .5, lead(.16, 150, 86, .05)))
+    # Ace: a great bell
+    s['battle-end'] = mix(1.5, (0, 1.1, lead(.4, 210, 70, .1)), (0, .9, ting(293.7, 1, 2.6, 1.3)), (0, .5, ting(440, 1, 2.2, 1.2)), (0, .36, ting(587.3, 1, 1.8, 1)), (0, .35, clack()), (.24, .5, lead(.3, 160, 66, .1)))
+    s['turn'] = mix(.7, (0, .6, ting(G5, 1, .7, .4)), (.12, .8, ting(D6, 1, .9, .5)))
+    s['phase'] = mix(.25, (0, .8, ting(B5, 1, .35, .22)))
+    s['victory'] = mix(2.3, *[(.1 * i, .5 + .05 * i, ting(G4 * st(k), 1, .8, .5)) for i, k in enumerate([0, 4, 7, 12, 16, 19])], *[(.72, g, ting(f, 1, 2.4, 1.4)) for f, g in [(G4, .6), (G5, .6), (B5, .5), (D6, .5), (1568, .3)]], (.72, .8, lead(.3, 200, 84, .1)), *[(.95 + .09 * i, .26 * .9 ** i, ting(1568 * st(k), 1, .6, .35)) for i, k in enumerate([0, 4, 7, 12, 7, 12])])
+    s['defeat'] = mix(2.2, *[(.24 * i, .7, ting(f, 1, 1.3, .7)) for i, f in enumerate([587.3, 523.3, 466.2])], (.76, .9, lead(.4, 160, 66, .11)), (.76, .6, ting(G4 / 2, 1, 2.6, 1.2)), (.76, .5, ting(233.1, 1, 2.6, 1.2)), (.8, .5, nb(.1, 1800, 8000, .0004, .012)), *[(.82 + a, g * .2, x) for a, g, x in fall(.7, 9, 880)])
+    return {k: room(v, .15, .22, 7000) for k, v in s.items()}
+
+
+LOOKS = {'clay': clay, 'paper': paper, 'glass': glass}
 # How loud each sound is next to the others. Often heard means quieter
 LEVEL = {'draw': .5, 'select': .34, 'place': .66, 'trap-set': .56, 'fusion': .85, 'joker': .8, 'shuffle': .5, 'attack': .4, 'hit': .9,
          'destroy': .72, 'damage': .66, 'trap': .9, 'cancel': .78, 'redirect': .7, 'halve': .74, 'battle-end': .95, 'turn': .5, 'phase': .34,

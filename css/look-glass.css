@@ -1,0 +1,244 @@
+/*
+ * The stained glass look: the board, the buttons and the words, leaded together like its cards.
+ * - Everything raised is a pane in a lead frame: a dark line all round, and light running along its inside edge.
+ * - Everything empty is a frame with no glass in it.
+ * - Corners are cut small and square, the way glass is.
+ * - The table is night behind the window: nearly black, with a little green in it, so that only the cards are lit.
+ *
+ * It only dresses what css/styles.css lays out. :where keeps these rules as weak as the ones they stand on,
+ * so a mark like "can attack" still wins. Nothing here moves or blurs, which would cost a phone.
+ */
+@font-face {
+    font-family: 'Metamorphous';
+    src: url('../assets/looks/glass/metamorphous.woff2') format('woff2');
+    font-weight: 300 700;
+    font-display: swap;
+}
+
+:root[data-look="glass"] {
+    --sunflower: #FFC445;
+    --sunflower-light: #FFDB82;
+    --sunflower-shade: #B87A14;
+    --violet: #B79BFF;
+    --violet-light: #D0BCFF;
+    --coral-red: #FF7A88;
+    --berry: #B5305C;
+    --plum: #7B3FA8;
+    --lime: #8BE08A;
+    --turquoise: #4ADBD2;
+    --tangerine: #FF9550;
+    --deep-teal: #0F6664;
+
+    --ink-900: #07090F;
+    --ink-800: #0D1219;
+    --ink-700: #131B25;
+    --ink-600: #1B2835;
+    --ink-500: #27394A;
+    --ink-400: #3C5468;
+    --ink-300: #86A3B8;
+
+    --text: #FFF8E4;
+    --text-soft: #E3ECEE;
+    --text-muted: #B9CBD4;
+    --backdrop: rgba(4, 6, 11, 0.82);
+    --label-fill: rgba(10, 14, 21, 0.9);
+
+    --card-back: url('../assets/looks/glass/cards/back.webp') 0 0 / 100% 100% no-repeat var(--ink-500);
+
+    --font-display: 'Metamorphous', 'Inter', serif;
+
+    /* Lead round a pane, and the light caught just inside it */
+    --lead: 0 0 0 2px #05060B, 0 0 0 3px rgba(178, 190, 222, 0.3);
+    --lit: inset 0 0 0 1px rgba(255, 255, 255, 0.24), inset 0 10px 14px -8px rgba(255, 255, 255, 0.34);
+    --open: inset 0 0 0 2px #05060B, inset 0 0 0 3px rgba(178, 190, 222, 0.24), inset 0 4px 10px 3px rgba(0, 0, 0, 0.45);
+
+    --shadow-card: 0 2px 5px rgba(0, 0, 0, 0.6);
+    --shadow-back: var(--shadow-card);
+    --shadow-hand: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+:where(:root[data-look="glass"]) body {
+    background: radial-gradient(110% 75% at 50% 45%, #163039 0%, var(--ground) 100%) no-repeat var(--ground);
+}
+
+/* The board is a great window frame, with the two sides set in it */
+:where(:root[data-look="glass"]) .board-panel {
+    background: var(--ink-600);
+    border-color: var(--ink-600);
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px rgba(178, 190, 222, 0.28), 0 0 0 3px #05060B, 0 0 0 4px rgba(178, 190, 222, 0.26), 0 12px 24px rgba(0, 0, 0, 0.5);
+}
+
+:where(:root[data-look="glass"]) .field {
+    border-radius: 4px;
+}
+
+:where(:root[data-look="glass"]) .field::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 2px #05060B, inset 0 0 0 3px rgba(178, 190, 222, 0.22);
+}
+
+/* Empty spaces are frames waiting for their glass */
+:where(:root[data-look="glass"]) .monster-space,
+:where(:root[data-look="glass"]) .trap-space {
+    border: 2px solid transparent;
+    border-radius: calc(var(--card-height) * 0.05);
+    background-color: rgba(7, 9, 15, 0.5);
+    background-clip: border-box;
+}
+
+:where(:root[data-look="glass"]) .monster-space:where(:not(:has(.card))),
+:where(:root[data-look="glass"]) .trap-space:where(:not(:has(.card))) {
+    box-shadow: var(--open);
+}
+
+:where(:root[data-look="glass"]) .pile-slot {
+    border: 0;
+    background: rgba(7, 9, 15, 0.5);
+    box-shadow: var(--open);
+}
+
+:where(:root[data-look="glass"]) .pile-layer {
+    border: 0;
+    background: #3A2370;
+    box-shadow: inset 0 0 0 1px rgba(178, 190, 222, 0.4), 0 0 0 1px #05060B;
+}
+
+:where(:root[data-look="glass"]) .pile-layer.top {
+    background: var(--card-back);
+    box-shadow: var(--shadow-card);
+}
+
+/* Cards: the picture is the whole card */
+:where(:root[data-look="glass"]) .card.has-art,
+:where(:root[data-look="glass"]) .fx-chip.has-art {
+    background-color: transparent;
+}
+
+:where(:root[data-look="glass"]) .card {
+    border-radius: calc(var(--card-height) * 0.0515);
+}
+
+:where(:root[data-look="glass"]) .monster-strength,
+:where(:root[data-look="glass"]) .fusion-value {
+    box-shadow: 0 0 0 2px #05060B, 0 0 0 3px var(--card-face), 0 2px 5px 2px rgba(0, 0, 0, 0.5);
+}
+
+:where(:root[data-look="glass"]) .upkeep-badge {
+    box-shadow: var(--lit), var(--lead);
+}
+
+/* Everything you can press is a pane with the light behind it */
+:where(:root[data-look="glass"]) .action-button,
+:where(:root[data-look="glass"]) .icon-button,
+:where(:root[data-look="glass"]) .dialog-button,
+:where(:root[data-look="glass"]) .prompt-button,
+:where(:root[data-look="glass"]) .peek-button,
+:where(:root[data-look="glass"]) .sheet-choice {
+    border-color: transparent;
+    border-radius: 5px;
+    background-clip: border-box;
+    background-origin: border-box;
+    box-shadow: var(--lit), var(--lead);
+}
+
+:where(:root[data-look="glass"]) .dialog-button.primary,
+:where(:root[data-look="glass"]) .prompt-button.primary {
+    box-shadow: var(--lit), var(--lead);
+}
+
+:where(:root[data-look="glass"]) .action-button:disabled,
+:where(:root[data-look="glass"]) .icon-button:disabled {
+    background: rgba(7, 9, 15, 0.5);
+    box-shadow: var(--open);
+}
+
+/* Pressed: it gives a hair and no more. Only its size changes, so nothing is laid out again */
+:where(:root[data-look="glass"]) .action-button:active:not(:disabled),
+:where(:root[data-look="glass"]) .icon-button:active:not(:disabled),
+:where(:root[data-look="glass"]) .dialog-button:active:not(:disabled),
+:where(:root[data-look="glass"]) .prompt-button:active:not(:disabled) {
+    scale: 0.975;
+}
+
+/* Trays that hold choices are empty frames; the one that is picked has its glass in */
+:where(:root[data-look="glass"]) .phase-steps,
+:where(:root[data-look="glass"]) .choice-options {
+    border-radius: 6px;
+    background: rgba(7, 9, 15, 0.55);
+    box-shadow: var(--open);
+}
+
+:where(:root[data-look="glass"]) .phase-steps li,
+:where(:root[data-look="glass"]) .choice span { border-radius: 4px; }
+
+:where(:root[data-look="glass"]) .phase-steps li[aria-current="step"],
+:where(:root[data-look="glass"]) .choice input:checked + span {
+    box-shadow: var(--lit);
+}
+
+:where(:root[data-look="glass"]) .mode-body {
+    border-radius: 6px;
+}
+
+:where(:root[data-look="glass"]) .mode input:checked + .mode-body {
+    box-shadow: var(--lit), var(--lead);
+}
+
+:where(:root[data-look="glass"]) .welcome-monsters img {
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6);
+}
+
+/* Panels and notices: one wide pane in a double frame */
+:where(:root[data-look="glass"]) .modal-dialog,
+:where(:root[data-look="glass"]) .game-over-pop {
+    border: 3px solid var(--ink-500);
+    outline: 0;
+    border-radius: 8px;
+    box-shadow: 0 0 0 3px #05060B, 0 0 0 4px rgba(178, 190, 222, 0.3), 0 16px 32px rgba(0, 0, 0, 0.55);
+}
+
+:where(:root[data-look="glass"]) .fx-banner {
+    border-radius: 6px;
+    background: var(--surface);
+    outline: 0;
+    box-shadow: var(--lit), var(--lead), 0 8px 18px rgba(0, 0, 0, 0.5);
+}
+
+:where(:root[data-look="glass"]) .prompt-panel,
+:where(:root[data-look="glass"]) .attack-preview,
+:where(:root[data-look="glass"]) .game-menu {
+    border-radius: 7px;
+}
+
+:where(:root[data-look="glass"]) .input-group input[type="text"] {
+    border-color: transparent;
+    border-radius: 5px;
+    background: rgba(7, 9, 15, 0.55);
+    box-shadow: var(--open);
+}
+
+/* Health: a ring of glass */
+:where(:root[data-look="glass"]) .crest-dots { display: none; }
+:where(:root[data-look="glass"]) .crest-fill { stroke-width: 11; stroke-linecap: butt; }
+
+:where(:root[data-look="glass"]) .crest {
+    box-shadow: 0 0 0 2px #05060B, 0 0 0 3px rgba(178, 190, 222, 0.3);
+}
+
+@media (max-width: 900px) and (min-height: 540px) {
+    :where(:root[data-look="glass"]) .field { border-radius: 0; }
+    :where(:root[data-look="glass"]) .crest { box-shadow: none; }
+
+    :where(:root[data-look="glass"]) .crest-group::after {
+        height: 10px;
+        border-radius: 1px;
+        box-shadow: inset 0 3px 3px -1px rgba(255, 255, 255, 0.4), 0 0 0 2px var(--outline);
+    }
+
+    /* The pane stands on the foot of the screen */
+    :where(:root[data-look="glass"]) .prompt-panel.sheet { border-radius: 8px 8px 0 0; }
+}

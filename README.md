@@ -101,7 +101,7 @@ The code is organized into modular components:
 - `css/styles.css`: Game styling
 - `js/constants.js`: Game constants and enums
 - `js/utils.js`: Utility functions
-- `js/looks.js`, and a `js/look-*.js` and `css/look-*.css` for both clay and cut paper: how the game looks, sounds and moves. Everything a look brings is in its own files, and its pictures and sounds in `assets/looks/`
+- `js/looks.js`, and a `js/look-*.js` and `css/look-*.css` for each of clay, cut paper and stained glass: how the game looks, sounds and moves. Everything a look brings is in its own files, and its pictures and sounds in `assets/looks/`
 - `js/art.js`: finds the picture of a card in the look that is on, and fetches the ones that may turn up soon. Each suit has its own family of nine monsters that grow meaner with their number, and every pair of monsters that can fuse has a picture that shows both
 - `tools/cards/make.js`: paints those pictures (`tools/cards/`)
 - `js/card.js`: Card class implementation
