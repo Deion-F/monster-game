@@ -15,8 +15,10 @@ Monster Card Battle is a 2-player strategic card game where each player tries to
 
 - Responsive design for both desktop and mobile play
 - The board fills the screen: each player's hand fans out from a corner, with large health crests in the opposite corners
-- Three themes, clay, cut paper and stained glass, each with its own cards, board, sounds and motion. Pick one under Change setup on the start screen or in the menu, also in the middle of a game
-- Start screen with the player's progress: favorite card (the monster they play most), furthest fight (the toughest bot level they have beaten), wins, matches, best streak and the Monster Book. Play starts a match set up like the last one; a first visit plays against Easy
+- Three themes, clay, cut paper and stained glass, each with its own cards, board, sounds and motion. Pick one on the start screen or in the menu, also in the middle of a game
+- Runs, the main way to play: nine fights with a deck of your own that starts small and weak. Before each fight you pick one of three enemies (18 in six themes, each with a strength and a weakness), seeing its cards, its trinkets and its rewards. Win cards and trinkets (26 small buffs that are always on and add up to a build). Three losses end the run; it is saved between fights
+- Practice match: the classic match with one shared deck against any bot level, or any kind of enemy at any strength with a deck of your choice
+- Start screen with the player's progress: favorite card (the monster they play most), furthest fight of a run, wins, matches, best streak and the Monster Book
 - Monster Book: all 576 fusions, a page for each monster that can lead one. Fusions you made have a gold edge, ones the bot made are seen, the rest are dark
 - Recap after each match: its new fusions, the record on that level and the page that is nearest to being finished
 - Progress is saved in the browser, on that device only
@@ -36,7 +38,7 @@ Monster Card Battle is a 2-player strategic card game where each player tries to
 ## How to Play
 
 1. Open `index.html` in a web browser
-2. Press Play for a match against the bot, or Change setup to pick Vs Bot, Pass & Play or Tabletop, the names, the bot's level and the theme
+2. Press Start a run, or pick Practice match or Two players (Pass & Play or Tabletop)
 3. Follow the on-screen tutorial or jump right into gameplay
 4. Take turns drawing cards, summoning monsters, setting traps, and attacking your opponent
 5. Reduce your opponent's health to zero to win!

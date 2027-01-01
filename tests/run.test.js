@@ -94,7 +94,7 @@ describe('a run', () => {
         }
     });
 
-    test('a win brings a reward, then room to leave two cards behind, then the next fight', () => {
+    test('a win brings two rewards, then room to leave two cards behind, then the next fight', () => {
         const { Run } = open();
         climb(Run, 0);
         Run.fight(1);
@@ -106,6 +106,8 @@ describe('a run', () => {
         const at = Run.now.options[1].rewards.findIndex(r => r.cards);
         const won = Run.now.options[1].rewards[at].cards;
         Run.takeReward(at);
+        assert.equal(Run.now.stage, 'reward', 'two of the three are yours');
+        Run.takeReward(null);
         assert.equal(Run.now.stage, 'drop');
         assert.equal(Run.now.deck.length, before + won.length);
         Run.drop(['2♥', '2♦', '3♥']);
@@ -115,7 +117,7 @@ describe('a run', () => {
         assert.equal(Run.now.stage, 'choose');
     });
 
-    test('a Tough enemy has more health and a trinket more, and gives two rewards', () => {
+    test('a Tough enemy has more health and a trinket more, and gives all three rewards', () => {
         const { Run, ENEMIES, LADDER } = open(3);
         climb(Run, 3);
         const at = Run.now.options.findIndex(o => o.tough);
@@ -129,7 +131,16 @@ describe('a run', () => {
         Run.takeReward(0); // the same one again is not a second reward
         assert.equal(Run.now.stage, 'reward');
         Run.takeReward(1);
+        assert.equal(Run.now.stage, 'reward');
+        Run.takeReward(2);
         assert.equal(Run.now.stage, 'drop');
+    });
+
+    test('the last fights bring enemies with more trinkets than their own', () => {
+        const { Run, ENEMIES, LADDER } = open(5);
+        climb(Run, 8);
+        assert.equal(LADDER[8].extra, 2);
+        Run.now.options.forEach(o => assert.equal(o.trinkets.length, ENEMIES[o.enemy].trinkets.length + 2 + (o.tough ? 1 : 0)));
     });
 
     test('a loss costs a life and you choose again, a draw costs nothing, the third loss ends it', () => {

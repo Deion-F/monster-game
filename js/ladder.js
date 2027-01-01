@@ -170,14 +170,14 @@ const Ladder = (() => {
             words.append(icons);
         }
         head.append(face, words);
-        if (option.tough) head.append(make('span', 'enemy-tough', 'Tough: take two rewards'));
+        if (option.tough) head.append(make('span', 'enemy-tough', 'Tough: take all three'));
         panel.append(head, Kit.traits(enemy.theme));
 
         const cards = make('div', 'enemy-part');
         cards.append(make('h4', '', `Its deck · ${readCards(enemy.deck).length}`), Kit.cards(readCards(enemy.deck)));
         panel.append(cards);
         const win = make('div', 'enemy-part enemy-win');
-        win.append(make('h4', '', option.tough ? 'Beat it and take two' : 'Beat it and take one'),
+        win.append(make('h4', '', option.tough ? 'Beat it and take all three' : 'Beat it and take two'),
             ...option.rewards.filter(r => r.trinket).map(r => reward(r, 'div')));
         const packs = make('div', 'enemy-packs');
         packs.append(...option.rewards.filter(r => r.cards).map(r => reward(r, 'div')));
@@ -197,7 +197,9 @@ const Ladder = (() => {
     function renderReward(run) {
         const option = run.options[run.picked];
         const left = option.rewards.filter(r => !r.taken);
-        top(run, run.picks > 1 ? `Take ${run.picks} rewards` : 'Take your reward', `You beat ${ENEMIES[option.enemy].name}.`);
+        const all = run.picks >= left.length;
+        const title = left.length < option.rewards.length ? 'Take one more' : all ? 'Take all three' : 'Take two of these';
+        top(run, title, `You beat ${ENEMIES[option.enemy].name}.`);
         const list = make('div', 'run-choices');
         option.rewards.forEach((r, i) => {
             if (r.taken) return;
@@ -206,7 +208,9 @@ const Ladder = (() => {
             list.appendChild(el);
         });
         $('run-body').replaceChildren(list);
-        foot(pack(run), button(left.length === option.rewards.length ? 'Take nothing' : 'That is enough', () => { Run.takeReward(null); next(); }));
+        const takeAll = () => { option.rewards.forEach((r, i) => { if (!r.taken) Run.takeReward(i); }); next(); };
+        foot(pack(run), button(left.length === option.rewards.length ? 'Take nothing' : 'That is enough', () => { Run.takeReward(null); next(); }),
+            ...(all ? [button('Take them all', takeAll, 'primary')] : []));
     }
 
     function renderDrop(run) {

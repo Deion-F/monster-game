@@ -146,6 +146,8 @@ class Game {
 
         this.currentPhase = PHASES.DRAW;
         this.ui.updateTurnAndPhase();
+        this.tire();
+        if (this.gameOver) return;
         this.handleDrawPhase();
     }
 
@@ -224,6 +226,23 @@ class Game {
         this.bot.takeDamage(damage);
         this.ui.addLogMessage(`The deck ran out and was reshuffled. Both players take ${damage} damage`);
         this.ui.announcePlay(null, `Deck reshuffled: both players take ${damage}`, [], 'danger');
+        this.ui.updateGameState();
+        this.checkForGameOver();
+    }
+
+    /**
+     * With decks of their own, two careful sides could go on for ever. So late in the match every turn tires
+     * the player whose turn it is, more and more.
+     */
+    tire() {
+        const late = this.turnCounter - GAME_SETTINGS.TIRED_AFTER;
+        if (!this.ownDecks || late <= 0) return;
+        const player = this.currentPlayer;
+        const damage = Math.ceil(late / 2);
+        player.takeDamage(damage);
+        const you = player === this.player;
+        this.ui.addLogMessage(`The long match tires ${you ? 'you' : player.name}: ${damage} damage`);
+        this.ui.announcePlay(null, `${you ? 'You are' : `${player.name} is`} tired: ${damage} damage`, [], 'danger');
         this.ui.updateGameState();
         this.checkForGameOver();
     }
@@ -863,12 +882,14 @@ class Game {
     }
 
     /**
-     * Draw the card a trinket gives, if the player has it and it hasn't worked yet this turn. A full hand draws nothing.
+     * Draw what a trinket gives (one card, or its amount), if the player has it and it hasn't worked yet this turn. A full hand draws nothing.
      */
     trinketDraw(player, id) {
         if (!player.has(id) || player.fired.has(id) || player.hand.length >= GAME_SETTINGS.MAX_HAND_SIZE) return;
         if (id !== 'marrow') player.fired.add(id); // Marrow bone works for every big monster
-        if (player.drawCards(player.deck, 1).length > 0) this.trinketWorks(player, id, 'draws a card');
+        const room = GAME_SETTINGS.MAX_HAND_SIZE - player.hand.length;
+        const drawn = player.drawCards(player.deck, Math.min(room, TRINKETS[id].amount || 1)).length;
+        if (drawn > 0) this.trinketWorks(player, id, `draws ${drawn === 1 ? 'a card' : countCards(drawn)}`);
     }
 
     trinketsAfterAttack(attacker, attackingCard, targetPlayer, targetCard, result) {

@@ -74,7 +74,7 @@ const ENEMIES = {
         deck: { spades: '2 3 3 4 4 5 5 J K Q', clubs: '2 4', hearts: '3 5', diamonds: '3 A' },
         packs: ['J♠ 6♠', 'K♠ 6♠', 'Q♠ 7♠'] },
     court: { name: 'Drowned Court', theme: 'sea', tier: 2, face: '8♠', trinkets: ['barb'],
-        deck: { spades: '3 4 4 5 5 6 6 7 J K Q', clubs: '4 5 K', hearts: '4 6 J', diamonds: '5 A' },
+        deck: { spades: '3 4 4 5 5 6 6 7 J K Q', clubs: '4 5 5', hearts: '4 6 J', diamonds: '5 A' },
         packs: ['J♠ Q♠ 7♠', 'K♠ J♠ 6♠'] },
     undertow: { name: 'The Undertow', theme: 'sea', tier: 3, face: '10♠', trinkets: ['barb', 'salvage', 'double'],
         deck: { spades: '4 5 5 6 6 6 7 7 8 J J K K Q', clubs: '5 6 K', hearts: '5 6 J', diamonds: '6 A' },
@@ -87,7 +87,7 @@ const ENEMIES = {
         deck: { clubs: '3 3 4 4 5 6', hearts: '3 4 4 5 6 J', diamonds: '3 4 4 5 K', spades: '3 4 4 6' },
         packs: ['4♥ 4♣ 4♠ 6♦', '7♦ 6♣ J♦'] },
     endless: { name: 'The Endless Brood', theme: 'brood', tier: 3, face: '3♠', trinkets: ['nest', 'runts', 'pack'],
-        deck: { clubs: '4 4 4 5 6 7', hearts: '4 4 5 6 7 J', diamonds: '4 4 5 6 7 K', spades: '4 4 5 6 7 Q' },
+        deck: { clubs: '4 4 4 7 7 J', hearts: '4 4 4 7 J', diamonds: '4 4 4 7 K', spades: '4 4 7 Q' },
         packs: ['4♥ 4♣ 4♠ 4♦', '7♣ 7♥'] },
 
     calves: { name: 'Clumsy Calves', theme: 'giants', tier: 1, face: '8♣', trinkets: [],
@@ -97,7 +97,7 @@ const ENEMIES = {
         deck: { clubs: '3 4 5 6 8 9', hearts: '4 5 6 8', diamonds: '3 5 6 9 K', spades: '4 5 7 J' },
         packs: ['9♥ 6♥ 5♥', '9♦ 7♦ 3♦'] },
     colossus: { name: 'The Colossus', theme: 'giants', tier: 3, face: '10♣', trinkets: ['altar', 'marrow', 'tread'],
-        deck: { clubs: '4 5 6 7 9', hearts: '4 5 6 8 10', diamonds: '4 5 6 9 K', spades: '5 6 7 8 J K' },
+        deck: { clubs: '5 6 7 8 10', hearts: '5 6 7 8 J', diamonds: '5 6 7 9 K K', spades: '6 7 8 J K' },
         packs: ['10♠ 9♠', '10♥ 7♥ 5♥'] }
 };
 

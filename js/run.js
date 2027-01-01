@@ -12,10 +12,10 @@ const LADDER = [
     { tier: 1, health: 24, level: 'easy', brain: { noise: 9, mistakeRate: 0.25, forgetTrap: 0.25 } },
     { tier: 2, health: 24, level: 'medium', brain: { noise: 8, mistakeRate: 0.12 } },
     { tier: 2, health: 27, level: 'medium' },
-    { tier: 2, health: 30, level: 'medium', brain: { noise: 2, mistakeRate: 0.02 } },
+    { tier: 2, health: 30, extra: 1, level: 'medium', brain: { noise: 2, mistakeRate: 0.02 } },
     { tier: 3, health: 33, level: 'hard', brain: { noise: 4, mistakeRate: 0.03 } },
-    { tier: 3, health: 36, level: 'hard', brain: { noise: 2 } },
-    { tier: 3, health: 40, level: 'hard' }
+    { tier: 3, health: 35, extra: 1, level: 'hard', brain: { noise: 2 } },
+    { tier: 3, health: 37, extra: 2, level: 'hard' }
 ];
 
 const RUN_SETTINGS = {
@@ -24,6 +24,7 @@ const RUN_SETTINGS = {
     OPTIONS: 3,        // enemies to choose from
     TOUGH_FROM: 2,     // fights (counted from 0) from which one of them is Tough
     TOUGH_HEALTH: 6,
+    PICKS: 2,          // rewards to take after a win; a Tough one gives one more
     DROPS: 2,          // cards you may leave behind after a win
     MIN_DECK: 14
 };
@@ -135,16 +136,16 @@ const Run = (() => {
     }
 
     function optionsFor(run) {
-        const { tier } = LADDER[run.fight];
+        const { tier, extra = 0 } = LADDER[run.fight];
         const fresh = shuffled(Object.keys(ENEMIES).filter(id => ENEMIES[id].tier === tier && !run.beaten.includes(id)));
         const options = fresh.slice(0, RUN_SETTINGS.OPTIONS).map(enemy => ({
             enemy, tough: false, trinkets: [...ENEMIES[enemy].trinkets], rewards: rewardsOf(ENEMIES[enemy], run.trinkets)
         }));
-        if (run.fight >= RUN_SETTINGS.TOUGH_FROM) {
-            const tough = options[Math.floor(Math.random() * options.length)];
-            tough.tough = true;
-            tough.trinkets.push(...loose(ENEMIES[tough.enemy].theme, tough.trinkets).slice(0, 1));
-        }
+        if (run.fight >= RUN_SETTINGS.TOUGH_FROM) options[Math.floor(Math.random() * options.length)].tough = true;
+        options.forEach(o => {
+            const more = [...loose(ENEMIES[o.enemy].theme, o.trinkets), ...loose(null, o.trinkets)];
+            o.trinkets.push(...more.slice(0, extra + (o.tough ? 1 : 0)));
+        });
         return options;
     }
 
@@ -195,7 +196,7 @@ const Run = (() => {
         if (winner === 'player') {
             run.beaten.push(option.enemy);
             record.best = Math.max(record.best, run.fight + 1);
-            run.picks = option.tough ? 2 : 1;
+            run.picks = RUN_SETTINGS.PICKS + (option.tough ? 1 : 0);
             run.stage = 'reward';
             if (run.fight === LADDER.length - 1) {
                 record.wins++;

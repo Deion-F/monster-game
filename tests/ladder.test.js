@@ -83,8 +83,11 @@ describe('A run on the screen', { skip }, () => {
         page.click('#new-game');
         const rewards = plain(run(page).options[0].rewards);
         const pack = rewards.findIndex(r => r.cards);
+        assert.equal(text(page, '#run-title'), 'Take two of these');
         page.$$('.run-choice')[pack].click();
         assert.equal(run(page).deck.length, deck.length + rewards[pack].cards.length);
+        assert.equal(page.$$('.run-choice').length, 2, 'the pack is gone, one of the others is still to come');
+        press(page, 'That is enough');
 
         const cells = () => page.$$('.drop-card');
         cells()[0].click();

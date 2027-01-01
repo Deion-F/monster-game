@@ -143,6 +143,7 @@ if (require.main === module) (async () => {
     const number = Number(args.find(a => /^\d+$/.test(a))) || null;
     const skill = option('skill', 'casual');
     const box = load(Number(option('seed', 1)));
+    box.read(option('try', '0')); // other numbers for this run only, e.g. --try="TRINKETS.ember.amount=2"
     const percent = (a, b) => `${Math.round((100 * a) / Math.max(1, b))}%`;
     if (args[0] === 'build') {
         const tier = Number(option('tier', 3));

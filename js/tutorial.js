@@ -15,6 +15,21 @@ class TutorialManager {
         // Create tutorial pages
         this.pages = [
             {
+                title: "Runs",
+                content: `
+                    <p>A run is nine fights, each harder than the last. You start with a small, weak deck and one trinket, and build from there.</p>
+                    <ul>
+                        <li>Before each fight, pick one of three enemies. You see its cards, its trinkets, what it is good and bad at, and what you can win</li>
+                        <li>Win and take two of its three rewards, or all three from a Tough enemy. Then leave up to two weak cards behind</li>
+                        <li>Trinkets always work, and they add up: look for ones that help each other</li>
+                        <li>You and your enemy each draw from your own deck. Your health is full at the start of every fight</li>
+                        <li>From turn 31 a match tires you both: each turn costs whoever plays it a little health, and more as it goes on</li>
+                        <li>Lose three fights and the run is over. It is saved between fights, so you can stop and come back</li>
+                    </ul>
+                    <p>Want to try something out? Practice match on the start screen has every kind of enemy, at any strength.</p>
+                `
+            },
+            {
                 title: "Game Overview",
                 content: `
                     <p>Welcome to Monster Card Battle, a strategic card game where you must defeat your opponent by reducing their health to zero.</p>
@@ -23,7 +38,7 @@ class TutorialManager {
                     <ul>
                         <li>Each player has 3 Monster Spaces (for summoning monsters)</li>
                         <li>Each player has 3 Trap Spaces (for setting traps face-down)</li>
-                        <li>Players draw from the same deck</li>
+                        <li>Players draw from the same deck, except in a run</li>
                         <li>The ground on your side takes after your monsters: hearts burn, diamonds bring stone and crystal, clubs grow wild and spades flood it. It is only for looks and changes no strength</li>
                         <li>Used/destroyed cards go to a shared Discard Pile</li>
                         <li>When the deck runs out, the discard pile is shuffled into a new deck</li>

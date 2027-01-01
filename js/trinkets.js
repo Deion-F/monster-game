@@ -34,14 +34,14 @@ const TRINKETS = {
     double: { name: 'Double net', theme: 'sea', text: 'You can use two traps of the same type in a turn.' },
 
     // Brood: many small monsters
-    pack: { name: 'Pack call', theme: 'brood', amount: 1, text: 'While you have 3 monsters on the field, each has +{n} strength.' },
-    runts: { name: 'Small but fierce', theme: 'brood', amount: 1, text: 'Your 2s, 3s and 4s have +{n} strength.' },
+    pack: { name: 'Pack call', theme: 'brood', amount: 2, text: 'While you have 3 monsters on the field, each has +{n} strength.' },
+    runts: { name: 'Small but fierce', theme: 'brood', amount: 2, text: 'Your 2s, 3s and 4s have +{n} strength.' },
     nest: { name: 'Warm nest', theme: 'brood', text: 'The first time a 2, 3 or 4 of yours is destroyed each turn, draw a card.' },
 
     // Giants: the 8s, 9s and 10s
     altar: { name: 'Old altar', theme: 'giants', amount: 1, text: 'Your big monsters need {n} less in sacrifices.' },
-    marrow: { name: 'Marrow bone', theme: 'giants', text: 'When you summon a big monster, draw a card.' },
-    tread: { name: 'Heavy tread', theme: 'giants', amount: 2, text: 'When your big monster wins a battle, it deals {n} more damage.' },
+    marrow: { name: 'Marrow bone', theme: 'giants', amount: 2, text: 'When you summon a big monster, draw {n} cards.' },
+    tread: { name: 'Heavy tread', theme: 'giants', amount: 4, text: 'When your big monster wins a battle, it deals {n} more damage.' },
 
     // Found anywhere
     pocket: { name: 'Deep pocket', theme: null, amount: 1, text: 'Start each match with one more card.' },

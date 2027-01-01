@@ -39,6 +39,25 @@ describe('own decks', () => {
         assert.equal(m.bot.health, 40);
         assert.equal(m.bot.hand.length, 5);
     });
+
+    test('late in the match each turn costs its player more health, but not with one shared deck', () => {
+        const late = (m, turn) => {
+            m.game.turnCounter = turn;
+            m.game.currentPlayer = m.you;
+            m.game.tire();
+            return m.you.health;
+        };
+        assert.equal(late(wear([]), 30), 40);
+        assert.equal(late(wear([]), 31), 39);
+        assert.equal(late(wear([]), 36), 37);
+        assert.equal(late(createMatch(), 90), 40);
+        const last = wear([]);
+        last.you.health = 1;
+        last.game.turnCounter = 33;
+        last.game.currentPlayer = last.you;
+        last.game.startTurn();
+        assert.equal(last.game.gameOver, true);
+    });
 });
 
 describe('trinkets that add strength', () => {
@@ -51,9 +70,9 @@ describe('trinkets that add strength', () => {
 
     test('small monsters count for more, and a fusion keeps what both parts bring', () => {
         const m = wear(['runts', 'strain']);
-        assert.equal(strength(m, m.field(m.you, 0, '4♥')), 5);
-        assert.equal(strength(m, m.fusion(m.you, 1, '4♦', '3♦')), 11); // 5 + 4, and 2 for one suit
-        assert.equal(strength(m, m.fusion(m.you, 2, '6♦', '3♣')), 10); // 6 + 4
+        assert.equal(strength(m, m.field(m.you, 0, '4♥')), 6);
+        assert.equal(strength(m, m.fusion(m.you, 1, '4♦', '3♦')), 13); // 6 + 5, and 2 for one suit
+        assert.equal(strength(m, m.fusion(m.you, 2, '6♦', '3♣')), 11); // 6 + 5
     });
 
     test('Pack call works while the field is full', () => {
@@ -62,7 +81,7 @@ describe('trinkets that add strength', () => {
         m.field(m.you, 1, '6♥');
         assert.equal(strength(m, first), 5);
         m.field(m.you, 2, '7♥');
-        assert.equal(strength(m, first), 6);
+        assert.equal(strength(m, first), 7);
     });
 
     test('War drum is for the first attack of the turn', async () => {
@@ -101,12 +120,12 @@ describe('trinkets that do something', () => {
         }
     });
 
-    test('Marrow bone draws a card for each big monster, and the summon then stands', () => {
+    test('Marrow bone draws two cards for each big monster, and the summon then stands', () => {
         const m = wear(['marrow']);
         const [big, three, five] = m.hand(m.you, '8♥', '3♦', '5♦');
         m.turn(m.you, 'Setup');
         m.game.playBigMonster(big, 0, [three, five]);
-        assert.equal(m.you.hand.length, 1);
+        assert.equal(m.you.hand.length, 2);
         assert.equal(m.game.canUndo(), false);
     });
 
@@ -193,6 +212,6 @@ describe('trinkets that do something', () => {
     test('Heavy tread hurts more when a big monster wins', async () => {
         const m = wear(['tread']);
         await attack(m, '9♥', '5♣');
-        assert.equal(m.bot.health, 34);
+        assert.equal(m.bot.health, 32);
     });
 });

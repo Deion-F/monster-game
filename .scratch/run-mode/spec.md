@@ -4,8 +4,8 @@ Main goal: cool, interesting combos, and enemies with a clear strength and weakn
 
 ## The run
 - 9 fights. Each round you pick one of three enemies. You see its cards, its trinkets, what it is good and bad at, and its three possible rewards.
-- Win and you take one of those three rewards: a pack of cards or a trinket. Then you may leave up to two cards behind, so the deck stays sharp.
-- From fight 3, one of the three enemies is marked Tough: one step stronger, and you take two rewards.
+- Win and you take two of those three rewards: packs of cards or trinkets. Then you may leave up to two cards behind, so the deck stays sharp.
+- From fight 3, one of the three enemies is marked Tough: one step stronger, and you take all three rewards.
 - You have 3 lives for the run. A loss costs one and you choose again. Health is full at the start of every fight.
 - You start with the starter deck and pick one of three trinkets, so a build starts taking shape in fight 1.
 - You and each enemy draw from your own deck and discard pile.
@@ -21,7 +21,9 @@ Main goal: cool, interesting combos, and enemies with a clear strength and weakn
 | 4 to 6 | 4 to 8, three to six traps | one or two | like Medium: plans ahead, odd mistake |
 | 7 to 9 | 5 to 10, up to eight traps | three that work together | like Hard: no slips |
 
-Enemy health also climbs fight by fight.
+Enemy health climbs from 18 to 37, and the enemies of fights 6, 8 and 9 wear one or two trinkets more than their own.
+
+From turn 31, each turn costs whoever plays it health: 1, 1, 2, 2, 3 and so on. Two careful decks could otherwise go on for over a hundred turns.
 
 ## Trinkets
 
@@ -52,21 +54,21 @@ Enemy health also climbs fight by fight.
 - **Double net:** You can use two traps of the same type in a turn.
 
 ### Swarm
-- **Pack call:** While you have 3 monsters on the field, each has +1 strength.
-- **Small but fierce:** Your 2s, 3s and 4s have +1 strength.
+- **Pack call:** While you have 3 monsters on the field, each has +2 strength.
+- **Small but fierce:** Your 2s, 3s and 4s have +2 strength.
 - **Warm nest:** The first time a 2, 3 or 4 of yours is destroyed each turn, draw a card.
 
 ### Big monsters
-- **Old altar:** Your big monsters need 1 less in sacrifices, so an 8 needs monsters totaling 7.
-- **Marrow bone:** When you summon a big monster, draw a card.
-- **Heavy tread:** When your big monster wins a battle, it deals 2 more damage.
+- **Old altar:** Your big monsters need 1 less in sacrifices.
+- **Marrow bone:** When you summon a big monster, draw 2 cards.
+- **Heavy tread:** When your big monster wins a battle, it deals 4 more damage.
 
 ### Any enemy
 - **Deep pocket:** Start each match with one more card.
 - **Old bandage:** You have 6 more health.
 
 ## Builds that should click
-- **Little giants:** Small but fierce + Twin seeds + Binding thread. Fuse 4 with 4 for 10 instead of 8, and keep it for free.
+- **Little giants:** Small but fierce + Twin seeds + Binding thread. Fuse 4 with 4 for 12 instead of 8, and keep it for free.
 - **One suit:** a suit charm + Pure strain. 7♣ with 6♣ becomes 17 instead of 13.
 - **Trap engine:** Hair trigger + Salvage net + Barbed hook + Double net. Every trap hurts them and pays for itself.
 - **The wall:** Stone skin + Thorn collar + Healing spring + Kings. They hurt themselves on you while you heal.
@@ -79,44 +81,44 @@ Enemy health also climbs fight by fight.
 ### Aggressive
 - Strength: Attacks every turn and hits your health early
 - Weakness: Few traps. One strong wall stops it, and its hand runs dry
-- **Spark Imps** (fights 1 to 3): 2♥ 2♥ 3♥ 3♥ 4♥ 4♥ 5♥ 5♥ 5♥ 6♥  2♣ 3♣ 4♣  3♠ 4♠  K♦. Trinkets: none. Card packs: 6♥ 5♥ or 7♥
-- **Ember Pack** (fights 4 to 6): 3♥ 4♥ 4♥ 5♥ 5♥ 6♥ 6♥ 6♥ 7♥ 7♥ 8♥ J♥  4♣ 5♣ 6♣  5♠ 6♠ K♠  4♦ A♦. Trinkets: War drum. Card packs: 7♥ 6♥ or 7♥ J♥
-- **The Wildfire** (fights 7 to 9): 4♥ 5♥ 5♥ 6♥ 6♥ 6♥ 7♥ 7♥ 7♥ 7♥ 8♥ 9♥ J♥ K♥  6♣ 7♣  6♠ 7♠ J♠  6♦ K♦. Trinkets: Ember charm, War drum, Long fang. Card packs: 7♥ 7♥ 6♥ or 9♥ 7♥
+- **Spark Imps** (fights 1 to 3): 2♥ 2♥ 3♥ 3♥ 4♥ 4♥ 5♥ 5♥ 5♥ 6♥  2♣ 3♣ 4♣  3♠ 4♠  K♦. Trinkets: none. Card packs: 6♥ 6♥ or 7♥ 5♥
+- **Ember Pack** (fights 4 to 6): 3♥ 3♥ 4♥ 4♥ 5♥ 5♥ 6♥ 6♥ 7♥ 7♥ J♥  4♣ 5♣  4♠ 5♠ K♠  4♦ A♦. Trinkets: War drum. Card packs: 7♥ 7♥ 6♥ or 8♥ 7♥ J♥
+- **The Wildfire** (fights 7 to 9): 4♥ 5♥ 5♥ 5♥ 6♥ 6♥ 6♥ 7♥ 7♥ 7♥ 8♥ J♥ K♥  5♣ 6♣  5♠ 7♠ J♠  6♦ K♦. Trinkets: Ember charm, War drum, Long fang. Card packs: 7♥ 7♥ 6♥ or 9♥ 7♥
 
 ### Staller
 - Strength: Halves, blocks and heals while it builds a wall
 - Weakness: Slow to attack, so you have time to fuse. Queens cancel its traps
-- **Pebble Watch** (fights 1 to 3): 2♦ 3♦ 3♦ 4♦ 4♦ 5♦ 5♦ 6♦ K♦ K♦ A♦  2♣ 3♣  3♥ 4♥  K♠. Trinkets: none. Card packs: K♦ or 6♦ 5♦
-- **Crystal Wall** (fights 4 to 6): 3♦ 4♦ 5♦ 5♦ 6♦ 6♦ 7♦ 7♦ 8♦ K♦ K♦ A♦ J♦  4♣ 5♣ K♣  4♥ 6♥  5♠ A♠. Trinkets: Stone skin. Card packs: K♦ A♦ or 8♦ 6♦
-- **The Mountain** (fights 7 to 9): 4♦ 5♦ 6♦ 6♦ 7♦ 7♦ 7♦ 8♦ 9♦ 10♦ K♦ K♦ K♦ A♦  6♣ 7♣ J♣  6♥ Q♥  7♠ K♠ A♠. Trinkets: Stone skin, Thorn collar, Healing spring. Card packs: K♦ K♦ or 10♦ 7♦
+- **Pebble Watch** (fights 1 to 3): 2♦ 3♦ 3♦ 4♦ 4♦ 5♦ 5♦ 6♦ K♦ A♦  2♣ 3♣  3♥ 4♥  3♠ K♠. Trinkets: none. Card packs: K♦ 6♦ or 7♦ 6♦
+- **Crystal Wall** (fights 4 to 6): 3♦ 4♦ 5♦ 5♦ 6♦ 6♦ 7♦ 8♦ K♦ K♦ A♦  4♣ 5♣ 5♣  4♥ 6♥  4♠ K♠. Trinkets: Stone skin. Card packs: K♦ A♦ 7♦ or 8♦ 7♦ 6♦
+- **The Mountain** (fights 7 to 9): 4♦ 5♦ 6♦ 6♦ 6♦ 7♦ 7♦ 8♦ 9♦ K♦ K♦ A♦  5♣ 6♣ J♣  5♥ 6♥ Q♥  5♠ 7♠ K♠. Trinkets: Stone skin, Thorn collar, Healing spring. Card packs: K♦ K♦ 7♦ or 10♦ 7♦ 7♦
 
 ### Fusion heavy
 - Strength: Fuses early into monsters bigger than yours
 - Weakness: Upkeep eats its hand. Halve or redirect one big attack and it falls apart
-- **Sprout Circle** (fights 1 to 3): 2♣ 2♣ 3♣ 3♣ 4♣ 4♣ 5♣ 5♣ 6♣  2♥ 3♥ 4♥  2♦ 3♦ 5♦  K♠. Trinkets: none. Card packs: 6♣ 4♣ or 5♣ 4♣ 3♣
-- **Grafted Grove** (fights 4 to 6): 2♣ 3♣ 4♣ 4♣ 5♣ 5♣ 6♣ 6♣ 7♣ 7♣ J♣  3♥ 5♥ 6♥  4♦ 6♦ K♦  2♠ 5♠ Q♠. Trinkets: Binding thread. Card packs: 7♣ 6♣ or 7♣ 5♣ 4♣
-- **The Overgrowth** (fights 7 to 9): 3♣ 4♣ 5♣ 5♣ 6♣ 6♣ 6♣ 7♣ 7♣ 7♣ 7♣ 8♣ J♣ Q♣  5♥ 7♥  6♦ 7♦ K♦  6♠ K♠. Trinkets: Binding thread, Petal charm, Pure strain. Card packs: 7♣ 7♣ 6♣ or 8♣ 7♣
+- **Sprout Circle** (fights 1 to 3): 2♣ 2♣ 3♣ 3♣ 4♣ 4♣ 5♣ 5♣ 6♣  2♥ 3♥ 4♥  2♦ 3♦ 5♦  K♠. Trinkets: none. Card packs: 6♣ 6♣ or 7♣ 4♣
+- **Grafted Grove** (fights 4 to 6): 2♣ 3♣ 4♣ 4♣ 5♣ 5♣ 6♣ 6♣ 7♣ J♣  3♥ 4♥ 6♥  3♦ 5♦ K♦  2♠ 5♠ Q♠. Trinkets: Binding thread. Card packs: 7♣ 7♣ 6♣ or 7♣ 6♣ J♣
+- **The Overgrowth** (fights 7 to 9): 3♣ 4♣ 5♣ 5♣ 6♣ 6♣ 6♣ 7♣ 7♣ 7♣ J♣ Q♣  4♥ 5♥ 7♥  5♦ 6♦ K♦  4♠ 6♠ K♠. Trinkets: Binding thread, Petal charm, Pure strain. Card packs: 7♣ 7♣ 6♣ or 8♣ 7♣ J♣
 
 ### Trapper
 - Strength: Three traps down at most times, so attacks go wrong
 - Weakness: Thin monsters. Send your weakest attacker first to spring the traps
-- **Tide Pool** (fights 1 to 3): 2♠ 3♠ 3♠ 4♠ 4♠ 5♠ 5♠ J♠ K♠ Q♠  2♣ 4♣  3♥ 5♥  K♦ A♦. Trinkets: none. Card packs: J♠ or K♠ or Q♠ 4♠
-- **Drowned Court** (fights 4 to 6): 3♠ 4♠ 5♠ 5♠ 6♠ 6♠ 7♠ 8♠ J♠ J♠ K♠ Q♠  4♣ 6♣ K♣  5♥ 6♥ J♥  5♦ A♦ Q♦. Trinkets: Barbed hook. Card packs: J♠ Q♠ or K♠ J♠
-- **The Undertow** (fights 7 to 9): 5♠ 5♠ 6♠ 6♠ 7♠ 7♠ 7♠ 8♠ 9♠ J♠ J♠ K♠ K♠ Q♠ A♠  6♣ 7♣ K♣  6♥ J♥ Q♥  7♦ K♦. Trinkets: Barbed hook, Salvage net, Double net. Card packs: J♠ K♠ Q♠ or K♠ K♠ 7♠
+- **Tide Pool** (fights 1 to 3): 2♠ 3♠ 3♠ 4♠ 4♠ 5♠ 5♠ J♠ K♠ Q♠  2♣ 4♣  3♥ 5♥  3♦ A♦. Trinkets: none. Card packs: J♠ 6♠ or K♠ 6♠ or Q♠ 7♠
+- **Drowned Court** (fights 4 to 6): 3♠ 4♠ 4♠ 5♠ 5♠ 6♠ 6♠ 7♠ J♠ K♠ Q♠  4♣ 5♣ 5♣  4♥ 6♥ J♥  5♦ A♦. Trinkets: Barbed hook. Card packs: J♠ Q♠ 7♠ or K♠ J♠ 6♠
+- **The Undertow** (fights 7 to 9): 4♠ 5♠ 5♠ 6♠ 6♠ 6♠ 7♠ 7♠ 8♠ J♠ J♠ K♠ K♠ Q♠  5♣ 6♣ K♣  5♥ 6♥ J♥  6♦ A♦. Trinkets: Barbed hook, Salvage net, Double net. Card packs: J♠ K♠ Q♠ or K♠ K♠ 7♠
 
 ### Swarm
 - Strength: Fills its field every turn and never runs out of bodies
 - Weakness: Each one is small, so a big attacker deals heavy damage
-- **Stray Litter** (fights 1 to 3): 2♣ 2♣ 3♣ 3♣ 4♣  2♥ 3♥ 4♥ 5♥  2♦ 3♦ 4♦  2♠ 3♠ 4♠ K♠. Trinkets: none. Card packs: 4♥ 4♣ or 4♦ 4♠ 3♥
-- **Hungry Nest** (fights 4 to 6): 3♣ 3♣ 4♣ 4♣ 5♣ 6♣  3♥ 4♥ 4♥ 5♥ 6♥ J♥  3♦ 4♦ 4♦ 5♦ K♦  3♠ 4♠ 4♠ 6♠. Trinkets: Warm nest, Small but fierce. Card packs: 4♥ 4♣ 4♠ or 4♦ 4♣ J♦
-- **The Endless Brood** (fights 7 to 9): 4♣ 4♣ 4♣ 5♣ 6♣ 7♣  4♥ 4♥ 5♥ 6♥ 7♥ J♥  4♦ 4♦ 5♦ 6♦ 7♦ K♦  4♠ 4♠ 5♠ 6♠ 7♠ Q♠. Trinkets: Warm nest, Small but fierce, Pack call. Card packs: 4♥ 4♣ 4♠ 4♦ or 7♣ 7♥
+- **Stray Litter** (fights 1 to 3): 2♣ 2♣ 3♣ 3♣ 4♣  2♥ 3♥ 4♥ 5♥  2♦ 3♦ 4♦  2♠ 3♠ 4♠ K♠. Trinkets: none. Card packs: 4♥ 4♣ K♠ or 4♦ 4♠ 6♥
+- **Hungry Nest** (fights 4 to 6): 3♣ 3♣ 4♣ 4♣ 5♣ 6♣  3♥ 4♥ 4♥ 5♥ 6♥ J♥  3♦ 4♦ 4♦ 5♦ K♦  3♠ 4♠ 4♠ 6♠. Trinkets: Warm nest, Small but fierce. Card packs: 4♥ 4♣ 4♠ 6♦ or 7♦ 6♣ J♦
+- **The Endless Brood** (fights 7 to 9): 4♣ 4♣ 4♣ 7♣ 7♣ J♣  4♥ 4♥ 4♥ 7♥ J♥  4♦ 4♦ 4♦ 7♦ K♦  4♠ 4♠ 7♠ Q♠. Trinkets: Warm nest, Small but fierce, Pack call. Card packs: 4♥ 4♣ 4♠ 4♦ or 7♣ 7♥
 
 ### Big monsters
 - Strength: Sacrifices its way to 8s, 9s and 10s
 - Weakness: Slow and card hungry. Rush it before the first giant lands
-- **Clumsy Calves** (fights 1 to 3): 2♣ 3♣ 4♣ 5♣ 8♣  2♥ 3♥ 4♥ 5♥  2♦ 4♦ 5♦ 8♦  3♠ 4♠ K♠. Trinkets: none. Card packs: 8♣ or 8♦
-- **Titan Camp** (fights 4 to 6): 3♣ 4♣ 5♣ 6♣ 8♣ 9♣  4♥ 5♥ 6♥ 8♥  3♦ 5♦ 6♦ 9♦ K♦  4♠ 5♠ 7♠ 10♠ J♠. Trinkets: Old altar. Card packs: 9♥ 6♥ or 9♦ 5♦
-- **The Colossus** (fights 7 to 9): 4♣ 5♣ 6♣ 7♣ 9♣ 10♣  5♥ 6♥ 7♥ 8♥ 10♥  5♦ 6♦ 7♦ 9♦ 10♦ K♦  5♠ 6♠ 7♠ 8♠ 9♠ J♠ K♠. Trinkets: Old altar, Marrow bone, Heavy tread. Card packs: 10♠ 9♠ or 10♥ 7♥ 5♥
+- **Clumsy Calves** (fights 1 to 3): 2♣ 3♣ 4♣ 5♣ 8♣  2♥ 3♥ 4♥ 5♥  2♦ 4♦ 5♦ 8♦  3♠ 4♠ K♠. Trinkets: none. Card packs: 8♣ 5♣ or 8♦ 5♦
+- **Titan Camp** (fights 4 to 6): 3♣ 4♣ 5♣ 6♣ 8♣ 9♣  4♥ 5♥ 6♥ 8♥  3♦ 5♦ 6♦ 9♦ K♦  4♠ 5♠ 7♠ J♠. Trinkets: Old altar. Card packs: 9♥ 6♥ 5♥ or 9♦ 7♦ 3♦
+- **The Colossus** (fights 7 to 9): 5♣ 6♣ 7♣ 8♣ 10♣  5♥ 6♥ 7♥ 8♥ J♥  5♦ 6♦ 7♦ 9♦ K♦ K♦  6♠ 7♠ 8♠ J♠ K♠. Trinkets: Old altar, Marrow bone, Heavy tread. Card packs: 10♠ 9♠ or 10♥ 7♥ 5♥
 
 ## How I read two of your examples
 - "Needing one less to fuse": Deion explained on Jan 1 that this means one less to sacrifice, so an 8 needs monsters totaling 7. That is Old altar.

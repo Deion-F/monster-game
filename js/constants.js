@@ -124,7 +124,8 @@ const GAME_SETTINGS = {
     MAX_MONSTER_SPACES: 3,
     MAX_TRAP_SPACES: 3,
     JOKER_COUNT: 2, // Jokers shuffled into the deck at the start of a match
-    RESHUFFLE_DAMAGE: 0 // Each player takes this much damage whenever the empty deck is rebuilt from the discard pile (0: off)
+    RESHUFFLE_DAMAGE: 0, // Each player takes this much damage whenever the empty deck is rebuilt from the discard pile (0: off)
+    TIRED_AFTER: 30 // With a deck of your own: each turn after this one costs whoever plays it health, 1 at first and ever more
 };
 
 const CARD_STATES = {
