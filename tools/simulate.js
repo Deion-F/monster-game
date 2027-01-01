@@ -80,7 +80,7 @@ class UI {
 }
 `, sandbox);
 
-for (const file of ['constants', 'utils', 'card', 'deck', 'player', 'board', 'bot', 'game']) {
+for (const file of ['constants', 'utils', 'trinkets', 'enemies', 'card', 'deck', 'player', 'board', 'bot', 'game']) {
     vm.runInContext(fs.readFileSync(path.join(root, 'js', `${file}.js`), 'utf8'), sandbox, { filename: `${file}.js` });
 }
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'sim', 'human-proxy.js'), 'utf8'), sandbox, { filename: 'human-proxy.js' });

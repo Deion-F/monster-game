@@ -6,12 +6,10 @@ class Board {
      * Create a game board
      * @param {Player} player - Human player
      * @param {Player} bot - Bot player
-     * @param {Deck} deck - Game deck
      */
-    constructor(player, bot, deck) {
+    constructor(player, bot) {
         this.player = player;
         this.bot = bot;
-        this.deck = deck;
     }
 
     /**
@@ -30,21 +28,14 @@ class Board {
         // Mark monster as having attacked
         attackingCard.attackedThisTurn = true;
         
-        let attackingStrength = options.attackStrength || 
-            calculateMonsterStrength(attackingCard);
-        
-        // Handle King effects if applied (a count: Kings stack)
-        if (options.kingEffect) {
-            attackingStrength = applyKingHalvings(attackingStrength, Number(options.kingEffect));
-        }
-        
         // Direct attack
         if (defenderMonsterIndex === null) {
-            defender.takeDamage(attackingStrength);
+            const { damage } = weighAttack(attackingCard, null, Number(options.kingEffect) || 0);
+            defender.takeDamage(damage);
             return { 
                 success: true, 
                 direct: true, 
-                damage: attackingStrength,
+                damage,
                 attackerHealth: attacker.health,
                 defenderHealth: defender.health
             };
@@ -54,28 +45,10 @@ class Board {
         const defendingCard = defender.monsterSpaces[defenderMonsterIndex].card;
         if (!defendingCard) return { success: false, message: 'No defending monster' };
         
-        const defendingStrength = calculateMonsterStrength(defendingCard);
-        
-        // Compare strengths
-        let attackerDestroyed = false;
-        let defenderDestroyed = false;
-        let damage = 0;
-        
-        if (attackingStrength > defendingStrength) {
-            // Attacker wins
-            defenderDestroyed = true;
-            damage = attackingStrength - defendingStrength;
-            defender.takeDamage(damage);
-        } else if (attackingStrength < defendingStrength) {
-            // Defender wins
-            attackerDestroyed = true;
-            damage = defendingStrength - attackingStrength;
-            attacker.takeDamage(damage);
-        } else {
-            // Equal strength - both destroyed
-            attackerDestroyed = true;
-            defenderDestroyed = true;
-        }
+        // The weaker monster is destroyed and its player takes the difference; equals destroy each other
+        const { attackerDestroyed, defenderDestroyed, damage } = weighAttack(attackingCard, defendingCard, Number(options.kingEffect) || 0);
+        if (!attackerDestroyed) defender.takeDamage(damage);
+        else if (!defenderDestroyed) attacker.takeDamage(damage);
         
         // Handle destruction
         if (attackerDestroyed) {
@@ -110,10 +83,10 @@ class Board {
         // Handle fusion destruction
         if (monster.isFusion) {
             for (const component of monster.fusionCards) {
-                this.deck.discard(component);
+                player.deck.discard(component);
             }
         } else {
-            this.deck.discard(monster);
+            player.deck.discard(monster);
         }
         
         player.monsterSpaces[monsterIndex].card = null;
@@ -137,30 +110,30 @@ class Board {
         
         for (let i = 0; i < this.player.trapSpaces.length; i++) {
             if (this.player.trapSpaces[i].card) {
-                this.deck.discard(this.player.trapSpaces[i].card);
+                this.player.deck.discard(this.player.trapSpaces[i].card);
                 this.player.trapSpaces[i].card = null;
             }
             if (this.bot.trapSpaces[i].card) {
-                this.deck.discard(this.bot.trapSpaces[i].card);
+                this.bot.deck.discard(this.bot.trapSpaces[i].card);
                 this.bot.trapSpaces[i].card = null;
             }
         }
         
         // 2. Both players discard their hands
-        this.deck.discardMultiple(this.player.hand);
-        this.deck.discardMultiple(this.bot.hand);
+        this.player.deck.discardMultiple(this.player.hand);
+        this.bot.deck.discardMultiple(this.bot.hand);
         this.player.hand = [];
         this.bot.hand = [];
         
         // 3. Shuffle discard pile into deck
-        this.deck.returnDiscardsToDeck();
+        new Set([this.player.deck, this.bot.deck]).forEach(deck => deck.returnDiscardsToDeck());
         
         // 4. Both players draw a fresh starting hand
-        this.player.drawCards(this.deck, GAME_SETTINGS.STARTING_HAND_SIZE);
-        this.bot.drawCards(this.deck, GAME_SETTINGS.STARTING_HAND_SIZE);
+        this.player.drawCards(this.player.deck, GAME_SETTINGS.STARTING_HAND_SIZE);
+        this.bot.drawCards(this.bot.deck, GAME_SETTINGS.STARTING_HAND_SIZE);
         
         // 5. Remove Joker from play for the rest of the match
-        this.deck.removeFromGame(joker);
+        activator.deck.removeFromGame(joker);
     }
 
     /**
@@ -316,14 +289,14 @@ class Board {
         return fusionIndexes.map(spaceIndex => {
             const fusion = player.monsterSpaces[spaceIndex].card;
             const [kept, discarded] = [...fusion.fusionCards]
-                .sort((a, b) => calculateMonsterStrength(b) - calculateMonsterStrength(a));
+                .sort((a, b) => getCardNumericValue(b.value) - getCardNumericValue(a.value));
 
             kept.state = CARD_STATES.ON_FIELD;
             kept.faceUp = true;
             kept.attackedThisTurn = false;
             kept.kingWeakened = false;
             player.monsterSpaces[spaceIndex].card = kept;
-            this.deck.discard(discarded);
+            player.deck.discard(discarded);
             return { spaceIndex, fusion, kept, discarded };
         });
     }

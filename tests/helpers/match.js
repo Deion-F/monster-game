@@ -5,6 +5,7 @@
  * when time passes (runTimers). Prompts are answered by the functions passed as `answers`:
  *   trap(context)              -> { trap, target } or null
  *   queen(trap, queens, chain) -> a Queen or null
+ * With `trinkets: { you: [...], bot: [...] }` each side plays its own full deck with those trinkets, as in a run.
  * For the bot's side, pass `botTrap` and `botQueen`; it lets everything through by default.
  */
 const fs = require('fs');
@@ -12,7 +13,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..', '..');
-const GAME_FILES = ['constants', 'utils', 'card', 'deck', 'player', 'board', 'bot', 'game'];
+const GAME_FILES = ['constants', 'utils', 'trinkets', 'enemies', 'run', 'card', 'deck', 'player', 'board', 'bot', 'game'];
 
 function seededRandom(seed) {
     return () => {
@@ -23,7 +24,7 @@ function seededRandom(seed) {
     };
 }
 
-function createMatch({ answers = {}, seed = 1, keepHands = false } = {}) {
+function createMatch({ answers = {}, seed = 1, keepHands = false, trinkets = null } = {}) {
     const timers = [];
     const log = [];
     const prompts = [];
@@ -59,25 +60,31 @@ function createMatch({ answers = {}, seed = 1, keepHands = false } = {}) {
 
     const read = code => vm.runInContext(code, sandbox);
     const game = read('window.game = new Game()');
+    if (trinkets) {
+        const values = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A', 'J', 'Q', 'K'];
+        const kit = worn => ({ health: 40, trinkets: worn || [],
+            cards: ['hearts', 'diamonds', 'clubs', 'spades'].flatMap(suit => values.flatMap(value => [{ suit, value }, { suit, value }])) });
+        game.setupMatch('You', 'medium', { mode: 'bot', sides: { player: kit(trinkets.you), bot: kit(trinkets.bot) } });
+    }
     game.botPlayer.chooseDefensiveTrap = async (context, traps) => (answers.botTrap ? answers.botTrap(context, traps) : null);
     game.botPlayer.chooseQueenCancel = (trap, queens, chain) => (answers.botQueen ? answers.botQueen(trap, queens, chain) : null);
 
     // Tests place the cards they need, so both hands start empty unless asked otherwise
     if (!keepHands) {
         [game.player, game.bot].forEach(p => {
-            game.deck.cards.push(...p.hand);
+            p.deck.cards.push(...p.hand);
             p.hand = [];
         });
     }
 
-    /** Take a card out of the deck, e.g. take('7♣'). Joker: take('JOKER') */
-    function take(name) {
+    /** Take a card out of the deck (of a player, when each has their own), e.g. take('7♣'). Joker: take('JOKER') */
+    function take(name, { deck } = game.player) {
         const suits = { '♥': 'hearts', '♦': 'diamonds', '♣': 'clubs', '♠': 'spades' };
         const suit = suits[name.slice(-1)] || 'joker';
         const value = suits[name.slice(-1)] ? name.slice(0, -1) : 'JOKER';
-        const at = game.deck.cards.findIndex(c => c.suit === suit && c.value === value);
+        const at = deck.cards.findIndex(c => c.suit === suit && c.value === value);
         if (at === -1) throw new Error(`${name} is not in the deck`);
-        return game.deck.cards.splice(at, 1)[0];
+        return deck.cards.splice(at, 1)[0];
     }
 
     return {
@@ -90,20 +97,20 @@ function createMatch({ answers = {}, seed = 1, keepHands = false } = {}) {
         read,
         /** Put cards in a hand; returns them */
         hand(player, ...names) {
-            const cards = names.map(take);
+            const cards = names.map(name => take(name, player));
             player.addCardsToHand(cards);
             return cards;
         },
         /** Put a monster on the field; returns it */
         field(player, space, name) {
-            const card = take(name);
+            const card = take(name, player);
             card.flipFaceUp();
             player.monsterSpaces[space].card = card;
             return card;
         },
         /** Set a trap that is already armed; returns it */
         armed(player, space, name) {
-            const card = take(name);
+            const card = take(name, player);
             card.active = true;
             player.trapSpaces[space].card = card;
             return card;

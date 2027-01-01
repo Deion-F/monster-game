@@ -10,11 +10,31 @@ class Player {
     constructor(type, name) {
         this.type = type;
         this.name = name;
-        this.health = GAME_SETTINGS.STARTING_HEALTH;
+        this.maxHealth = GAME_SETTINGS.STARTING_HEALTH;
+        this.health = this.maxHealth;
+        this.deck = null; // where this player draws and discards: the same deck for both sides, or their own in a run
+        this.trinkets = []; // keys of TRINKETS
         this.hand = [];
         this.monsterSpaces = Array(GAME_SETTINGS.MAX_MONSTER_SPACES).fill().map(() => ({ card: null }));
         this.trapSpaces = Array(GAME_SETTINGS.MAX_TRAP_SPACES).fill().map(() => ({ card: null }));
-        this.usedTrapTypes = new Set(); // Track trap types used this turn
+        this.usedTrapTypes = new Set(); // Trap types that can't be used again this turn
+        this.newTurn();
+    }
+
+    /** Whether this player has a trinket (key of TRINKETS) */
+    has(trinket) {
+        return this.trinkets.includes(trinket);
+    }
+
+    /**
+     * Forget what is counted turn by turn. Both players do at the start of every turn
+     */
+    newTurn() {
+        this.usedTrapTypes.clear();
+        this.trapUses = {};     // times each trap type was used
+        this.trapsSet = 0;
+        this.attacks = 0;
+        this.fired = new Set(); // trinkets that work once a turn and have
     }
 
     /**
@@ -83,7 +103,10 @@ class Player {
         // The UI may still show a player their own traps, but the card itself is hidden.
         if (cardType === CARD_TYPES.TRAP) {
             card.flipFaceDown();
-            card.active = false;
+            // Hair trigger: the first one each turn doesn't have to wait
+            card.active = this.has('trigger') && this.trapsSet === 0;
+            if (card.active) card.justPlaced = false;
+            this.trapsSet++;
         } else {
             card.flipFaceUp();
         }
@@ -108,7 +131,7 @@ class Player {
             if (handIndex !== -1) {
                 this.hand.splice(handIndex, 1);
                 deck.discard(card);
-                totalValue += getCardNumericValue(card.value);
+                totalValue += getCardPower(card);
                 continue;
             }
             
@@ -128,7 +151,7 @@ class Player {
                             deck.discard(component);
                         }
                     } else {
-                        totalValue += getCardNumericValue(fieldCard.value);
+                        totalValue += getCardPower(fieldCard);
                         deck.discard(fieldCard);
                     }
                     break;
@@ -157,10 +180,7 @@ class Player {
         }
 
         // Check if monsters are different strength
-        const value1 = monster1.isFusion ? monster1.fusionStrength : getCardNumericValue(monster1.value);
-        const value2 = monster2.isFusion ? monster2.fusionStrength : getCardNumericValue(monster2.value);
-        
-        if (value1 === value2) {
+        if (!canFuseNumbers(monster1, monster2)) {
             return { success: false, message: 'Cannot fuse monsters of equal strength' };
         }
         
@@ -261,7 +281,8 @@ class Player {
         trap.flipFaceUp(); // Reveal trap
         
         // Mark trap type as used this turn
-        this.usedTrapTypes.add(trap.value);
+        this.trapUses[trap.value] = (this.trapUses[trap.value] || 0) + 1;
+        if (this.trapUses[trap.value] >= (this.has('double') ? 2 : 1)) this.usedTrapTypes.add(trap.value);
         
         // Discard trap
         deck.discard(trap);
@@ -293,6 +314,11 @@ class Player {
     takeDamage(amount) {
         // Game over is checked by the Game after each damage event
         this.health = Math.max(0, this.health - amount);
+        return this.health;
+    }
+
+    heal(amount) {
+        this.health = Math.min(this.maxHealth, this.health + amount);
         return this.health;
     }
 

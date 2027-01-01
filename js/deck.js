@@ -3,13 +3,17 @@
  */
 class Deck {
     /**
-     * Create a deck
+     * Create a deck: the standard one both sides share, or one side's own in a run
+     * @param {{suit: string, value: string}[]} [list] - its cards; the standard 52 and the Jokers when left out
+     * @param {Player} [owner] - whose deck it is; their trinkets count for its cards
      */
-    constructor() {
+    constructor(list = null, owner = null) {
+        this.owner = owner;
         this.cards = [];
         this.discardPile = [];
         this.onReshuffle = null; // Called after the empty deck is rebuilt from the discard pile
-        this.initializeDeck();
+        if (list) this.cards = list.map(({ suit, value }) => Object.assign(new Card(suit, value), { owner }));
+        else this.initializeDeck();
         this.shuffle();
     }
 

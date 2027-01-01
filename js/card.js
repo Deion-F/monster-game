@@ -20,6 +20,8 @@ class Card {
         this.active = false; // For traps
         this.attackedThisTurn = false;
         this.justPlaced = false;
+        this.owner = null; // Whose deck it came from in a run, for their trinkets; null in a shared deck
+        this.charged = 0; // Strength added to the attack it is making (War drum)
         this.kingWeakened = false; // How many Kings halved it this battle (false/0: none); cleared at the end of battle
     }
 
@@ -31,16 +33,14 @@ class Card {
      */
     static createFusion(card1, card2) {
         // Use higher value card's suit and value for the fusion card
-        const value1 = calculateMonsterStrength(card1);
-        const value2 = calculateMonsterStrength(card2);
-        
-        const higherValueCard = value1 > value2 ? card1 : card2;
-        const lowerValueCard = value1 > value2 ? card2 : card1;
+        const higherValueCard = getCardNumericValue(card1.value) >= getCardNumericValue(card2.value) ? card1 : card2;
+        const lowerValueCard = higherValueCard === card1 ? card2 : card1;
         
         const fusion = new Card(higherValueCard.suit, higherValueCard.value);
         fusion.isFusion = true;
         fusion.fusionCards = [higherValueCard, lowerValueCard];
-        fusion.fusionStrength = value1 + value2;
+        fusion.fusionStrength = getFusionStrength(card1, card2);
+        fusion.owner = card1.owner;
         fusion.faceUp = true;
         fusion.state = CARD_STATES.ON_FIELD;
         
@@ -88,8 +88,7 @@ class Card {
 
         // Compute and render strength (fusion or monster). If King weakened, apply halved value
         if (isMonsterCard(this) && !inHand) {
-            const baseStrength = this.isFusion ? this.fusionStrength : getCardNumericValue(this.value);
-            const displayStrength = applyKingHalvings(baseStrength, Number(this.kingWeakened) || 0);
+            const displayStrength = applyKingHalvings(this.kingWeakened ? getAttackStrength(this) : calculateMonsterStrength(this), Number(this.kingWeakened) || 0);
 
             const strengthElement = document.createElement('div');
             strengthElement.classList.add(this.isFusion ? 'fusion-value' : 'monster-strength');
@@ -184,6 +183,7 @@ class Card {
     clearBattleState() {
         this.resetForNewTurn();
         this.kingWeakened = false;
+        this.charged = 0;
         this.active = false;
         this.fusionCards.forEach(card => card.clearBattleState());
     }
@@ -205,6 +205,8 @@ class Card {
         clone.attackedThisTurn = this.attackedThisTurn;
         clone.justPlaced = this.justPlaced;
         clone.kingWeakened = this.kingWeakened;
+        clone.charged = this.charged;
+        clone.owner = this.owner;
         return clone;
     }
 }

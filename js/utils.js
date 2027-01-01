@@ -74,7 +74,7 @@ function getCardType(value) {
  * @returns {number} - Required sacrifice value
  */
 function getRequiredSacrificeValue(card) {
-    return getCardNumericValue(card.value);
+    return getCardNumericValue(card.value) - Trinkets.amount(card.owner, 'altar');
 }
 
 /**
@@ -90,7 +90,7 @@ function getTotalCardValue(cards) {
         if (typeof card.value === 'undefined' && typeof card === 'string') {
             return sum + getCardNumericValue(card);
         }
-        return sum + getCardNumericValue(card.value);
+        return sum + getCardPower(card);
     }, 0);
 }
 
@@ -131,7 +131,7 @@ function canPlayCard(card, game) {
  */
 function getFieldSacrificeValue(player) {
     return player.monsterSpaces.reduce((sum, space) =>
-        space.card ? sum + calculateMonsterStrength(space.card) : sum, 0);
+        space.card ? sum + getCardPower(space.card) : sum, 0);
 }
 
 /**
@@ -144,7 +144,7 @@ function getFieldSacrificeValue(player) {
 function getTotalPotentialSacrificeValue(player, excludeCard = null) {
     const handValue = player.hand.reduce((sum, card) => {
         if (excludeCard && card.id === excludeCard.id) return sum;
-        return isMonsterCard(card) ? sum + getCardNumericValue(card.value) : sum;
+        return isMonsterCard(card) ? sum + getCardPower(card) : sum;
     }, 0);
 
     return handValue + getFieldSacrificeValue(player);
@@ -177,10 +177,80 @@ function describeCard(card) {
  * @returns {number} - Monster strength
  */
 function calculateMonsterStrength(card) {
-    if (card.isFusion) {
-        return card.fusionStrength;
+    return getCardPower(card) + (card.owner ? Trinkets.aura(card) : 0);
+}
+
+/**
+ * A monster's number with what its owner's trinkets always add to it, on the field or not.
+ * This is what it is worth as a sacrifice and in a fusion.
+ */
+function getCardPower(card) {
+    if (card.isFusion) return card.fusionStrength;
+    return getCardNumericValue(card.value) + (card.owner ? Trinkets.bonus(card) : 0);
+}
+
+/**
+ * Strength of the fusion two monsters would make
+ */
+function getFusionStrength(card1, card2) {
+    return getCardPower(card1) + getCardPower(card2) + (card1.owner ? Trinkets.fusionBonus(card1, card2) : 0);
+}
+
+/**
+ * Whether the numbers printed on two monsters let them fuse: they must differ, unless their owner has Twin seeds
+ */
+function canFuseNumbers(card1, card2) {
+    return card1.value !== card2.value || !!(card1.owner && card1.owner.has('twins'));
+}
+
+/**
+ * Whether a monster in the hand may join one on the field: its number must be lower (or equal, with Twin seeds)
+ */
+function canJoinFusion(handCard, fieldCard) {
+    return getCardNumericValue(handCard.value) <= getCardNumericValue(fieldCard.value) && canFuseNumbers(handCard, fieldCard);
+}
+
+/**
+ * Strength a monster attacks with, before any King
+ */
+function getAttackStrength(card) {
+    const first = card.owner && card.owner.attacks === 0 ? Trinkets.amount(card.owner, 'drum') : 0;
+    return calculateMonsterStrength(card) + (card.charged || first);
+}
+
+/**
+ * Strength a monster defends with
+ */
+function getDefenseStrength(card) {
+    return calculateMonsterStrength(card) + Trinkets.amount(card.owner, 'skin');
+}
+
+/**
+ * How an attack ends, for the board and for everything that predicts one
+ * @param {Card} attacking
+ * @param {Card|null} defending - null for a direct attack
+ * @param {number} [kings] - how many Kings halve it
+ * @returns {{strength: number, defense: number, damage: number, attackerDestroyed: boolean, defenderDestroyed: boolean}}
+ *          damage is taken by the side whose monster is destroyed; a direct attack's by the defender
+ */
+function weighAttack(attacking, defending, kings = 0) {
+    const tread = card => (isBigMonster(card) ? Trinkets.amount(card.owner, 'tread') : 0);
+    const strength = applyKingHalvings(getAttackStrength(attacking), kings);
+    if (!defending) {
+        return { strength, defense: 0, damage: strength + Trinkets.amount(attacking.owner, 'fang'), attackerDestroyed: false, defenderDestroyed: false };
     }
-    return getCardNumericValue(card.value);
+    const defense = getDefenseStrength(defending);
+    let damage = 0;
+    if (strength > defense) damage = strength - defense + tread(attacking);
+    if (strength < defense) damage = defense - strength + tread(defending) + Trinkets.amount(defending.owner, 'thorns');
+    return { strength, defense, damage, attackerDestroyed: strength <= defense, defenderDestroyed: strength >= defense };
+}
+
+/**
+ * Whether it is an 8, 9 or 10, or a fusion holding one
+ */
+function isBigMonster(card) {
+    return (card.isFusion ? card.fusionCards : [card]).some(c => getCardType(c.value) === CARD_TYPES.MONSTER_BIG);
 }
 
 /**

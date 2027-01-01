@@ -29,10 +29,13 @@ class Bot {
     /**
      * @param {Game} game
      * @param {string} [level] - key of BOT_LEVELS
+     * @param {Object} [brain] - what this opponent changes about its level, and its style: what it likes more than
+     *        it is worth, in health points: { style: { attack, fuse, big } }
      */
-    constructor(game, level = DEFAULT_BOT_LEVEL) {
+    constructor(game, level = DEFAULT_BOT_LEVEL, brain = null) {
         this.game = game;
-        this.level = BOT_LEVELS[level];
+        this.level = { ...BOT_LEVELS[level], ...brain };
+        this.style = { attack: 0, fuse: 0, big: 0, ...(brain && brain.style) };
         this.mistakeRate = this.level.mistakeRate;
         this.noise = this.level.noise;
         this.unseen = null;        // per-turn card counts the bot hasn't seen
@@ -67,11 +70,11 @@ class Bot {
         if (game.gameOver) return;
 
         if (!game.isAttackAllowedThisTurn(game.bot)) {
-            game.ui.addLogMessage("Bot's Battle phase is skipped: no attacks on the first turn");
+            game.ui.addLogMessage(`${game.bot.name}'s Battle phase is skipped: no attacks on the first turn`);
             game.ui.showFirstTurnSkip();
         } else if (game.bot.skipBattleThisTurn) {
             game.bot.skipBattleThisTurn = false;
-            game.ui.addLogMessage("Bot's Battle phase is skipped due to Joker");
+            game.ui.addLogMessage(`${game.bot.name}'s Battle phase is skipped due to Joker`);
         } else {
             game.enterBattlePhase();
             await this.runBattle();
@@ -125,7 +128,7 @@ class Bot {
             // Once an attack looks at least as good as holding back, attack: judgement noise only varies
             // which attack, so a close call never talks the bot out of thinning the human's field
             const stop = choices.find(c => c.stop);
-            const worthIt = choices.filter(c => !c.stop && (c.value >= stop.value ||
+            const worthIt = choices.filter(c => !c.stop && (c.value >= stop.value - (c.reckless ? 0 : this.style.attack) ||
                 (!c.reckless && c.value >= stop.value - this.impatience())));
             const choice = this.pick(worthIt.length > 0 ? worthIt : choices);
             if (!choice || choice.stop) break;
@@ -166,7 +169,7 @@ class Bot {
         ].sort((a, b) => a.cost - b.cost);
 
         const paid = [];
-        const keep = [];
+        const keep = fusions.splice(0, this.game.freeUpkeep(bot)).map(f => f.index); // held by a trinket
         for (const { fusion, index } of fusions) {
             const info = this.monsterInfo(fusion);
             const stronger = { str: info.str - info.weak, fusion: false };
@@ -212,7 +215,7 @@ class Bot {
         const withoutTrap = (state, trap) => {
             const i = state.me.traps.findIndex(t => t && t.card === trap);
             if (i !== -1) state.me.traps[i] = null;
-            state.me.used.add(trap.value);
+            this.spendTrap(state.me, state.opp, trap.value);
             return state;
         };
         // The rest of the human's Battle phase, with the bot's remaining traps defending
@@ -337,8 +340,9 @@ class Bot {
      * Count the bot's turns in a row in which nobody lost health
      */
     countQuietTurns() {
-        const healths = `${this.game.player.health}/${this.game.bot.health}`;
-        this.quietTurns = healths === this.lastHealths ? this.quietTurns + 1 : 0;
+        const healths = [this.game.player.health, this.game.bot.health];
+        const hurt = !this.lastHealths || healths.some((health, i) => health < this.lastHealths[i]); // healing keeps it quiet
+        this.quietTurns = hurt ? 0 : this.quietTurns + 1;
         this.lastHealths = healths;
     }
 
@@ -407,10 +411,11 @@ class Bot {
             S.me.field.forEach((m, slot) => {
                 if (!m || m.fusion) return;
                 hand.forEach((h, hi) => {
-                    if (h.kind !== CARD_TYPES.MONSTER_NORMAL || h.str >= m.str) return;
+                    if (h.kind !== CARD_TYPES.MONSTER_NORMAL || !canJoinFusion(h.card, m.card)) return;
                     const next = this.clone(S);
                     next.me.hand.splice(hi, 1);
-                    next.me.field[slot] = { card: null, str: m.str + h.str, fusion: true, weak: h.str, attacked: false };
+                    const str = getFusionStrength(m.card, h.card);
+                    next.me.field[slot] = { card: null, str, fusion: true, big: m.big, weak: str - Math.max(m.str, h.str), attacked: false };
                     explore(next, [...actions, { type: 'fuse', base: m.card, card: h.card }]);
                 });
             });
@@ -428,9 +433,16 @@ class Bot {
         }
 
         const canAttack = battleThisTurn && this.game.isAttackAllowedThisTurn(this.game.bot);
-        shortlist.forEach(p => { p.value = this.lookahead(p.S, canAttack); });
+        shortlist.forEach(p => { p.value = this.lookahead(p.S, canAttack) + this.taste(p.actions); });
         shortlist.sort((a, b) => b.value - a.value);
         return this.pick(shortlist);
+    }
+
+    /**
+     * What an opponent with a style likes about a plan, beyond what it is worth
+     */
+    taste(actions) {
+        return actions.reduce((sum, a) => sum + (a.type === 'fuse' ? this.style.fuse : a.type === 'big' ? this.style.big : 0), 0);
     }
 
     /**
@@ -448,7 +460,7 @@ class Bot {
             const slot = S.me.traps.indexOf(null);
             if (slot === -1) break;
             if (this.forgotten.has(t.card)) continue;
-            S.me.traps[slot] = { card: t.card, value: t.card.value, armed: false };
+            S.me.traps[slot] = { card: t.card, value: t.card.value, armed: S.me.kit.trigger && this.game.bot.trapsSet === 0 && actions.length === 0 };
             S.me.hand = S.me.hand.filter(h => h.card !== t.card);
             actions.push({ type: 'trap', card: t.card });
         }
@@ -498,6 +510,10 @@ class Bot {
             state = mine.S;
             risk += mine.risk;
         }
+        if (state.me.kit.spring && !state.me.attacked) {
+            state = this.clone(state);
+            state.me.hp = Math.min(state.me.kit.maxHealth, state.me.hp + state.me.kit.spring);
+        }
         if (this.isOver(state) || this.level.thisTurnOnly) return this.evaluate(state) - risk;
 
         // The human's turn: they summon, then attack; the bot's traps (now armed) defend
@@ -522,7 +538,7 @@ class Bot {
         for (const option of this.attackOptions(S, {})) {
             const value = this.lookahead(option.after, true) - option.harm;
             const defender = option.target && S.opp.field[option.target.index];
-            const reckless = !!defender && S.me.field[option.attacker].str < defender.str;
+            const reckless = !!defender && this.fieldStrength(S.me, S.me.field[option.attacker]) + S.me.charge < this.fieldStrength(S.opp, defender) + S.opp.kit.skin;
             choices.push({ attacker: option.attacker, target: option.target, value, reckless });
         }
         return choices.sort((a, b) => b.value - a.value);
@@ -658,7 +674,7 @@ class Bot {
                 const spend = () => {
                     const s = this.clone(state);
                     s.me.traps[ti] = null;
-                    s.me.used.add(t.value);
+                    this.spendTrap(s.me, s.opp, t.value);
                     return s;
                 };
                 if (t.value === CARD_VALUES.KING) {
@@ -748,8 +764,11 @@ class Bot {
             hp: player.health,
             field: player.monsterSpaces.map(s => (s.card ? this.monsterInfo(s.card) : null)),
             // The bot knows its own traps; the human's are face-down
+            kit: this.kitOf(player),
+            charge: player.attacks === 0 ? Trinkets.amount(player, 'drum') : 0,
+            attacked: player.attacks > 0,
             traps: player.trapSpaces.map(s => (s.card ? { card: known ? s.card : null, value: known ? s.card.value : null, armed: !!s.card.active } : null)),
-            hand: known ? player.hand.map(card => ({ card, kind: getCardType(card.value), str: isMonsterCard(card) ? getCardNumericValue(card.value) : 0 })) : [],
+            hand: known ? player.hand.map(card => ({ card, kind: getCardType(card.value), str: isMonsterCard(card) ? getCardPower(card) : 0 })) : [],
             handCount: player.hand.length,
             used: new Set(player.usedTrapTypes)
         });
@@ -758,13 +777,38 @@ class Bot {
 
     monsterInfo(card) {
         // weak: a fusion's weaker card, the strength it loses if its upkeep goes unpaid
-        const weak = card.isFusion ? Math.min(...card.fusionCards.map(c => calculateMonsterStrength(c))) : 0;
-        return { card, str: calculateMonsterStrength(card), fusion: !!card.isFusion, weak, attacked: !!card.attackedThisTurn };
+        const str = getCardPower(card);
+        const weak = card.isFusion ? str - Math.max(...card.fusionCards.map(getCardPower)) : 0;
+        return { card, str, fusion: !!card.isFusion, big: isBigMonster(card), weak, attacked: !!card.attackedThisTurn };
+    }
+
+    /**
+     * A side's trinkets that change how a battle goes
+     */
+    kitOf(player) {
+        const kit = { maxHealth: player.maxHealth, trigger: player.has('trigger'), double: player.has('double'), free: this.game.freeUpkeep(player) };
+        ['drum', 'spring', 'pack', 'skin', 'thorns', 'fang', 'tread', 'barb'].forEach(id => { kit[id] = Trinkets.amount(player, id); });
+        return kit;
+    }
+
+    /**
+     * A monster's strength in a simulated position, with what a full field adds (Pack call)
+     */
+    fieldStrength(side, m) {
+        return m.str + (side.kit.pack && side.field.every(Boolean) ? side.kit.pack : 0);
+    }
+
+    spendTrap(side, other, value) {
+        if (!side.kit.double) side.used.add(value);
+        other.hp -= side.kit.barb;
     }
 
     clone(S) {
         const side = x => ({
             hp: x.hp,
+            kit: x.kit,
+            charge: x.charge,
+            attacked: x.attacked,
             field: x.field.map(m => (m ? { ...m } : null)),
             traps: x.traps.map(t => (t ? { ...t } : null)),
             hand: x.hand.slice(),
@@ -780,8 +824,11 @@ class Bot {
     freshTurn(S, sideName) {
         const state = this.clone(S);
         state[sideName].field.forEach(m => { if (m) m.attacked = false; });
-        state.me.used = new Set();
-        state.opp.used = new Set();
+        [state.me, state.opp].forEach(side => {
+            side.used = new Set();
+            side.charge = side.kit.drum;
+            side.attacked = false;
+        });
         return state;
     }
 
@@ -801,20 +848,25 @@ class Bot {
         const attacker = S[attackerSide].field[ai];
         if (!attacker) return;
         attacker.attacked = true;
-        const strength = applyKingHalvings(attacker.str, Number(halved) || 0);
+        const mine = S[attackerSide];
+        const strength = applyKingHalvings(this.fieldStrength(mine, attacker) + mine.charge, Number(halved) || 0);
+        mine.charge = 0;
+        mine.attacked = true;
         const defenderSide = attackerSide === 'me' ? 'opp' : 'me';
         if (!target) {
-            S[defenderSide].hp -= strength;
+            S[defenderSide].hp -= strength + mine.kit.fang;
             return;
         }
-        const defender = S[target.side].field[target.index];
+        const theirs = S[target.side];
+        const defender = theirs.field[target.index];
         if (!defender) return;
-        if (strength > defender.str) {
-            S[target.side].field[target.index] = null;
-            S[target.side].hp -= strength - defender.str;
-        } else if (strength < defender.str) {
-            S[attackerSide].field[ai] = null;
-            S[attackerSide].hp -= defender.str - strength;
+        const defense = this.fieldStrength(theirs, defender) + theirs.kit.skin;
+        if (strength > defense) {
+            theirs.field[target.index] = null;
+            theirs.hp -= strength - defense + (attacker.big ? mine.kit.tread : 0);
+        } else if (strength < defense) {
+            mine.field[ai] = null;
+            mine.hp -= defense - strength + theirs.kit.thorns + (defender.big ? theirs.kit.tread : 0);
         } else {
             S[target.side].field[target.index] = null;
             S[attackerSide].field[ai] = null;
@@ -845,7 +897,11 @@ class Bot {
         // losing their weaker card, so count those weaker cards as likely lost
         const fusions = S.me.field.filter(m => m && m.fusion).sort((a, b) => a.weak - b.weak);
         const spares = S.me.hand.filter(h => h.kind === CARD_TYPES.MONSTER_NORMAL || h.kind === CARD_TYPES.MONSTER_BIG).length;
-        fusions.slice(spares).forEach(m => { v -= m.weak * W.strength; });
+        fusions.slice(spares + S.me.kit.free).forEach(m => { v -= m.weak * W.strength; });
+        v += Math.min(fusions.length, S.me.kit.free) * W.upkeep;
+        [[S.me, 1], [S.opp, -1]].forEach(([side, sign]) => {
+            if (side.kit.pack && side.field.every(Boolean)) v += sign * 3 * side.kit.pack * W.strength;
+        });
         v -= S.opp.handCount * W.oppCard;
         v += (S.me.traps.filter(Boolean).length - S.opp.traps.filter(Boolean).length) * W.trapSet;
         return v;
@@ -877,19 +933,14 @@ class Bot {
     // ------------------------------------------------------------------
 
     /**
-     * Count the cards the bot hasn't seen: everything except its own hand and traps, the cards
-     * face up on the board, and the discard pile. Used to guess the human's traps and summons.
+     * Count the cards of the human's deck the bot hasn't seen: those still in it, in their hand or face down.
+     * It knows what the deck holds and what has been played, never where a card is. In a shared deck that is every
+     * card but its own, the ones on the board and the discard pile. Used to guess the human's traps and summons.
      */
     countUnseenCards() {
-        const game = this.game;
-        const seen = [
-            ...game.bot.hand,
-            ...game.bot.trapSpaces.map(s => s.card).filter(Boolean),
-            ...game.deck.discardPile,
-            ...[game.player, game.bot].flatMap(p => p.monsterSpaces.map(s => s.card).filter(Boolean)
-                .flatMap(c => (c.isFusion ? c.fusionCards : [c])))
-        ];
-        const count = value => 4 - seen.filter(c => c.value === value).length;
+        const { player } = this.game;
+        const unseen = [...player.deck.cards, ...player.hand, ...player.trapSpaces.map(s => s.card).filter(Boolean)];
+        const count = value => unseen.filter(c => c.value === value).length;
         const traps = {
             [CARD_VALUES.ACE]: count(CARD_VALUES.ACE),
             [CARD_VALUES.JACK]: count(CARD_VALUES.JACK),
@@ -897,10 +948,7 @@ class Bot {
             [CARD_VALUES.KING]: count(CARD_VALUES.KING)
         };
         // A human usually summons their best monsters: average the stronger half of the unseen ones
-        const monsters = [];
-        ['2', '3', '4', '5', '6', '7'].forEach(v => {
-            for (let i = 0; i < Math.max(0, count(v)); i++) monsters.push(Number(v));
-        });
+        const monsters = unseen.filter(c => getCardType(c.value) === CARD_TYPES.MONSTER_NORMAL).map(getCardPower);
         monsters.sort((a, b) => b - a);
         const top = monsters.slice(0, Math.max(1, Math.ceil(monsters.length / 2)));
         const likelySummon = top.length ? top.reduce((a, b) => a + b, 0) / top.length : 5;

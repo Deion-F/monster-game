@@ -11,15 +11,15 @@ class Game {
      * Reset all match state: deck, players, board, bot and UI
      * @param {string} playerName
      * @param {string} [botLevel] - key of BOT_LEVELS
-     * @param {{mode: string, secondName?: string}} [match] - key of MATCH_MODES, and the second person's name
+     * @param {{mode: string, secondName?: string, sides?: {player: Kit, bot: Kit}}} [match] - key of MATCH_MODES, and the
+     *        second person's name. With sides, each side plays its own deck with its own trinkets; otherwise both share one deck.
+     *        A Kit is { cards: {suit, value}[], trinkets: string[], health: number, name?: string, brain?: Object } (brain: see Bot)
      */
     setupMatch(playerName, botLevel = DEFAULT_BOT_LEVEL, match = { mode: DEFAULT_MATCH_MODE }) {
         this.botLevel = botLevel;
         this.match = match;
         this.mode = match.mode;
         this.twoPlayer = MATCH_MODES[match.mode].twoPlayer;
-        this.deck = new Deck();
-        this.deck.onReshuffle = () => this.handleDeckReshuffle();
         this.player = new Player(PLAYER_TYPES.HUMAN, playerName || 'Player');
         this.bot = this.twoPlayer
             ? new Player(PLAYER_TYPES.HUMAN, match.secondName || 'Player 2')
@@ -29,9 +29,10 @@ class Game {
         this.seats = [this.player, this.bot];
         // Against the bot you start; two people flip a coin
         if (this.twoPlayer && Math.random() < 0.5) [this.player, this.bot] = [this.bot, this.player];
-        this.board = new Board(this.player, this.bot, this.deck);
+        this.dealDecks(match.sides);
+        this.board = new Board(this.player, this.bot);
         this.ui = new UI(this);
-        this.botPlayer = this.twoPlayer ? null : new Bot(this, botLevel);
+        this.botPlayer = this.twoPlayer ? null : new Bot(this, botLevel, match.sides && match.sides.bot.brain);
 
         this.currentPhase = PHASES.DRAW;
         this.currentPlayer = this.player;
@@ -45,10 +46,33 @@ class Game {
         this.jokersPlayed = 0; // Jokers leave the match once played
 
         // Deal starting hands
-        this.player.drawCards(this.deck, GAME_SETTINGS.STARTING_HAND_SIZE);
-        this.bot.drawCards(this.deck, GAME_SETTINGS.STARTING_HAND_SIZE);
+        [this.player, this.bot].forEach(p =>
+            p.drawCards(p.deck, GAME_SETTINGS.STARTING_HAND_SIZE + Trinkets.amount(p, 'pocket')));
 
         this.ui.initialize();
+    }
+
+    /**
+     * Give each side its deck: the one standard deck for both, or its own with its trinkets and health
+     * @param {{player: Kit, bot: Kit}} [sides] - see setupMatch
+     */
+    dealDecks(sides) {
+        this.ownDecks = !!sides;
+        if (!sides) {
+            this.deck = new Deck();
+            this.deck.onReshuffle = () => this.handleDeckReshuffle();
+            this.player.deck = this.bot.deck = this.deck;
+            return;
+        }
+        [[this.player, sides.player], [this.bot, sides.bot]].forEach(([p, kit]) => {
+            p.trinkets = [...kit.trinkets];
+            p.maxHealth = kit.health + Trinkets.amount(p, 'bandage');
+            p.health = p.maxHealth;
+            if (kit.name) p.name = kit.name;
+            p.deck = new Deck(kit.cards, p);
+            p.deck.onReshuffle = () => this.handleDeckReshuffle(p);
+        });
+        this.deck = this.player.deck;
     }
 
     /**
@@ -116,8 +140,8 @@ class Game {
         this.battleEnded = false;
         this.setupSteps = []; // what undoSetup can take back, oldest first
         // The one-trap-of-each-type limit applies per player, per turn
-        this.player.usedTrapTypes.clear();
-        this.bot.usedTrapTypes.clear();
+        this.player.newTurn();
+        this.bot.newTurn();
         this.currentPlayer.resetForNewTurn();
 
         this.currentPhase = PHASES.DRAW;
@@ -128,7 +152,7 @@ class Game {
     handleDrawPhase() {
         const player = this.currentPlayer;
         const drawCount = (player.hand.length === 0) ? 5 : 1;
-        const drawn = player.drawCards(this.deck, drawCount);
+        const drawn = player.drawCards(player.deck, drawCount);
         this.ui.addLogMessage(`${player.name} draws ${countCards(drawn.length)}`);
         this.ui.updateGameState();
 
@@ -144,8 +168,8 @@ class Game {
                 return;
             }
             const toDiscard = this.botPlayer.selectCardsToDiscard(excess);
-            player.discardDownToLimit(toDiscard, this.deck);
-            this.ui.addLogMessage(`Bot discards ${countCards(excess)}`);
+            player.discardDownToLimit(toDiscard, player.deck);
+            this.ui.addLogMessage(`${player.name} discards ${countCards(excess)}`);
         }
 
         this.finishDrawPhase();
@@ -164,7 +188,7 @@ class Game {
             return false;
         }
 
-        this.player.discardDownToLimit(cards, this.deck);
+        this.player.discardDownToLimit(cards, this.player.deck);
         this.ui.addLogMessage(`${this.player.name} discards ${countCards(excess)}`);
         this.awaitingDiscard = false;
         this.finishDrawPhase();
@@ -185,13 +209,14 @@ class Game {
 
     /**
      * The empty deck was rebuilt from the discard pile: both players take damage, if that rule is on
+     * @param {Player} [owner] - whose deck it is, when each side has its own
      */
-    handleDeckReshuffle() {
+    handleDeckReshuffle(owner = null) {
         const damage = GAME_SETTINGS.RESHUFFLE_DAMAGE;
         this.ui.playSound('shuffle');
         if (damage <= 0) {
-            this.ui.addLogMessage('The deck ran out and was reshuffled from the discard pile');
-            this.ui.announcePlay(null, 'Deck reshuffled', [], 'neutral');
+            this.ui.addLogMessage(`${owner ? `${owner.name}'s` : 'The'} deck ran out and was reshuffled from the discard pile`);
+            this.ui.announcePlay(null, owner ? `${owner === this.player ? 'Your' : `${owner.name}'s`} deck reshuffled` : 'Deck reshuffled', [], 'neutral');
             this.ui.updateGameState();
             return;
         }
@@ -278,13 +303,22 @@ class Game {
      */
     handleEndPhase() {
         const fusionCount = this.board.countActiveFusions(this.player);
-        if (fusionCount > 0) {
+        if (fusionCount > this.freeUpkeep(this.player)) {
             // handleFusionUpkeep ends the turn once the player confirms
             this.ui.showFusionUpkeepDialog(fusionCount);
+        } else if (fusionCount > 0) {
+            this.handleFusionUpkeep([]); // held by Binding thread
         } else {
             this.ui.updateGameState();
             this.scheduleEndTurn();
         }
+    }
+
+    /**
+     * How many of a player's fusions need no upkeep card each End phase
+     */
+    freeUpkeep(player) {
+        return Trinkets.amount(player, 'thread');
     }
 
     /**
@@ -307,6 +341,12 @@ class Game {
         this.activateJustPlacedTraps(this.currentPlayer);
 
         const ended = this.currentPlayer;
+        if (ended.attacks === 0 && this.turnCounter > 1 && ended.health < ended.maxHealth && ended.has('spring')) {
+            const before = ended.health;
+            ended.heal(Trinkets.amount(ended, 'spring'));
+            this.trinketWorks(ended, 'spring', `heals ${ended.health - before}`);
+            this.ui.updateGameState();
+        }
         this.currentPlayer = this.getOpponent(ended);
         this.turnCounter++;
         if (this.twoPlayer) this.handTo(this.currentPlayer, { kind: 'turn', from: ended }).then(() => this.startTurn());
@@ -346,14 +386,14 @@ class Game {
         const valid = (sacrificeCards || [])
             .filter(card => card && isMonsterCard(card) && !card.isFusion)
             .slice(0, kept.length);
-        // Each kept fusion needs its own card
-        kept = kept.slice(0, valid.length);
+        // Each kept fusion needs its own card, but for the ones a trinket holds
+        kept = kept.slice(0, valid.length + this.freeUpkeep(player));
 
-        if (valid.length > 0) player.sacrificeCards(valid, this.deck);
+        if (valid.length > 0) player.sacrificeCards(valid, player.deck);
+        if (kept.length > valid.length) this.trinketWorks(player, 'thread', 'holds a fusion together');
 
         // Sacrificing can't remove a fusion, so the spaces still hold them; break apart the ones not kept
         const broken = this.board.breakUnpaidFusions(player, kept);
-        const need = fusionSpaces.length;
         if (valid.length > 0 && broken.length > 0) {
             this.ui.addLogMessage(`${player.name} pays fusion upkeep with ${valid.map(describeCard).join(' + ')}`);
         }
@@ -365,7 +405,7 @@ class Game {
             const kept = broken.map(b => describeCard(b.kept)).join(' and ');
             this.ui.announcePlay(null, `${whose} unpaid fusion${broken.length === 1 ? ' breaks' : 's break'} apart: ${kept} stay${broken.length === 1 ? 's' : ''}`,
                 broken.map(b => b.kept), 'danger');
-        } else if (need > 0) {
+        } else if (valid.length > 0) {
             this.ui.addLogMessage(`${player.name} pays fusion upkeep with ${valid.map(describeCard).join(' + ')}`);
         }
 
@@ -421,7 +461,8 @@ class Game {
             player,
             hand: [...player.hand],
             field: field.map(s => s.card),
-            discardPile: [...this.deck.discardPile],
+            discardPile: [...player.deck.discardPile],
+            trapsSet: player.trapsSet,
             cards: cards.flatMap(c => [c, ...c.fusionCards]).map(c => [c, { ...c }])
         };
     }
@@ -439,10 +480,11 @@ class Game {
      */
     undoSetup() {
         if (!this.canUndo()) return false;
-        const { player, hand, field, discardPile, cards, what } = this.setupSteps.pop();
+        const { player, hand, field, discardPile, trapsSet, cards, what } = this.setupSteps.pop();
         player.hand = [...hand];
         [...player.monsterSpaces, ...player.trapSpaces].forEach((space, i) => { space.card = field[i]; });
-        this.deck.discardPile = [...discardPile];
+        player.deck.discardPile = [...discardPile];
+        player.trapsSet = trapsSet;
         cards.forEach(([card, state]) => Object.assign(card, state));
         this.ui.addLogMessage(`${player.name} takes back ${what}`);
         this.ui.updateGameState();
@@ -499,7 +541,7 @@ class Game {
         if (!player.hasAvailableMonsterSpace() && !freesSpace) return false;
 
         const before = this.snapshotSetup(player);
-        player.sacrificeCards(sacrifices, this.deck);
+        player.sacrificeCards(sacrifices, player.deck);
 
         let target = spaceIndex;
         if (typeof target !== 'number' || player.monsterSpaces[target].card !== null) {
@@ -511,6 +553,10 @@ class Game {
             this.setupSteps.push({ ...before, what: describeCard(card), played: card });
             this.ui.addLogMessage(`${player.name} summons ${describeCard(card)} (big monster), sacrificing ${sacrifices.map(describeCard).join(' + ')}`);
             this.ui.announcePlay(player, `${player.name} summons big monster ${describeCard(card)}`, [card]);
+            if (player.has('marrow')) {
+                this.settleSetup(); // the card drawn has been seen, so the summon stands
+                this.trinketDraw(player, 'marrow');
+            }
             this.ui.updateGameState();
         }
         return res.success;
@@ -564,6 +610,9 @@ class Game {
 
         this.attackInProgress = true;
         attackingCard.attackedThisTurn = true;
+        attackingCard.charged = getAttackStrength(attackingCard) - calculateMonsterStrength(attackingCard);
+        attacker.attacks++;
+        if (attackingCard.charged) this.trinketWorks(attacker, 'drum', `adds ${attackingCard.charged} to this attack`);
         let endsBattle = false;
 
         // Log the attack before any trap response, so the log reads in the order things happen
@@ -601,6 +650,7 @@ class Game {
                 }
             }
             if (result.success) this.ui.showAttackResult(attacker, attackingCard, targetPlayer, targetCard, result);
+            if (attacker.health > 0 && targetPlayer.health > 0) this.trinketsAfterAttack(attacker, attackingCard, targetPlayer, targetCard, result);
             this.ui.updateGameState();
             await this.ui.attackSettled();
 
@@ -608,6 +658,7 @@ class Game {
             return result;
         } finally {
             this.attackInProgress = false;
+            attackingCard.charged = 0;
             this.ui.releaseTraps();
             this.ui.clearAttackHighlights();
             this.ui.updateGameState();
@@ -648,6 +699,10 @@ class Game {
             anyTrap = true;
 
             const activation = await this.activateTrapChain(responder, reaction.trap, attack, reaction.target);
+            if (this.gameOver) {
+                this.ui.releaseTraps();
+                return true;
+            }
             if (activation.activated && activation.effective) {
                 switch (reaction.trap.value) {
                     case CARD_VALUES.ACE:
@@ -660,7 +715,7 @@ class Game {
                         // Kings stack: each one halves the attack again
                         attack.kingEffect += 1;
                         attackingCard.kingWeakened = attack.kingEffect;
-                        this.ui.addLogMessage(`King halves ${describeCard(attackingCard)} to ${applyKingHalvings(calculateMonsterStrength(attackingCard), attack.kingEffect)}`);
+                        this.ui.addLogMessage(`King halves ${describeCard(attackingCard)} to ${applyKingHalvings(getAttackStrength(attackingCard), attack.kingEffect)}`);
                         await this.ui.showKingHalved(attacker, attackerIndex, attackingCard);
                         break;
                     case CARD_VALUES.JACK: {
@@ -741,6 +796,7 @@ class Game {
         this.ui.addLogMessage(`${owner.name} activates ${describeCard(trap)} (${getTrapName(trap.value)})`);
         this.ui.updateGameState();
         await this.ui.showTrapActivated(owner, trap);
+        if (this.trinketsAfterTrap(owner)) return { activated: true, effective: false };
 
         let latest = trap;
         let latestOwner = owner;
@@ -766,6 +822,7 @@ class Game {
                 : `${opponent.name} activates Queen and cancels ${latestOwner.name}'s Queen`);
             this.ui.updateGameState();
             await this.ui.showTrapCancelled(opponent, queen, latestOwner, latest);
+            if (this.trinketsAfterTrap(opponent)) return { activated: true, effective: false };
             effective = !effective;
             latest = queen;
             latestOwner = opponent;
@@ -785,9 +842,63 @@ class Game {
     springTrap(owner, trap) {
         const slot = owner.trapSpaces.findIndex(s => s.card && s.card.id === trap.id);
         this.ui.fxHint(trap.id, 'reveal');
-        if (!owner.activateTrap(trap, this.deck).success) return false;
+        if (!owner.activateTrap(trap, owner.deck).success) return false;
         this.ui.holdTrap(owner, slot, trap);
         return true;
+    }
+
+    // ------------------------------------------------------------------
+    // Trinkets that do something at a moment (the ones that only add strength are in utils.js)
+    // ------------------------------------------------------------------
+
+    /**
+     * Tell what a trinket just did
+     * @param {Player} player
+     * @param {string} id - key of TRINKETS
+     * @param {string} what - e.g. "heals 3"
+     */
+    trinketWorks(player, id, what) {
+        this.ui.addLogMessage(`${player.name}'s ${TRINKETS[id].name} ${what}`);
+        this.ui.showTrinket(player, id);
+    }
+
+    /**
+     * Draw the card a trinket gives, if the player has it and it hasn't worked yet this turn. A full hand draws nothing.
+     */
+    trinketDraw(player, id) {
+        if (!player.has(id) || player.fired.has(id) || player.hand.length >= GAME_SETTINGS.MAX_HAND_SIZE) return;
+        if (id !== 'marrow') player.fired.add(id); // Marrow bone works for every big monster
+        if (player.drawCards(player.deck, 1).length > 0) this.trinketWorks(player, id, 'draws a card');
+    }
+
+    trinketsAfterAttack(attacker, attackingCard, targetPlayer, targetCard, result) {
+        if (result.defenderDestroyed && targetPlayer !== attacker) this.trinketDraw(attacker, 'streak');
+        const lost = [[result.attackerDestroyed, attacker, attackingCard], [result.defenderDestroyed, targetPlayer, targetCard]];
+        lost.filter(([destroyed]) => destroyed).forEach(([, owner, card]) => {
+            if (!card.isFusion && Trinkets.isRunt(card)) this.trinketDraw(owner, 'nest');
+            if (card.isFusion && owner.has('regrowth') && owner.hand.length < GAME_SETTINGS.MAX_HAND_SIZE) {
+                const weaker = [...card.fusionCards].sort((a, b) => getCardNumericValue(a.value) - getCardNumericValue(b.value))[0];
+                owner.deck.discardPile = owner.deck.discardPile.filter(c => c !== weaker);
+                owner.addCardsToHand([weaker]);
+                this.trinketWorks(owner, 'regrowth', `brings back ${describeCard(weaker)}`);
+            }
+        });
+    }
+
+    /**
+     * @param {Player} owner - who just used a trap
+     * @returns {boolean} whether that ended the match
+     */
+    trinketsAfterTrap(owner) {
+        this.trinketDraw(owner, 'salvage');
+        if (owner.has('barb')) {
+            const damage = Trinkets.amount(owner, 'barb');
+            this.getOpponent(owner).takeDamage(damage);
+            this.trinketWorks(owner, 'barb', `deals ${damage} damage`);
+            this.ui.updateGameState();
+            this.checkForGameOver();
+        }
+        return this.gameOver;
     }
 
     /**
