@@ -35,5 +35,30 @@ const CardArt = (() => {
         });
     }
 
-    return { url, paint, expect };
+    const own = look => `assets/looks/${look}/cards/`;
+    /** What shows a card picture at this moment: cards, chips, and the start screen's monsters */
+    const painted = look => [...document.querySelectorAll('[style*="assets/looks/"]')]
+        .filter(el => el.style.backgroundImage.includes(own(look)));
+    const pictured = look => [...document.querySelectorAll('img')]
+        .filter(el => !el.closest('.theme-options') && (el.getAttribute('src') || '').startsWith(own(look)));
+
+    /** Fetch another look's pictures of everything that shows now. Done when all are there or have failed */
+    function fetchFor(look) {
+        const now = [...painted(Look.name).flatMap(el => [...el.style.backgroundImage.matchAll(/url\("?([^")]+)"?\)/g)].map(m => m[1])),
+            ...pictured(Look.name).map(el => el.getAttribute('src')), `${own(Look.name)}back.webp`];
+        return Promise.all([...new Set(now)].map(address => new Promise(resolve => {
+            const image = new Image();
+            image.onload = image.onerror = resolve;
+            image.src = address.replace(own(Look.name), own(look));
+        })));
+    }
+
+    /** Show everything that was painted in the old look in the one that is on */
+    function repaint(old) {
+        const change = text => text.replaceAll(own(old), own(Look.name));
+        painted(old).forEach(el => { el.style.backgroundImage = change(el.style.backgroundImage); });
+        pictured(old).forEach(el => { el.src = change(el.getAttribute('src')); });
+    }
+
+    return { url, paint, expect, fetchFor, repaint };
 })();

@@ -185,7 +185,8 @@ const Field = (() => {
     }
 
     const cache = new Map();
-    function url(key, draw) {
+    function url(land, draw) {
+        const key = `${Look.name} ${land}`;
         if (!cache.has(key)) cache.set(key, `data:image/svg+xml,${encodeURIComponent(draw())}`);
         return cache.get(key);
     }
@@ -254,5 +255,15 @@ const Field = (() => {
         });
     }
 
-    return { read, svg, bare, update };
+    /** Draw every land again, in the same place, after the look has changed */
+    function repaint() {
+        document.querySelectorAll('.field').forEach(el => { el.style.backgroundImage = `url("${url('bare', bare)}")`; });
+        document.querySelectorAll('.field-land').forEach(el => {
+            const [lane, suits, power, from, to] = el.dataset.land.split(' ');
+            const land = { lane: Number(lane), suits: suits.split('+'), power, from: Number(from), to: Number(to) };
+            el.style.backgroundImage = `url("${url(el.dataset.land, () => svg(land))}")`;
+        });
+    }
+
+    return { read, svg, bare, update, repaint };
 })();

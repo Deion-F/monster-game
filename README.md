@@ -15,6 +15,7 @@ Monster Card Battle is a 2-player strategic card game where each player tries to
 
 - Responsive design for both desktop and mobile play
 - The board fills the screen: each player's hand fans out from a corner, with large health crests in the opposite corners
+- Three themes, clay, cut paper and stained glass, each with its own cards, board, sounds and motion. Pick one on the start screen or in the menu, also in the middle of a game
 - Deck, discard and Jokers-played piles shown as card stacks; click the deck or discard pile to see its cards grouped by suit
 - Hover a hand card to zoom it; pause over a board card to see it larger
 - Animated attacks, trap reveals, redirects, cancels and damage, with a banner naming each action
@@ -102,6 +103,7 @@ The code is organized into modular components:
 - `js/constants.js`: Game constants and enums
 - `js/utils.js`: Utility functions
 - `js/looks.js`, and a `js/look-*.js` and `css/look-*.css` for each of clay, cut paper and stained glass: how the game looks, sounds and moves. Everything a look brings is in its own files, and its pictures and sounds in `assets/looks/`
+- `js/theme.js`: the Theme option
 - `js/art.js`: finds the picture of a card in the look that is on, and fetches the ones that may turn up soon. Each suit has its own family of nine monsters that grow meaner with their number, and every pair of monsters that can fuse has a picture that shows both
 - `tools/cards/make.js`: paints those pictures (`tools/cards/`)
 - `js/card.js`: Card class implementation

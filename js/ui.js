@@ -81,6 +81,13 @@ class UI {
             showSound();
             Sfx.play('select');
         });
+
+        // Theme: picked on a small screen of its own, which any tap outside closes
+        const themeDialog = document.getElementById('theme-dialog');
+        on('theme-btn', () => { if (!themeDialog.open) themeDialog.showModal(); });
+        on('theme-done', () => themeDialog.close());
+        themeDialog.addEventListener('click', (e) => { if (e.target === themeDialog) themeDialog.close(); });
+
         on('log-close', () => ui().toggleLog(false));
         on('game-over-log', () => ui().toggleLog(true));
 

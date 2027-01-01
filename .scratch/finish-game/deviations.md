@@ -42,3 +42,5 @@ Choices the designs and rules don't settle. Each works now and is easy to change
 | 20 | A turned trap leaves its turn out of the landing | In Tabletop it would have swung round to face the wrong person |
 | 21 | The letters are Metamorphous, kept in the repo with its open licence | Like the writing in an old window. One small file |
 | 21 | Detailed pictures are saved a little rougher until they are under 40 KB | Leaded glass has far more fine lines than clay |
+| 22 | The theme changes once the new pictures are there, after 2.5 seconds at the latest | Otherwise the cards would go blank for a moment on a slow connection |
+| 22 | In the menu the themes are on a small screen of their own, not in the list | Room for a picture of each, and the menu stays short on a phone |

@@ -298,6 +298,39 @@
     outline-offset: 2px;
 }
 
+/* Themes: each with its own Joker as the sample */
+.theme-choice > span {
+    flex-direction: column;
+    gap: 6px;
+    height: 100%;
+    padding: 8px 4px;
+    line-height: 1.15;
+    text-align: center;
+}
+
+.choice .theme-name {
+    min-height: 0;
+    border-radius: 0;
+    color: inherit;
+    font-size: 14px;
+}
+
+.theme-choice img {
+    display: block;
+    width: 54px;
+    aspect-ratio: 250 / 352;
+    border-radius: 5px;
+}
+
+#menu-theme-options img {
+    width: min(84px, 22vw);
+    border-radius: 7px;
+}
+
+#theme-dialog .check-note {
+    margin: 12px 0 16px;
+}
+
 .choice-group .check-note {
     min-height: 1.5em;
     margin: 8px 0 0;

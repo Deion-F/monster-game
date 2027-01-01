@@ -19,6 +19,7 @@ function initializeGame() {
     window.game = new Game();
     
     renderWelcomeMonsters();
+    Theme.render();
 
     // Show welcome screen
     document.getElementById('welcome-dialog').showModal();

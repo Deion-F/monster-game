@@ -26,6 +26,11 @@
             <p class="welcome-tagline">A monster duel for one standard deck.</p>
             <div class="welcome-form">
                 <fieldset class="choice-group">
+                    <legend>Theme</legend>
+                    <!-- One radio button per finished look in LOOKS, added by js/theme.js -->
+                    <div id="theme-options" class="choice-options theme-options"></div>
+                </fieldset>
+                <fieldset class="choice-group">
                     <legend>Play</legend>
                     <!-- One radio button per way to play in MATCH_MODES, added by js/main.js -->
                     <div id="mode-options" class="mode-options"></div>
@@ -202,6 +207,7 @@
                         </button>
                         <div id="game-menu" class="game-menu" hidden>
                             <button id="help-button" class="menu-item">Rules</button>
+                            <button id="theme-btn" class="menu-item">Theme</button>
                             <button id="sound-btn" class="menu-item" aria-pressed="true">Sound: on</button>
                             <button id="new-game-btn" class="menu-item">New game</button>
                             <button id="concede-btn" class="menu-item danger">Concede</button>
@@ -269,6 +275,19 @@
         </section>
 
         <!-- Tutorial modal -->
+        <dialog id="theme-dialog" class="modal-dialog" aria-labelledby="theme-title">
+            <div class="dialog-content">
+                <h2 id="theme-title">Theme</h2>
+                <fieldset class="choice-group" aria-labelledby="theme-title">
+                    <div id="menu-theme-options" class="choice-options theme-options"></div>
+                </fieldset>
+                <p class="check-note">Changes the cards, board, sounds and motion. Your game goes on as it is.</p>
+                <div class="dialog-buttons">
+                    <button id="theme-done" class="dialog-button primary">Done</button>
+                </div>
+            </div>
+        </dialog>
+
         <dialog id="tutorial-dialog" class="modal-dialog">
             <div class="dialog-content">
                 <button id="close-tutorial" class="tutorial-close" aria-label="Close">✕</button>
@@ -333,6 +352,7 @@
         <script src="js/bot.js"></script>
         <script src="js/game.js"></script>
         <script src="js/tutorial.js"></script>
+        <script src="js/theme.js"></script>
         <script src="js/main.js"></script>
 </body>
 </html>
