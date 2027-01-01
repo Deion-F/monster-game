@@ -45,3 +45,10 @@ Choices the designs and rules don't settle. Each works now and is easy to change
 | 22 | The theme changes once the new pictures are there, after 2.5 seconds at the latest | Otherwise the cards would go blank for a moment on a slow connection |
 | 22 | In the menu the themes are on a small screen of their own, not in the list | Room for a picture of each, and the menu stays short on a phone |
 | 23 | All ten numbers changed in stained glass, not only the 0 | One number in other letters next to the rest would look like a mistake |
+| 25 | The bot's fusions go in the book too, as seen; only yours are gold | 576 is a lot, and a good fusion against you is worth remembering |
+| 25 | A match you leave halfway counts for nothing | Closing a page is not losing, and the game can't tell why it closed |
+| 25 | With two people on one device both make gold, and the record is only about the bot | The book belongs to the device, and nobody signs in |
+| 29 | Favorite card is the monster you play most, traps left out | Traps have no fusions and are played face down |
+| 29 | Furthest fight is the toughest bot level you have beaten | It becomes the boss ladder once there is one |
+| 29 | The theme moved from the top of the start screen to Change setup | The first screen is about the player. The menu has it too |
+| 28 | `tests/levels.test.js` expects Easy instead of Medium to be picked at first | The plan opens first visits on Easy |

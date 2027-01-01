@@ -1,0 +1,576 @@
+/* The player's progress: start screen, match recap and Monster Book. Colors come from the theme that is on. */
+
+.progress-bar {
+    display: block;
+    height: 10px;
+    overflow: hidden;
+    border-radius: 5px;
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.progress-bar span {
+    display: block;
+    height: 100%;
+    border-radius: 5px;
+    background: var(--you);
+}
+
+.text-button {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: var(--text-soft);
+    font: 600 15px var(--font-body);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+/* A row of figures, each over its name */
+.figures {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+}
+
+.figure {
+    display: flex;
+    flex: 1;
+    flex-direction: column-reverse;
+    padding: 8px 4px;
+    border-radius: 12px;
+    background: var(--surface-sunken);
+    text-align: center;
+}
+
+.figure dt {
+    font-size: 12px;
+    color: var(--text-soft);
+}
+
+.figure dd {
+    margin: 0;
+    font: 700 24px/1.2 var(--font-display);
+}
+
+/* A picture in the book. Plain opacity darkens the missing ones: a filter on 32 pictures is heavy on a phone */
+.book-cell {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-align: center;
+}
+
+button.book-cell {
+    cursor: pointer;
+}
+
+.book-cell img {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 410 / 577;
+    border: 2px solid var(--outline);
+    border-radius: 9px;
+    background: var(--surface-sunken);
+}
+
+.book-cell.missing img {
+    opacity: 0.16;
+}
+
+.book-cell.mine img,
+.book-cell.complete img {
+    border-color: var(--gold, #FFC312);
+    box-shadow: 0 0 0 2px var(--gold, #FFC312);
+}
+
+.book-cell .progress-bar {
+    height: 6px;
+    margin-top: 6px;
+}
+
+.book-caption {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-soft);
+}
+
+.book-cell:focus-visible,
+.recap-panel:focus-visible,
+.home-book:focus-visible,
+.book-tab:focus-visible,
+.text-button:focus-visible {
+    outline: 2px solid var(--react);
+    outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Start screen                                                        */
+/* ------------------------------------------------------------------ */
+
+.home {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.home[hidden] {
+    display: none;
+}
+
+.home h2,
+.home .welcome-tagline {
+    margin: 0;
+}
+
+.home .welcome-tagline {
+    margin-top: -8px;
+}
+
+.home .welcome-monsters {
+    margin-bottom: 0;
+}
+
+.home-player {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.home-card {
+    flex: none;
+    box-sizing: border-box;
+    width: 96px;
+    height: auto;
+    aspect-ratio: 410 / 577;
+    border: 2px solid var(--outline);
+    border-radius: 9px;
+}
+
+.home-facts {
+    display: grid;
+    flex: 1;
+    gap: 10px;
+    margin: 0;
+}
+
+.home-facts dt,
+.home-note {
+    font-size: 13px;
+    color: var(--text-soft);
+}
+
+.home-facts dd {
+    margin: 0;
+}
+
+.home-value {
+    font: 700 19px/1.25 var(--font-display);
+}
+
+.home-book {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: baseline;
+    width: 100%;
+    padding: 12px 14px;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface-raised);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.home-book-title {
+    font: 700 17px var(--font-display);
+}
+
+.home-book-count {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-soft);
+}
+
+.home-book-bar {
+    grid-column: 1 / -1;
+}
+
+.home-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.home-actions .primary,
+.home-actions .text-button {
+    grid-column: 1 / -1;
+}
+
+.home-actions .primary {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60px;
+    font-size: 20px;
+}
+
+.home-play-note {
+    font: 600 13px/1.3 var(--font-body);
+}
+
+.level-record {
+    margin: 2px 0 0;
+    font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ */
+/* Recap at the end of a match                                         */
+/* ------------------------------------------------------------------ */
+
+.recap {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.recap p {
+    margin: 0;
+}
+
+.recap .recap-furthest {
+    color: var(--on-you);
+}
+
+.recap-furthest {
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--you);
+    color: var(--on-you);
+    font-weight: 700;
+}
+
+.recap-panel {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    padding: 12px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--surface-sunken);
+    color: var(--text);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+}
+
+.recap-title {
+    font: 700 18px var(--font-display);
+}
+
+.recap-row {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.recap-row .book-cell {
+    flex: 0 1 84px;
+}
+
+.recap-panel .progress-bar {
+    background: var(--surface);
+}
+
+.recap-note {
+    font-size: 13px;
+    color: var(--text-soft);
+}
+
+.recap-nearest {
+    grid-template-columns: 38px 1fr;
+    align-items: center;
+    padding: 8px 12px;
+    text-align: left;
+}
+
+.recap-nearest img {
+    display: block;
+    width: 38px;
+    height: auto;
+    aspect-ratio: 410 / 577;
+    border-radius: 4px;
+}
+
+.recap-words {
+    display: grid;
+}
+
+/* ------------------------------------------------------------------ */
+/* Monster Book                                                        */
+/* ------------------------------------------------------------------ */
+
+.book-dialog {
+    width: 560px;
+    height: 860px;
+    overflow: hidden;
+}
+
+/* The pictures scroll; the head and the note stay */
+.modal-dialog .book {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 100%;
+    padding: 16px 0 0;
+}
+
+.book-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 0 18px 12px;
+}
+
+.modal-dialog .book-top h2 {
+    flex: 1;
+    margin: 0;
+    font-size: 23px;
+}
+
+.book-top [hidden] {
+    display: none;
+}
+
+.book-count {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-soft);
+}
+
+.book-bar {
+    flex: 1 0 100%;
+}
+
+.book-tabs {
+    display: flex;
+    flex: 1 0 100%;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--surface-sunken);
+}
+
+.book-tab {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 44px;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 11px;
+    background: none;
+    color: var(--text-soft);
+    font: 600 14px var(--font-display);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.book-tab[aria-pressed="true"] {
+    background: var(--you);
+    color: var(--on-you);
+}
+
+.book-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 18px 14px;
+    outline: none;
+}
+
+.book-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 12px;
+}
+
+.book-fusions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px 9px;
+}
+
+.book-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.book-head img {
+    display: block;
+    flex: none;
+    width: 76px;
+    height: auto;
+    aspect-ratio: 410 / 577;
+    border-radius: 8px;
+}
+
+.book-head-words {
+    flex: 1;
+}
+
+.book .book-head-count {
+    margin: 0 0 8px;
+    color: var(--text);
+    font: 700 18px var(--font-display);
+}
+
+.book-note {
+    text-wrap: balance;
+    margin: 0;
+    padding: 10px 18px 14px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--text-soft);
+    text-align: center;
+}
+
+/* One fusion, large, over the book */
+.book-closer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px;
+    border: 0;
+    background: var(--surface);
+    color: var(--text);
+    font: 500 15px/1.4 var(--font-body);
+    cursor: pointer;
+}
+
+.book-closer[hidden] {
+    display: none;
+}
+
+.book-closer .book-cell {
+    width: min(74%, 300px);
+}
+
+.book-closer img {
+    border-radius: 16px;
+}
+
+.book-closer strong {
+    margin-top: 8px;
+    font: 700 20px/1.2 var(--font-display);
+}
+
+@media (max-width: 600px) {
+    .home {
+        gap: 12px;
+        padding: 20px !important;
+    }
+
+    /* As much of the phone as it can have */
+    .book-dialog {
+        width: calc(100vw - 16px);
+        max-width: none;
+        height: calc(100vh - 16px);
+        height: calc(100dvh - 16px);
+        max-height: none;
+    }
+
+    .book-tab-suit {
+        display: none;
+    }
+}
+
+/* Two buttons side by side keep to one line in every theme's lettering */
+.home-actions .dialog-button:not(.primary),
+.game-over-actions .dialog-button:not(.primary) {
+    padding-inline: 6px;
+    font-size: 15px;
+    white-space: nowrap;
+}
+
+/* A phone on its side: two columns, so that Play and Rematch are in view */
+@media (min-width: 620px) and (max-height: 560px) {
+    #welcome-dialog {
+        width: 720px;
+    }
+
+    .home {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: center;
+        gap: 8px 20px;
+        padding: 12px 20px !important;
+    }
+
+    .home > h2 {
+        font-size: 24px;
+    }
+
+    .home > .welcome-tagline {
+        margin-top: -4px;
+    }
+
+    .home > h2,
+    .home > .welcome-tagline {
+        grid-column: 1 / -1;
+    }
+
+    .home-actions {
+        grid-row: span 2;
+    }
+
+    .game-over-pop {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: center;
+        gap: 0 20px;
+        width: 680px;
+        padding: 14px 20px;
+    }
+
+    .game-over-pop[hidden] {
+        display: none;
+    }
+
+    .game-over-pop > [role="status"] {
+        grid-column: 2;
+    }
+
+    .game-over-actions {
+        align-self: start;
+    }
+
+    .recap {
+        grid-row: 1 / span 2;
+        grid-column: 1;
+        margin-bottom: 0;
+    }
+}

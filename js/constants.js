@@ -89,6 +89,7 @@ const BOT_LEVELS = {
     }
 };
 const DEFAULT_BOT_LEVEL = 'medium';
+const FIRST_BOT_LEVEL = 'easy'; // what the start screen offers a new player
 
 // Ways to play, as offered on the start screen
 const MATCH_MODES = {

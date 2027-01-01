@@ -1520,14 +1520,18 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
     top: 50%;
     transform: translate(-50%, -50%);
     z-index: 700;
-    width: min(340px, calc(100vw - 32px));
-    padding: 22px 24px;
+    width: min(380px, calc(100vw - 24px));
+    padding: 18px 20px;
     border-radius: 20px;
     background: var(--surface);
     border: 3px solid var(--you);
     outline: 3px solid var(--outline);
     box-shadow: var(--shadow-raised);
     text-align: center;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .game-over-pop h2 {
@@ -1542,12 +1546,14 @@ body.prompt-you { --pick: var(--you); --on-pick: var(--ground); }
 }
 
 .game-over-actions {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
 }
 
-.game-over-actions .dialog-button {
-    flex: 1;
+.game-over-actions .primary,
+.game-over-actions .text-button {
+    grid-column: 1 / -1;
 }
 
 .dialog {

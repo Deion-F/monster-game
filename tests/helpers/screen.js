@@ -13,7 +13,11 @@ for (const from of ['jsdom', process.env.JSDOM_PATH].filter(Boolean)) {
     try { ({ JSDOM } = require(from)); break; } catch (e) { /* not installed */ }
 }
 
-function openPage({ width = 1440, height = 900, touch = false } = {}) {
+/**
+ * @param {Object} [options]
+ * @param {Object|null} [options.saved] - what this browser has saved, by key; null for a browser that refuses to save
+ */
+function openPage({ width = 1440, height = 900, touch = false, saved = {} } = {}) {
     const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     const files = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
     const dom = new JSDOM(html.replace(/<script src=.*<\/script>/g, '').replace(/<link .*>/g, ''),
@@ -22,11 +26,18 @@ function openPage({ width = 1440, height = 900, touch = false } = {}) {
     Object.defineProperty(window, 'innerWidth', { value: width });
     Object.defineProperty(window, 'innerHeight', { value: height });
 
+    if (saved) Object.entries(saved).forEach(([key, value]) => window.localStorage.setItem(key, value));
+    else Object.defineProperty(window, 'localStorage', { get() { throw new window.DOMException('blocked', 'SecurityError'); } });
+
     // What jsdom leaves out. Waits and animations finish at once
     const { HTMLDialogElement, Element } = window;
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
     HTMLDialogElement.prototype.show = HTMLDialogElement.prototype.showModal;
-    HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
+    HTMLDialogElement.prototype.close = function () {
+        if (!this.open) return;
+        this.removeAttribute('open');
+        this.dispatchEvent(new window.Event('close'));
+    };
     Element.prototype.animate = () => ({
         finished: Promise.resolve(), cancel() {}, finish() {}, addEventListener() {}, set onfinish(fn) { fn(); }
     });

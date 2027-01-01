@@ -39,6 +39,7 @@ class UI {
         this._redrawing = false; // drawing the other person's view: nothing moved, so animate nothing
         this._mineShown = false; // Tabletop: the hand and traps nearest the player are face up
         this._touch = false; // the last press was a finger, not a mouse or key
+        this._found = []; // what this match changed in the Monster Book, see countCards
         this._tappedTarget = null; // attack target tapped once, showing its damage; a second tap attacks
 
         // A new UI is created for every match, but the page's elements persist.
@@ -87,6 +88,15 @@ class UI {
         on('theme-btn', () => { if (!themeDialog.open) themeDialog.showModal(); });
         on('theme-done', () => themeDialog.close());
         themeDialog.addEventListener('click', (e) => { if (e.target === themeDialog) themeDialog.close(); });
+
+        on('book-btn', () => Book.open());
+        on('game-over-book', () => Book.open());
+        on('game-over-setup', () => Home.open('setup'));
+        // The recap's panels open the book too, at the page they are about
+        on('recap', (e) => {
+            const panel = e.target.closest('[data-book]');
+            if (panel) Book.open(panel.dataset.book || null);
+        });
 
         on('log-close', () => ui().toggleLog(false));
         on('game-over-log', () => ui().toggleLog(true));
@@ -195,11 +205,8 @@ class UI {
             }
         });
 
-        // New game reopens the welcome screen; concede ends the match as a loss
-        on('new-game-btn', () => {
-            const welcomeDialog = document.getElementById('welcome-dialog');
-            if (welcomeDialog && !welcomeDialog.open) welcomeDialog.showModal();
-        });
+        // New game goes back to the start screen; concede ends the match as a loss
+        on('new-game-btn', () => Home.open());
         on('concede-btn', () => {
             const game = ui().game;
             if (game.gameOver) return;
@@ -3032,6 +3039,38 @@ class UI {
     }
 
     /**
+     * Cards placed in a Setup phase that is over: they stand, so they count for the Monster Book and for the
+     * favorite card. God mode counts for nothing. With two people on one device, both of them are "you".
+     * @param {{player: Player, played?: Card, fusion?: Card}[]} steps - see Game.setupSteps
+     */
+    countCards(steps) {
+        if (this.game.godMode) return;
+        const isMine = player => player.type === PLAYER_TYPES.HUMAN;
+        Progress.addPlays(steps.filter(s => s.played && isMine(s.player)).map(s => s.played));
+        const changes = Progress.addFusions(steps.filter(s => s.fusion).map(s => ({ fusion: s.fusion, mine: isMine(s.player) })));
+        changes.forEach(change => {
+            // Seen earlier in this match and now made: one line in the recap, as new
+            const earlier = this._found.find(f => f.pair === change.pair);
+            if (earlier) earlier.made = change.made;
+            else this._found.push(change);
+        });
+    }
+
+    /**
+     * Count the finished match and show what it brought
+     * @param {string} winner - 'player', 'bot' or 'draw'
+     */
+    showRecap(winner) {
+        const { twoPlayer, godMode, botLevel } = this.game;
+        const counts = !godMode || twoPlayer;
+        const level = twoPlayer ? null : botLevel;
+        const before = Progress.furthest();
+        if (level && counts) Progress.addMatch(level, winner);
+        const after = Progress.furthest();
+        Recap.render({ found: this._found, level, counts, furthest: after !== before });
+    }
+
+    /**
      * Show game over dialog
      * @param {string} winner - 'player' or 'bot'
      */
@@ -3040,7 +3079,8 @@ class UI {
         if (!this.game.twoPlayer || winner === 'draw') Sfx.play(winner === 'player' ? 'victory' : 'defeat');
         const resultElement = document.getElementById('game-result');
         const messageElement = document.getElementById('game-over-message');
-        
+        const level = BOT_LEVELS[this.game.botLevel].label;
+
         if (this.game.twoPlayer && winner !== 'draw') {
             const [won, lost] = winner === 'player' ? [this.game.player, this.game.bot] : [this.game.bot, this.game.player];
             Sfx.play('victory');
@@ -3048,16 +3088,20 @@ class UI {
             messageElement.textContent = `${won.health} health left to ${lost.name}'s ${lost.health}.`;
         } else if (winner === 'player') {
             resultElement.textContent = 'Victory!';
-            messageElement.textContent = 'You have defeated your opponent!';
+            messageElement.textContent = `${this.game.player.health} health left on ${level}`;
         } else if (winner === 'draw') {
             resultElement.textContent = 'Draw';
             messageElement.textContent = 'Both players fell at the same time.';
         } else {
             resultElement.textContent = 'Defeat';
-            messageElement.textContent = 'Your opponent has defeated you.';
+            messageElement.textContent = this.game.player.health > 0
+                ? `You conceded on ${level}`
+                : `The bot had ${this.game.bot.health} health left on ${level}`;
         }
 
+        this.showRecap(winner);
         pop.hidden = false;
+        pop.scrollTop = 0;
     }
 
     /**

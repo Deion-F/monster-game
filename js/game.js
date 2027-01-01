@@ -233,7 +233,16 @@ class Game {
         }
     }
 
+    /**
+     * The cards placed this Setup phase can't be taken back any more, so they count (see UI.countCards)
+     */
+    settleSetup() {
+        const steps = this.setupSteps.splice(0);
+        if (steps.length > 0) this.ui.countCards(steps);
+    }
+
     enterBattlePhase() {
+        this.settleSetup();
         this.currentPhase = PHASES.BATTLE;
         this.ui.updateGameState();
     }
@@ -244,6 +253,7 @@ class Game {
     enterEndPhase() {
         if (this.currentPhase === PHASES.END) return false;
 
+        this.settleSetup();
         this.currentPhase = PHASES.END;
         // King's halving only lasts until the end of battle
         [this.player, this.bot].forEach(p => {
@@ -377,7 +387,7 @@ class Game {
         const before = this.snapshotSetup(player);
         const res = player.playCard(card, spaceIndex);
         if (res.success) {
-            this.setupSteps.push({ ...before, what: describeCard(card) });
+            this.setupSteps.push({ ...before, what: describeCard(card), played: card });
             this.ui.addLogMessage(`${player.name} summons ${describeCard(card)}`);
             this.ui.announcePlay(player, `${player.name} summons ${describeCard(card)}`, [card]);
             this.ui.updateGameState();
@@ -457,7 +467,7 @@ class Game {
         player.skipBattleThisTurn = true;
         this.board.handleJokerEffect(player, card);
         this.jokersPlayed++;
-        this.setupSteps = []; // a Joker, and everything before it, stands
+        this.settleSetup(); // a Joker, and everything before it, stands
 
         this.ui.addLogMessage(`${player.name} played Joker: board and hands reset, Joker removed from play`);
         this.ui.playSound('joker');
@@ -498,7 +508,7 @@ class Game {
 
         const res = player.playCard(card, target);
         if (res.success) {
-            this.setupSteps.push({ ...before, what: describeCard(card) });
+            this.setupSteps.push({ ...before, what: describeCard(card), played: card });
             this.ui.addLogMessage(`${player.name} summons ${describeCard(card)} (big monster), sacrificing ${sacrifices.map(describeCard).join(' + ')}`);
             this.ui.announcePlay(player, `${player.name} summons big monster ${describeCard(card)}`, [card]);
             this.ui.updateGameState();
@@ -519,9 +529,10 @@ class Game {
         if (!this.canActInSetup(player)) return { success: false, message: 'Fusions can only be made in your Setup phase' };
 
         const before = this.snapshotSetup(player);
+        const played = [monster1, monster2].find(card => player.hand.includes(card)); // the other is on the field
         const res = player.createFusion(monster1, monster2, targetSpaceIndex);
         if (res.success) {
-            this.setupSteps.push({ ...before, what: `the fusion with STR ${res.fusion.fusionStrength}` });
+            this.setupSteps.push({ ...before, what: `the fusion with STR ${res.fusion.fusionStrength}`, played, fusion: res.fusion });
             this.ui.addLogMessage(`${player.name} fuses monsters into a fusion with STR ${res.fusion.fusionStrength}`);
             this.ui.announcePlay(player, `${player.name} fuses ${describeCard(monster1)} + ${describeCard(monster2)} into STR ${res.fusion.fusionStrength}`, [monster1, '+', monster2]);
             this.ui.updateGameState();
@@ -797,6 +808,7 @@ class Game {
      */
     endGame(winner) {
         this.gameOver = true;
+        this.settleSetup(); // conceding ends the Setup phase too
         this.ui.showGameOverDialog(winner);
     }
 

@@ -15,7 +15,11 @@ Monster Card Battle is a 2-player strategic card game where each player tries to
 
 - Responsive design for both desktop and mobile play
 - The board fills the screen: each player's hand fans out from a corner, with large health crests in the opposite corners
-- Three themes, clay, cut paper and stained glass, each with its own cards, board, sounds and motion. Pick one on the start screen or in the menu, also in the middle of a game
+- Three themes, clay, cut paper and stained glass, each with its own cards, board, sounds and motion. Pick one under Change setup on the start screen or in the menu, also in the middle of a game
+- Start screen with the player's progress: favorite card (the monster they play most), furthest fight (the toughest bot level they have beaten), wins, matches, best streak and the Monster Book. Play starts a match set up like the last one; a first visit plays against Easy
+- Monster Book: all 576 fusions, a page for each monster that can lead one. Fusions you made have a gold edge, ones the bot made are seen, the rest are dark
+- Recap after each match: its new fusions, the record on that level and the page that is nearest to being finished
+- Progress is saved in the browser, on that device only
 - Deck, discard and Jokers-played piles shown as card stacks; click the deck or discard pile to see its cards grouped by suit
 - Hover a hand card to zoom it; pause over a board card to see it larger
 - Animated attacks, trap reveals, redirects, cancels and damage, with a banner naming each action
@@ -32,7 +36,7 @@ Monster Card Battle is a 2-player strategic card game where each player tries to
 ## How to Play
 
 1. Open `index.html` in a web browser
-2. Pick Vs Bot, Pass & Play or Tabletop, enter the names, and pick the bot's level if you play against it
+2. Press Play for a match against the bot, or Change setup to pick Vs Bot, Pass & Play or Tabletop, the names, the bot's level and the theme
 3. Follow the on-screen tutorial or jump right into gameplay
 4. Take turns drawing cards, summoning monsters, setting traps, and attacking your opponent
 5. Reduce your opponent's health to zero to win!
@@ -43,7 +47,7 @@ Monster Card Battle is a 2-player strategic card game where each player tries to
 - Click on open monster/trap zones to play selected cards
 - In the Battle phase, click one of your monsters, hover an opponent's monster to see the damage, and click it to attack. With no monsters in the way, click the opponent's side to attack directly. Esc cancels
 - Use the End phase button or press Space to advance through turn phases
-- The menu button holds Rules (or press H), New game and Concede
+- The menu button holds the Monster Book, Theme, Rules (or press H), New game and Concede
 - Choices such as sacrifices, fusions, upkeep, discards and trap responses are made on the board: click the glowing cards, then confirm in the panel in your corner (Esc backs out where allowed)
 
 ## Game Rules
@@ -105,6 +109,8 @@ The code is organized into modular components:
 - `js/looks.js`, and a `js/look-*.js` and `css/look-*.css` for each of clay, cut paper and stained glass: how the game looks, sounds and moves. Everything a look brings is in its own files, and its pictures and sounds in `assets/looks/`
 - `js/theme.js`: the Theme option
 - `js/art.js`: finds the picture of a card in the look that is on, and fetches the ones that may turn up soon. Each suit has its own family of nine monsters that grow meaner with their number, and every pair of monsters that can fuse has a picture that shows both
+- `js/progress.js`: what the game remembers on a device: fusions found, the record on each level, monsters played and the last setup, kept under `progress` in the browser's storage. Without storage it lasts until the page closes
+- `js/home.js`, `js/recap.js` and `js/book.js`, with `css/progress.css`: the start screen, the recap after a match and the Monster Book
 - `tools/cards/make.js`: paints those pictures (`tools/cards/`)
 - `js/card.js`: Card class implementation
 - `js/deck.js`: Deck and discard pile management

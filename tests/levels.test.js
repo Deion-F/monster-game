@@ -57,11 +57,11 @@ test('Easy leaves some of its traps in hand and judges only its own battle', () 
 });
 
 describe('Start screen', { skip }, () => {
-    test('offers each level, Medium first picked, and starts the one chosen', () => {
+    test('offers each level, Easy first picked, and starts the one chosen', () => {
         const page = openPage();
         const inputs = page.$$('input[name="bot-level"]');
         assert.equal(inputs.map(i => i.value).join(), page.read('Object.keys(BOT_LEVELS).join()'));
-        assert.equal(page.$('input[name="bot-level"]:checked').value, 'medium');
+        assert.equal(page.$('input[name="bot-level"]:checked').value, 'easy');
 
         page.click('input[name="bot-level"][value="hard"]');
         assert.equal(page.$('#level-note').textContent, page.read('BOT_LEVELS.hard.note'));

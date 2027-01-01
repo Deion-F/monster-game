@@ -21,12 +21,13 @@ function initializeGame() {
     renderWelcomeMonsters();
     Theme.render();
 
-    // Show welcome screen
-    document.getElementById('welcome-dialog').showModal();
-    
-    // Set default game settings
+    // The start screen, set up the way it was last time
     renderModeOptions();
     renderLevelOptions();
+    renderNames();
+    Home.bind();
+    Book.bind();
+    Home.open();
 }
 
 /**
@@ -49,6 +50,8 @@ function renderModeOptions() {
     const options = document.getElementById('mode-options');
     if (!options) return;
     options.innerHTML = '';
+    const last = Progress.setup.mode;
+    const picked = last && !(MATCH_MODES[last].needsTablet && !fitsTablet()) ? last : DEFAULT_MATCH_MODE;
     Object.entries(MATCH_MODES).forEach(([key, mode]) => {
         const label = document.createElement('label');
         label.className = 'mode';
@@ -56,7 +59,7 @@ function renderModeOptions() {
         input.type = 'radio';
         input.name = 'match-mode';
         input.value = key;
-        input.checked = key === DEFAULT_MATCH_MODE;
+        input.checked = key === picked;
         input.disabled = !!mode.needsTablet && !fitsTablet();
         label.classList.toggle('mode-later', input.disabled);
         const body = document.createElement('span');
@@ -124,6 +127,7 @@ function renderLevelOptions() {
     const options = document.getElementById('level-options');
     if (!options) return;
     options.innerHTML = '';
+    const picked = Progress.setup.level || FIRST_BOT_LEVEL;
     Object.entries(BOT_LEVELS).forEach(([key, level]) => {
         const label = document.createElement('label');
         label.className = 'choice';
@@ -131,7 +135,7 @@ function renderLevelOptions() {
         input.type = 'radio';
         input.name = 'bot-level';
         input.value = key;
-        input.checked = key === DEFAULT_BOT_LEVEL;
+        input.checked = key === picked;
         const text = document.createElement('span');
         text.textContent = level.label;
         label.append(input, text);
@@ -140,6 +144,15 @@ function renderLevelOptions() {
     const showNote = () => { document.getElementById('level-note').textContent = BOT_LEVELS[chosenLevel()].note; };
     options.onchange = showNote;
     showNote();
+}
+
+/**
+ * The names typed last time
+ */
+function renderNames() {
+    const { name, second } = Progress.setup;
+    document.getElementById('player-name').value = name || '';
+    document.getElementById('second-name').value = second || '';
 }
 
 /**
@@ -155,22 +168,8 @@ function chosenLevel() {
  * Set up global event listeners
  */
 function setupEventListeners() {
-    // Welcome dialog events (guarded)
-    const startBtn = document.getElementById('start-game');
-    if (startBtn) {
-        startBtn.addEventListener('click', () => {
-            const [playerName, secondName] = chosenNames();
-            const mode = chosenMode();
-
-            const godMode = document.getElementById('god-mode');
-            window.game.godMode = !MATCH_MODES[mode].twoPlayer && !!(godMode && godMode.checked);
-            document.body.classList.toggle('god-mode', window.game.godMode);
-
-            const welcomeDialog = document.getElementById('welcome-dialog');
-            if (welcomeDialog && typeof welcomeDialog.close === 'function') welcomeDialog.close();
-            startNewGame(playerName, chosenLevel(), { mode, secondName });
-        });
-    }
+    // Play on the start screen, and Start Game behind Change setup
+    ['home-play', 'start-game'].forEach(id => document.getElementById(id).addEventListener('click', startChosenMatch));
 
     // 'How to Play' uses the inline openTutorialFromWelcome handler in index.html
 
@@ -232,6 +231,22 @@ function setupEventListeners() {
             if (tutorialDialog && typeof tutorialDialog.showModal === 'function') tutorialDialog.showModal();
         }
     });
+}
+
+/**
+ * Start the match that is set up on the start screen, and remember that setup. God mode is never remembered.
+ */
+function startChosenMatch() {
+    const [playerName, secondName] = chosenNames();
+    const mode = chosenMode();
+    const typed = id => document.getElementById(id).value.trim();
+    Progress.rememberSetup({ name: typed('player-name'), second: typed('second-name'), mode, level: chosenLevel() });
+
+    window.game.godMode = !MATCH_MODES[mode].twoPlayer && document.getElementById('god-mode').checked;
+    document.body.classList.toggle('god-mode', window.game.godMode);
+
+    document.getElementById('welcome-dialog').close();
+    startNewGame(playerName, chosenLevel(), { mode, secondName });
 }
 
 // Global fallback for inline onclick in welcome dialog
