@@ -29,3 +29,4 @@ Choices the designs and rules don't settle. Each works now and is easy to change
 | 13 | An empty lane belongs to the nearest monster, so one monster changes the whole side | A third of a side in color with the rest bare read as a mistake |
 | 13 | The ground follows the number printed on the card, so a halved monster keeps its land | A land that shrinks for one battle would be motion for nothing |
 | 13 | The bot is violet instead of the old lilac purple | It has to stay apart from the blue of spades |
+| 17 | Traps are answered before the attacker moves | The strike used to land, then wait for the trap prompt, then do its damage. Damage at contact needs the prompt first |

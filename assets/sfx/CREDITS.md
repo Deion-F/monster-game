@@ -18,7 +18,7 @@ Files are renamed after the game event that plays them (see `SFX_EVENTS` in `js/
 | trap-set.ogg | RPG Audio | bookClose.ogg |
 | fusion.ogg | Interface Sounds | confirmation_004.ogg |
 | joker.ogg | Interface Sounds | minimize_006.ogg |
-| shuffle.ogg | Casino Audio | card-shuffle.ogg |
+| shuffle.ogg | Casino Audio | card-shuffle.ogg, its first second |
 | attack-1.ogg | Interface Sounds | maximize_006.ogg |
 | attack-2.ogg | Interface Sounds | maximize_008.ogg |
 | hit-1.ogg | Impact Sounds | impactPunch_medium_000.ogg |

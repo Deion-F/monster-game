@@ -291,10 +291,16 @@ class Fx {
 
     /**
      * Attacker winds up, lunges part of the way toward its target, and springs back
+     * @returns {{contact: Promise, done: Promise}} contact: it touches the target, done: it is home again
      */
     static lunge(el, targetEl) {
-        if (!el) return Promise.resolve();
-        if (Fx.reducedMotion()) return Fx.play(el, [{ opacity: 1 }, { opacity: 0.6 }, { opacity: 1 }], { duration: 300 });
+        if (!el) return { contact: Promise.resolve(), done: Promise.resolve() };
+        if (Fx.reducedMotion()) {
+            return {
+                contact: delay(150),
+                done: Fx.play(el, [{ opacity: 1 }, { opacity: 0.6 }, { opacity: 1 }], { duration: 300 })
+            };
+        }
         let dx = 0, dy = -14;
         if (targetEl) {
             const a = Fx.center(el.getBoundingClientRect());
@@ -304,12 +310,14 @@ class Fx {
             if (Fx.turned(el)) { dx = -dx; dy = -dy; } // the card moves in its own upside-down space
         }
         el.classList.add('fx-lifted');
-        return Fx.play(el, [
-            { transform: 'translate(0, 0) scale(1)' },
-            { transform: `translate(${-dx * 0.08}px, ${-dy * 0.08}px) scale(1.03)`, offset: 0.3 },
-            { transform: `translate(${dx}px, ${dy}px) scale(1.07)`, offset: 0.62, easing: 'ease-out' },
+        // Each leg has its own easing. One easing over the whole move would shift the moment of contact
+        const done = Fx.play(el, [
+            { transform: 'translate(0, 0) scale(1)', easing: 'ease-out' },
+            { transform: `translate(${-dx * 0.08}px, ${-dy * 0.08}px) scale(1.03)`, offset: 0.3, easing: 'ease-in' },
+            { transform: `translate(${dx}px, ${dy}px) scale(1.07)`, offset: Fx.CONTACT, easing: 'ease-out' },
             { transform: 'translate(0, 0) scale(1)' }
-        ], { duration: 560, easing: 'ease-in' }).then(() => el.classList.remove('fx-lifted'));
+        ], { duration: Fx.LUNGE_MS }).then(() => el.classList.remove('fx-lifted'));
+        return { contact: delay(Fx.LUNGE_MS * Fx.CONTACT), done };
     }
 
     /**
@@ -381,7 +389,8 @@ class Fx {
             width: `${rect.width}px`,
             height: `${rect.height}px`
         });
-        cardEl.classList.remove('selected', 'can-attack', 'disabled');
+        cardEl.classList.remove('selected', 'can-attack', 'disabled', 'fx-lifted');
+        if (cardEl.getAnimations) cardEl.getAnimations().forEach(a => a.cancel()); // a lunge or shake it was still in
         wrap.appendChild(cardEl);
         Fx.layer().appendChild(wrap);
 
@@ -429,11 +438,20 @@ class Fx {
         return Fx.play(el, [
             { opacity: 0, ...from },
             { opacity: 1, translate: '0 0', scale: '1' }
-        ], { duration: kind === 'fusion' ? 480 : 320, delay: wait, easing: 'cubic-bezier(.2,.8,.3,1.2)', fill: 'backwards' })
+        ], { duration: Fx.ENTER_MS[kind], delay: wait, easing: 'cubic-bezier(.2,.8,.3,1.2)', fill: 'backwards' })
             .then(() => delay(kind === 'fusion' ? 500 : 0))
             .then(() => el.classList.remove('fx-ring-fusion'));
     }
 }
+
+/**
+ * How long after its turn to move a card lands: the entrance overshoots, so it touches down before it ends
+ */
+Fx.landsAfter = kind => Math.round(Fx.ENTER_MS[kind] * 0.46);
+Fx.ENTER_MS = { draw: 320, place: 320, fusion: 480 };
+Fx.DEAL_GAP = 130; // between one dealt card and the next
+Fx.LUNGE_MS = 560;
+Fx.CONTACT = 0.62; // how far into the lunge the attacker touches its target
 
 // The shortest time a banner stays up before the next one may replace it
 Fx.BANNER_MIN_VISIBLE = 750;

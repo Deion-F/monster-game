@@ -309,7 +309,6 @@ function startNewGame(playerName, botLevel, match) {
     if (gameOverPop) gameOverPop.hidden = true;
 
     // Reuse the same Game; startNewGame resets all match state and starts turn 1
-    Sfx.play('shuffle');
     window.game.startNewGame(playerName, botLevel, match);
 
     const helpBtn = document.getElementById('help-button');

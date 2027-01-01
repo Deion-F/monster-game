@@ -22,6 +22,7 @@ class UI {
         this._fxHints = new Map(); // card id -> how to animate it leaving the board ('destroy' | 'reveal')
         this._boardCards = new Map(); // card id -> card, as of the last board render
         this._handIds = new Set(); // card ids in hand as of the last render, to animate new draws
+        this._nextDeal = 0; // when the next dealt card may set off
         this._lastHealth = null; // health as of the last render, to show damage taken
         this._previewArrow = null; // dashed arrow while previewing an attack
         this._zoomTimer = null; // pending field-card zoom
@@ -385,7 +386,7 @@ class UI {
             else el.remove();
         });
 
-        let drawn = 0;
+        const now = performance.now();
         hand.forEach((card, i) => {
             let cardElement = existing.get(card.id);
             if (!cardElement) {
@@ -393,7 +394,14 @@ class UI {
                 cardElement.tabIndex = 0;
                 cardElement.setAttribute('role', 'button');
                 cardElement.setAttribute('aria-label', `${describeCard(card)}, ${this.describeCardRole(card)}`);
-                if (!this._handIds.has(card.id)) Fx.enter(cardElement, 'draw', 70 * drawn++);
+                if (!this._handIds.has(card.id)) {
+                    // One card after another, each with its own sound as it lands. The card drawn for the
+                    // first turn comes in a later update, and still waits for the opening hand
+                    const wait = Math.max(0, this._nextDeal - now);
+                    this._nextDeal = now + wait + Fx.DEAL_GAP;
+                    Fx.enter(cardElement, 'draw', wait);
+                    Sfx.play('draw', wait + Fx.landsAfter('draw'));
+                }
             }
 
             const playable = this.game.currentPhase === PHASES.SETUP && canPlayCard(card, this.game);
@@ -407,7 +415,6 @@ class UI {
                 handContainer.insertBefore(cardElement, handContainer.children[i] || null);
             }
         });
-        if (drawn > 0) Sfx.play('draw');
         this._handIds = handIds;
         this.layoutHand();
         if (this.prompt) this.applyPromptMarks();
@@ -601,7 +608,13 @@ class UI {
         const snap = new Map();
         document.querySelectorAll('.board-panel .monster-space, .board-panel .trap-space').forEach(space => {
             const el = space.querySelector('.card');
-            snap.set(space.id, { cardId: el ? el.dataset.cardId : null, el, rect: space.getBoundingClientRect() });
+            let rect = space.getBoundingClientRect();
+            if (el && el.classList.contains('fx-lifted')) {
+                // An attacker that is away from its slot: if it breaks, it breaks where it is
+                const slot = Fx.center(rect), card = Fx.center(el.getBoundingClientRect());
+                rect = { left: rect.left + card.x - slot.x, top: rect.top + card.y - slot.y, width: rect.width, height: rect.height };
+            }
+            snap.set(space.id, { cardId: el ? el.dataset.cardId : null, el, rect });
         });
         return snap;
     }
@@ -657,7 +670,8 @@ class UI {
                 sounds.add(card && card.isFusion ? 'fusion' : slotClass === 'trap-space' ? 'trap-set' : 'place');
             }
         });
-        sounds.forEach(name => Sfx.play(name));
+        // A card that is put down sounds as it lands
+        sounds.forEach(name => Sfx.play(name, name === 'place' || name === 'trap-set' ? Fx.landsAfter('place') : 0));
         this._boardCards = now;
     }
 
@@ -3060,12 +3074,13 @@ class UI {
     }
 
     /**
-     * Animate an attack
+     * Animate an attack up to the moment it lands, when the game shows what it did.
+     * The attacker's way home and the target's shake go on after that, see attackSettled.
      * @param {number} attackerIndex - Attacker index
      * @param {Player} attackerPlayer - Attacking player
      * @param {number|null} defenderIndex - Defender index
      * @param {Player} defenderPlayer - Defending player
-     * @returns {Promise} - Animation completion promise
+     * @returns {Promise} - resolves at contact
      */
     async animateAttack(attackerIndex, attackerPlayer, defenderIndex, defenderPlayer) {
         const { from, to } = this.attackEls(attackerIndex, attackerPlayer, defenderIndex, defenderPlayer);
@@ -3074,10 +3089,18 @@ class UI {
         // Attacker lunges at its target, then the target takes the hit. The arrow would lie over the moving card
         Fx.clearArrows();
         Sfx.play('attack');
-        await Fx.lunge(from.querySelector('.card') || from, to);
+        const lunge = Fx.lunge(from.querySelector('.card') || from, to);
         const hit = defenderIndex === null ? to : (to && to.querySelector('.card')) || to;
+        await lunge.contact;
         Sfx.play('hit');
-        await Fx.impact(hit, 'danger');
+        this._attackMotion = Promise.all([lunge.done, Fx.impact(hit, 'danger')]);
+    }
+
+    /**
+     * Resolves once the last attack has stopped moving
+     */
+    async attackSettled() {
+        await this._attackMotion;
     }
 
     /**

@@ -460,7 +460,6 @@ class Game {
 
         this.ui.addLogMessage(`${player.name} played Joker: board and hands reset, Joker removed from play`);
         this.ui.playSound('joker');
-        this.ui.playSound('shuffle');
         this.ui.announcePlay(null, `${player === this.player && !this.twoPlayer ? 'You play' : `${player.name} plays`} the Joker: board and hands reset`, [card], player === this.player ? 'you' : 'bot');
         this.ui.updateGameState();
         return true;
@@ -563,7 +562,6 @@ class Game {
 
         try {
             this.ui.showAttackHighlight(attackerIndex, attacker, defenderIndex, defender);
-            await this.ui.animateAttack(attackerIndex, attacker, defenderIndex, defender);
 
             const attack = { attacker, attackerIndex, attackingCard, defender, targetPlayer: defender, targetIndex: defenderIndex, kingEffect: 0 };
             const stopped = await this.runTrapChain(attack);
@@ -575,6 +573,8 @@ class Game {
             const { targetPlayer, targetIndex } = attack;
             const options = { kingEffect: attack.kingEffect };
 
+            // Traps have had their say, so this strike lands. What it does shows at the moment of contact
+            await this.ui.animateAttack(attackerIndex, attacker, targetIndex, targetPlayer);
             const targetCard = targetIndex === null ? null : targetPlayer.monsterSpaces[targetIndex].card;
             const result = this.board.handleAttack(attacker, attackerIndex, targetPlayer, targetIndex, options);
 
@@ -589,6 +589,8 @@ class Game {
                 }
             }
             if (result.success) this.ui.showAttackResult(attacker, attackingCard, targetPlayer, targetCard, result);
+            this.ui.updateGameState();
+            await this.ui.attackSettled();
 
             this.checkForGameOver();
             return result;
@@ -657,7 +659,6 @@ class Game {
                         this.ui.addLogMessage(`Jack redirects the attack to ${attack.targetPlayer.name}'s ${describeCard(attack.targetPlayer.monsterSpaces[attack.targetIndex].card)}`);
                         this.ui.updateGameState();
                         await this.ui.showRedirect(attacker, attackerIndex, from.player, from.index, attack.targetPlayer, attack.targetIndex);
-                        await this.ui.animateAttack(attackerIndex, attacker, attack.targetIndex, attack.targetPlayer);
                         break;
                     }
                 }

@@ -185,7 +185,7 @@ test('the page tells Android browsers it is already dark', () => {
     assert.ok(!read('css/dialog.css').includes('color-scheme'), 'a plain "dark" there would drop the "only"');
 });
 
-for (const [mode, seeds] of [['bot', 5], ['pass', 4]]) {
+for (const [mode, seeds] of [['bot', 8], ['pass', 4]]) {
     test(`whole matches on a phone, played at random (${mode})`, { skip }, async () => {
         const seen = new Set();
         for (let seed = 1; seed <= seeds; seed++) {
