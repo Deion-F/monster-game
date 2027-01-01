@@ -1,12 +1,12 @@
 /**
- * The start screen. It opens on the player: their progress, furthest fight, favorite card and record, with one
- * button to play the way they did last time. Choosing another way to play is a step behind it.
+ * The start screen. It opens on the player: their furthest fight, favorite card and runs, with one button that
+ * starts a run or goes on with it. A practice match and two players each have a setup behind a smaller button.
  */
 const Home = (() => {
     const $ = id => document.getElementById(id);
 
     /**
-     * @param {'home'|'setup'} [view]
+     * @param {'home'|'practice'|'two'} [view]
      */
     function open(view = 'home') {
         show(view);
@@ -17,15 +17,29 @@ const Home = (() => {
 
     function show(view) {
         $('home').hidden = view !== 'home';
-        $('setup').hidden = view !== 'setup';
-        if (view === 'home') render();
-        else showLevelRecord();
+        $('setup').hidden = view === 'home';
+        if (view === 'home') { render(); return; }
+        const modes = [...document.querySelectorAll('input[name="match-mode"]')];
+        const isTwo = input => MATCH_MODES[input.value].twoPlayer;
+        // Stay with the way two people played last, if that is what this opens on
+        if (!modes.some(input => input.checked && isTwo(input) === (view === 'two'))) {
+            modes.find(input => isTwo(input) === (view === 'two')).checked = true;
+        }
+        renderDeckOptions();
+        showModeFields();
+        showLevelRecord();
     }
 
     /** Bind the start screen's buttons, once */
     function bind() {
         const on = (id, handler) => $(id).addEventListener('click', handler);
-        on('home-setup', () => { show('setup'); $('welcome-dialog').scrollTop = 0; });
+        on('home-play', () => {
+            $('welcome-dialog').close();
+            if (!inRunFight()) Ladder.open(); // otherwise its board is right behind this screen
+        });
+        on('home-practice', () => { show('practice'); $('welcome-dialog').scrollTop = 0; });
+        on('home-two', () => { show('two'); $('welcome-dialog').scrollTop = 0; });
+        on('home-theme', () => $('theme-dialog').showModal());
         on('setup-back', () => { show('home'); $('welcome-dialog').scrollTop = 0; });
         on('home-resume', () => $('welcome-dialog').close());
         on('home-book', () => Book.open());
@@ -34,17 +48,20 @@ const Home = (() => {
         $('level-options').addEventListener('change', showLevelRecord);
     }
 
+    const isOn = () => window.game.started && !window.game.gameOver;
+    const inRunFight = () => !!(isOn() && window.game.match.run && Run.now);
+
     function render() {
         const { make } = Book;
-        const total = Progress.record();
+        const runs = Run.record;
+        const { now } = Run;
         const book = Progress.book();
         const favorite = Progress.favorite();
-        const furthest = Progress.furthest();
         const { name } = Progress.setup;
-        const isNew = !total.played && !book.found && !favorite;
+        const isNew = !Progress.record().played && !runs.runs && !book.found && !favorite;
 
         $('welcome-dialog').classList.toggle('new-player', isNew);
-        $('home-greeting').textContent = isNew ? 'A monster duel for one standard deck.' : `Welcome back${name ? `, ${name}` : ''}.`;
+        $('home-greeting').textContent = isNew ? 'Build a deck, collect trinkets and climb the ladder.' : `Welcome back${name ? `, ${name}` : ''}.`;
 
         // Their favorite, with how far they got beside it
         const card = Book.picture(favorite);
@@ -57,33 +74,26 @@ const Home = (() => {
         };
         fact('Favorite card', favorite ? Book.fullName(favorite) : 'None yet',
             favorite ? `Played ${favorite.times} time${favorite.times === 1 ? '' : 's'}` : 'The monster you play most');
-        fact('Furthest fight', furthest ? BOT_LEVELS[furthest].label : 'None yet', furthestNote(furthest));
+        fact('Furthest fight', runs.best ? `${runs.best} of ${LADDER.length}` : 'None yet',
+            runs.wins ? `You won ${runs.wins === 1 ? 'a whole run' : `${runs.wins} whole runs`}` : 'Fights won in one run');
         $('home-player').replaceChildren(card, facts);
-
-        $('home-record').replaceChildren(...(total.played ? [Recap.figures([
-            [total.wins, total.wins === 1 ? 'win' : 'wins'],
-            [total.played, total.played === 1 ? 'match' : 'matches'],
-            [total.best, 'best streak']
-        ], 'Your record against the bot')] : []));
 
         $('home-book-bar').replaceChildren(Book.bar(book.found, book.total, 'Fusions found'));
         $('home-book-count').textContent = `${book.found} of ${book.total}`;
 
-        const mode = MATCH_MODES[chosenMode()];
-        $('home-play-note').textContent = mode.twoPlayer
-            ? `${mode.label}: ${chosenNames().join(' and ')}`
-            : `${mode.label} on ${BOT_LEVELS[chosenLevel()].label}${$('god-mode').checked ? ', God mode' : ''}`;
-        const { game } = window;
-        $('home-resume').hidden = !(game.started && !game.gameOver);
+        $('home-play-title').textContent = now ? 'Continue your run' : 'Start a run';
+        $('home-play-note').textContent = runNote(now);
+        $('home-resume').hidden = !isOn() || inRunFight();
         $('home-saved').hidden = Progress.keeps;
     }
 
-    /** What lies past the toughest level beaten */
-    function furthestNote(furthest) {
-        const levels = Object.keys(BOT_LEVELS);
-        const next = levels[levels.indexOf(furthest) + 1];
-        if (!furthest) return `${BOT_LEVELS[next].label} is the first to beat`;
-        return next ? `Beaten. ${BOT_LEVELS[next].label} is next` : 'Beaten, and there is none tougher';
+    /** Where the run stands, on the button that goes on with it */
+    function runNote(run) {
+        if (!run) return `${LADDER.length} fights, each tougher than the last`;
+        if (run.stage === 'won') return 'You beat the ladder';
+        if (run.stage === 'over') return 'It is over: see how far you got';
+        const where = `Fight ${Math.min(LADDER.length, run.beaten.length + 1)} of ${LADDER.length}`;
+        return `${where} · ${run.lives} ${run.lives === 1 ? 'life' : 'lives'} left`;
     }
 
     /** Under the bot's level: how you did against it so far */

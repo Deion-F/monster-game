@@ -91,7 +91,13 @@ class UI {
 
         on('book-btn', () => Book.open());
         on('game-over-book', () => Book.open());
-        on('game-over-setup', () => Home.open('setup'));
+        on('player-trinkets', () => Kit.open(ui().game, ui().game.player));
+        on('bot-trinkets', () => Kit.open(ui().game, ui().game.bot));
+        on('kit-close', () => document.getElementById('kit-dialog').close());
+        on('game-over-setup', () => {
+            const { twoPlayer, match } = ui().game;
+            Home.open(match.run ? 'home' : twoPlayer ? 'two' : 'practice');
+        });
         // The recap's panels open the book too, at the page they are about
         on('recap', (e) => {
             const panel = e.target.closest('[data-book]');
@@ -212,6 +218,7 @@ class UI {
             if (game.gameOver) return;
             const question = game.twoPlayer
                 ? `${game.player.name}, concede this duel? ${game.bot.name} wins.`
+                : game.match.run ? 'Concede this fight? It costs you a life.'
                 : 'Concede this duel? It counts as a loss.';
             if (confirm(question)) game.endGame('bot');
         });
@@ -259,8 +266,8 @@ class UI {
      */
     showDeckListDialog() {
         const dialog = document.getElementById('deck-list-dialog');
-        const cards = this.game.deck.cards;
-        document.getElementById('deck-list-title').textContent = `Deck · ${cards.length} card${cards.length === 1 ? '' : 's'}`;
+        const { cards } = this.game.player.deck;
+        document.getElementById('deck-list-title').textContent = `${this.game.ownDecks ? 'Your deck' : 'Deck'} · ${cards.length} card${cards.length === 1 ? '' : 's'}`;
         this.renderCardGrid(document.getElementById('deck-list'), cards, 'The deck is empty.');
         dialog.classList.add('visible');
     }
@@ -270,14 +277,14 @@ class UI {
      */
     showDiscardListDialog() {
         const dialog = document.getElementById('discard-list-dialog');
-        const pile = this.game.deck.discardPile;
+        const pile = this.game.player.deck.discardPile;
         const latest = pile[pile.length - 1] || null;
-        document.getElementById('discard-list-title').textContent = `Discard pile · ${pile.length} card${pile.length === 1 ? '' : 's'}`;
+        document.getElementById('discard-list-title').textContent = `${this.game.ownDecks ? 'Your discard pile' : 'Discard pile'} · ${pile.length} card${pile.length === 1 ? '' : 's'}`;
         document.getElementById('discard-list-note').textContent = latest
             ? `Grouped by suit, high to low. Last discarded: ${describeCard(latest)}, outlined.`
             : '';
         // The phone layout has no room for the Joker pile
-        if (this.isPhone()) {
+        if (this.isPhone() && !this.game.ownDecks) {
             document.getElementById('discard-list-note').textContent += ` Jokers played: ${this.game.jokersPlayed || 0} of ${GAME_SETTINGS.JOKER_COUNT}.`;
         }
         this.renderCardGrid(document.getElementById('discard-list'), pile, 'The discard pile is empty.', latest);
@@ -355,12 +362,13 @@ class UI {
     }
 
     /**
-     * Fetch the pictures of the cards that may turn up next: both hands, and the next few of the deck
+     * Fetch the pictures of the cards that may turn up next: both hands, and the next few of each deck
      */
     expectCards() {
         if (!this.game.started) return;
-        const { player, bot, deck } = this.game;
-        CardArt.expect([...player.hand, ...bot.hand, ...deck.cards.slice(-UI.CARDS_AHEAD)]);
+        const { player, bot } = this.game;
+        const decks = [...new Set([player.deck, bot.deck])];
+        CardArt.expect([...player.hand, ...bot.hand, ...decks.flatMap(deck => deck.cards.slice(-UI.CARDS_AHEAD))]);
     }
 
     /**
@@ -375,7 +383,8 @@ class UI {
         [[player, 'player'], [bot, 'bot']].forEach(([p, prefix]) => {
             const hpEl = document.getElementById(`${prefix}-health`);
             hpEl.textContent = p.health;
-            const fraction = Math.max(0, Math.min(1, p.health / GAME_SETTINGS.STARTING_HEALTH));
+            const fraction = Math.max(0, Math.min(1, p.health / p.maxHealth));
+            document.querySelector(`.${prefix}-stats .crest-max`).textContent = `/ ${p.maxHealth} HP`;
             document.querySelector(`.${prefix}-stats`).style.setProperty('--health', fraction); // the phone layout's bar
             const ring = document.getElementById(`${prefix}-health-ring`);
             ring.style.strokeDasharray = `${(fraction * circumference).toFixed(1)} ${circumference.toFixed(1)}`;
@@ -391,6 +400,8 @@ class UI {
                 Fx.floatText(hpEl, `-${before - p.health}`, 'danger');
                 Fx.impact(document.querySelector(`.${prefix}-stats .crest`), 'danger');
                 Sfx.play('damage');
+            } else if (p.health > before) {
+                Fx.floatText(hpEl, `+${p.health - before}`, 'react');
             }
         });
         this._lastHealth = { player: player.health, bot: bot.health };
@@ -884,7 +895,7 @@ class UI {
      * Update the deck, discard and Joker piles
      */
     updateDeckAndDiscard() {
-        const deck = this.game.deck;
+        const { deck } = this.game.player;
 
         // Deck: card backs stacked thicker or thinner with the count
         const deckCount = deck.getDeckCount();
@@ -921,7 +932,8 @@ class UI {
         });
         this.fillPile(discardStack, faces.length ? faces : [this.pileSlot()]);
 
-        // Jokers: played ones face up in front, the rest as empty outlines
+        // Jokers: played ones face up in front, the rest as empty outlines. Decks of your own hold none
+        document.getElementById('joker-pile').hidden = this.game.ownDecks;
         const total = GAME_SETTINGS.JOKER_COUNT;
         const used = Math.min(total, this.game.jokersPlayed || 0);
         document.getElementById('joker-count').textContent = `${used} / ${total}`;
@@ -1220,9 +1232,9 @@ class UI {
      * @returns {string}
      */
     describeCardRole(card) {
-        if (card.isFusion) return `fusion, strength ${card.fusionStrength}`;
+        if (card.isFusion) return `fusion, strength ${getCardPower(card)}`;
         switch (getCardType(card.value)) {
-            case CARD_TYPES.MONSTER_NORMAL: return `monster, strength ${getCardNumericValue(card.value)}`;
+            case CARD_TYPES.MONSTER_NORMAL: return `monster, strength ${getCardPower(card)}`;
             case CARD_TYPES.MONSTER_BIG: return `big monster, needs ${getRequiredSacrificeValue(card)} in sacrifices`;
             case CARD_TYPES.TRAP: return `trap: ${getTrapName(card.value)}`;
             default: return 'Joker: resets the board and both hands';
@@ -1237,11 +1249,12 @@ class UI {
         document.getElementById('hint-line').textContent = this.hintText();
 
         const fusions = g.board.countActiveFusions(g.player);
+        const upkeep = Math.max(0, fusions - g.freeUpkeep(g.player));
         const sub = document.getElementById('end-phase-sub');
-        sub.hidden = !(fusions > 0 && g.currentPlayer === g.player && !g.gameOver &&
+        sub.hidden = !(upkeep > 0 && g.currentPlayer === g.player && !g.gameOver &&
             (g.currentPhase === PHASES.BATTLE || g.currentPhase === PHASES.END));
-        sub.textContent = `Upkeep: ${fusions} card${fusions === 1 ? '' : 's'}`;
-        document.getElementById('player-sub').textContent = fusions > 0 ? `Fusion upkeep ${fusions}` : '';
+        sub.textContent = `Upkeep: ${upkeep} card${upkeep === 1 ? '' : 's'}`;
+        document.getElementById('player-sub').textContent = upkeep > 0 ? `Fusion upkeep ${upkeep}` : '';
         const held = g.bot.hand.length;
         document.getElementById('undo-btn').disabled = !g.canUndo();
         const mine = g.player.hand.length;
@@ -1250,7 +1263,34 @@ class UI {
         document.getElementById('bot-sub').textContent = this.isTabletop()
             ? (g.currentPlayer === g.player ? this.turnLabel(g.player) : `Waiting for ${g.player.name}`)
             : g.twoPlayer ? `${held} card${held === 1 ? '' : 's'} in hand`
-            : `${BOT_LEVELS[g.botLevel].label} difficulty`;
+            : g.match.note || `${BOT_LEVELS[g.botLevel].label} difficulty`;
+        this.updateTrinkets();
+    }
+
+    /**
+     * The trinkets beside each side's name. An enemy's are always there: they open its cards too
+     */
+    updateTrinkets() {
+        const { player, bot, ownDecks } = this.game;
+        [[player, 'player'], [bot, 'bot']].forEach(([p, prefix]) => {
+            const strip = document.getElementById(`${prefix}-trinkets`);
+            strip.hidden = !ownDecks || (p === player && p.trinkets.length === 0);
+            Kit.renderStrip(strip, p);
+            const names = p.trinkets.map(id => TRINKETS[id].name).join(', ') || 'none';
+            strip.setAttribute('aria-label', p === player ? `Your trinkets: ${names}` : `${p.name}'s trinkets: ${names}. View its cards`);
+        });
+    }
+
+    /**
+     * A trinket just did something: its icon jumps and says its name
+     * @param {Player} player
+     * @param {string} id - key of TRINKETS
+     */
+    showTrinket(player, id) {
+        const icon = document.querySelector(`#${player === this.game.player ? 'player' : 'bot'}-trinkets [data-trinket="${id}"]`);
+        if (!icon) return;
+        Fx.impact(icon, 'react');
+        Fx.floatText(icon, TRINKETS[id].name, 'react');
     }
 
     /**
@@ -1303,16 +1343,16 @@ class UI {
 
     /**
      * Predict an attack's damage with the same rules as Board.handleAttack (traps not included)
-     * @param {number} strength - Attacking strength
+     * @param {Card} attacker
      * @param {Card|null} target - Defending monster, or null for a direct attack
      * @returns {{damage: string, result: string, tone: string}}
      */
-    predictAttack(strength, target) {
+    predictAttack(attacker, target) {
         const botName = this.game.bot.name;
-        if (!target) return { damage: `${botName} \u2212${strength}`, result: 'Direct hit', tone: 'good' };
-        const defense = calculateMonsterStrength(target);
-        if (strength > defense) return { damage: `${botName} \u2212${strength - defense}`, result: `${describeCard(target)} is destroyed`, tone: 'good' };
-        if (strength < defense) return { damage: `You \u2212${defense - strength}`, result: 'Your monster is destroyed', tone: 'bad' };
+        const { damage, attackerDestroyed, defenderDestroyed } = weighAttack(attacker, target);
+        if (!target) return { damage: `${botName} \u2212${damage}`, result: 'Direct hit', tone: 'good' };
+        if (!attackerDestroyed) return { damage: `${botName} \u2212${damage}`, result: `${describeCard(target)} is destroyed`, tone: 'good' };
+        if (!defenderDestroyed) return { damage: `You \u2212${damage}`, result: 'Your monster is destroyed', tone: 'bad' };
         return { damage: 'No damage', result: 'Both monsters are destroyed', tone: '' };
     }
 
@@ -1329,7 +1369,7 @@ class UI {
         const attacker = g.player.monsterSpaces[this.selectedSpace].card;
         const index = this.attackTarget.index;
         const target = index === null ? null : g.bot.monsterSpaces[index].card;
-        const outcome = this.predictAttack(calculateMonsterStrength(attacker), target);
+        const outcome = this.predictAttack(attacker, target);
 
         tip.className = `attack-preview ${outcome.tone}`;
         tip.innerHTML = '';
@@ -1344,7 +1384,7 @@ class UI {
         const matchup = line('preview-matchup', '');
         const mine = document.createElement('span');
         mine.className = 'you';
-        mine.textContent = attacker.isFusion ? `Fusion ${attacker.fusionStrength}` : describeCard(attacker);
+        mine.textContent = attacker.isFusion ? `Fusion ${getAttackStrength(attacker)}` : describeCard(attacker);
         matchup.append(mine, ` vs ${target ? describeCard(target) : `${g.bot.name} directly`}`);
         line('preview-damage', outcome.damage);
         line('preview-result', outcome.result);
@@ -2252,8 +2292,8 @@ class UI {
                     kicker: attack.redirected ? 'Attack redirected' : 'Attack',
                     title: `${to.name}, ${mine(attack.attacker, attackingCard)} attacks ${target ? mine(attack.defender, target)
                         : attack.defender === to ? 'you directly' : `${attack.defender.name} directly`}`,
-                    text: `Attacking with strength ${applyKingHalvings(calculateMonsterStrength(attackingCard), attack.halved)}` +
-                        `${target ? ` against ${calculateMonsterStrength(target)}` : ''}. You have a set trap: open your traps to answer, or let it through.`,
+                    text: `Attacking with strength ${applyKingHalvings(getAttackStrength(attackingCard), attack.halved)}` +
+                        `${target ? ` against ${getDefenseStrength(target)}` : ''}. You have a set trap: open your traps to answer, or let it through.`,
                     pass: `${to.name}: let it through`
                 };
             }
@@ -2490,7 +2530,7 @@ class UI {
             if (this._postSacrificeCallback) {
                 // consume sacrifices (remove and discard) then run callback
                 if (typeof this.game.player.sacrificeCards === 'function') {
-                    this.game.player.sacrificeCards(this.sacrificeCards, this.game.deck);
+                    this.game.player.sacrificeCards(this.sacrificeCards, this.game.player.deck);
                 }
                 try { this._postSacrificeCallback(this.sacrificeCards); } catch (e) {}
                 this._postSacrificeCallback = null;
@@ -2532,9 +2572,9 @@ class UI {
         this.fusionFieldIndex = fieldIndex;
         this.fusionSelectedHandCardId = null;
 
-        const baseValue = base.isFusion ? base.fusionStrength : getCardNumericValue(base.value);
-        // Only strictly lower monsters from the hand can join it
-        const isCandidate = c => isMonsterCard(c) && !c.isFusion && getCardNumericValue(c.value) < baseValue;
+        // Only strictly lower monsters from the hand can join it, or equal ones too with Twin seeds
+        const isCandidate = c => isMonsterCard(c) && !c.isFusion && canJoinFusion(c, base);
+        const lower = player.has('twins') ? 'lower or equal' : 'lower';
         const chosen = () => player.hand.find(c => c.id === this.fusionSelectedHandCardId) || null;
         const candidates = player.hand.filter(isCandidate);
         const anyCandidate = candidates.length > 0;
@@ -2546,9 +2586,9 @@ class UI {
             pickLabel: 'FUSE',
             kicker: `Fuse ${describeCard(base)}`,
             text: anyCandidate
-                ? 'Pick a lower monster from your hand to fuse with it. Click another of your monsters to fuse that one instead.'
-                : `No monster in your hand is lower than ${describeCard(base)}, so it can't fuse right now.`,
-            phoneText: anyCandidate ? 'Pick a lower monster from your hand.' : 'No monster in your hand is lower.',
+                ? `Pick a ${lower} monster from your hand to fuse with it. Click another of your monsters to fuse that one instead.`
+                : `No monster in your hand is lower than ${describeCard(base)}${player.has('twins') ? ' or equal to it' : ''}, so it can't fuse right now.`,
+            phoneText: anyCandidate ? `Pick a ${lower} monster from your hand.` : `No monster in your hand is ${lower}.`,
             canPick: (c, where) => (where.zone === 'hand' && isCandidate(c)) ||
                 (where.zone === 'field' && where.owner === player && isMonsterCard(c) && !c.isFusion),
             onPick: (c, where) => {
@@ -2563,7 +2603,7 @@ class UI {
             picked: () => new Set([base.id, this.fusionSelectedHandCardId].filter(Boolean)),
             status: () => {
                 const c = chosen();
-                return c ? `${describeCard(base)} + ${describeCard(c)} = STR ${baseValue + getCardNumericValue(c.value)}` : '';
+                return c ? `${describeCard(base)} + ${describeCard(c)} = STR ${getFusionStrength(base, c)}` : '';
             },
             actions: () => [
                 { label: 'Cancel', run: () => this.closeFusionDialog() },
@@ -2609,9 +2649,7 @@ class UI {
         if (!handCard) return;
 
         // Validate different values (defensive)
-        const value1 = initialMonster.isFusion ? initialMonster.fusionStrength : getCardNumericValue(initialMonster.value);
-        const value2 = handCard.isFusion ? handCard.fusionStrength : getCardNumericValue(handCard.value);
-        if (value1 === value2) {
+        if (!canFuseNumbers(initialMonster, handCard)) {
             this.addLogMessage('Cannot fuse monsters of equal strength');
             return;
         }
@@ -2706,13 +2744,12 @@ class UI {
     attackOutcome({ attacker, attackerIndex, defender, defenderIndex }, kings) {
         const attacking = attacker.monsterSpaces[attackerIndex].card;
         const defending = defenderIndex === null ? null : defender.monsterSpaces[defenderIndex].card;
-        const strength = applyKingHalvings(calculateMonsterStrength(attacking), kings);
+        const { damage, attackerDestroyed, defenderDestroyed } = weighAttack(attacking, defending, kings);
         const takes = (player, damage) => this.isYou(player) ? `you take ${damage}` : `${player.name} takes ${damage}`;
         const whose = (player, card) => `${this.isYou(player) ? 'your' : `${player.name}'s`} ${describeCard(card)}`;
-        if (!defending) return takes(defender, strength);
-        const defense = calculateMonsterStrength(defending);
-        if (strength > defense) return `${whose(defender, defending)} is destroyed, ${takes(defender, strength - defense)}`;
-        if (strength < defense) return `${whose(attacker, attacking)} is destroyed, ${takes(attacker, defense - strength)}`;
+        if (!defending) return takes(defender, damage);
+        if (!attackerDestroyed) return `${whose(defender, defending)} is destroyed, ${takes(defender, damage)}`;
+        if (!defenderDestroyed) return `${whose(attacker, attacking)} is destroyed, ${takes(attacker, damage)}`;
         return `${whose(attacker, attacking)} and ${whose(defender, defending)} are both destroyed`;
     }
 
@@ -2724,8 +2761,8 @@ class UI {
         const kings = context.halved || 0;
         switch (trap.value) {
             case CARD_VALUES.KING: {
-                const now = applyKingHalvings(calculateMonsterStrength(attacking), kings);
-                return `${now} becomes ${applyKingHalvings(calculateMonsterStrength(attacking), kings + 1)}: ${this.attackOutcome(context, kings + 1)}.`;
+                const now = applyKingHalvings(getAttackStrength(attacking), kings);
+                return `${now} becomes ${applyKingHalvings(getAttackStrength(attacking), kings + 1)}: ${this.attackOutcome(context, kings + 1)}.`;
             }
             case CARD_VALUES.JACK:
                 return `Pick another monster for ${describeCard(attacking)} to hit.`;
@@ -2860,13 +2897,16 @@ class UI {
         // Every fusion starts out kept; click one to let it break (or keep it again)
         this.upkeepKeep = new Set(fusionCards().map(c => c.id));
         const several = total > 1;
+        const free = this.game.freeUpkeep(player); // fusions that Binding thread holds
 
         this.startPrompt({
             kind: 'upkeep',
             tone: 'danger',
             pickLabel: c => (c.isFusion ? 'KEEP' : 'PAY'),
             kicker: 'Fusion upkeep',
-            text: several
+            text: free
+                ? `Binding thread holds ${free === 1 ? 'one fusion' : `${free} fusions`} for free. Each other fusion you keep costs one monster card. Click a fusion to keep it or let it break, then pick the cards to pay.`
+                : several
                 ? 'Each fusion you keep costs one monster card from your field or hand. Click a fusion to keep it or let it break, then pick the cards to pay. A broken fusion keeps only its stronger card.'
                 : 'Pick a monster card from your field or hand to keep your fusion. Unpaid, it breaks apart and only its stronger card stays.',
             phoneText: several
@@ -2878,21 +2918,29 @@ class UI {
                 : isMonsterCard(c) && !c.isFusion && (where.zone === 'hand' || (where.zone === 'field' && where.owner === player)),
             onPick: (c) => (c.isFusion ? this.toggleUpkeepFusion(c.id) : this.toggleUpkeepCard(c.id)),
             picked: () => new Set([...this.upkeepKeep, ...this.sacrificeCards.map(c => c.id)]),
-            status: () => `Paid ${this.sacrificeCards.length} / ${this.upkeepKeep.size}`,
+            status: () => `Paid ${this.sacrificeCards.length} / ${this.upkeepOwed()}`,
             actions: () => {
                 const keep = this.upkeepKeep.size;
                 const paid = this.sacrificeCards.length;
+                const owed = this.upkeepOwed();
                 const breaking = total - keep;
                 let label = 'Pay upkeep';
                 if (keep === 0) label = 'Pick a fusion to keep';
-                else if (paid < keep) label = `Pick ${keep - paid} more`;
-                else if (breaking > 0) label = `Pay, break ${breaking}`;
+                else if (paid < owed) label = `Pick ${owed - paid} more`;
+                else if (breaking > 0) label = owed === 0 ? `Break ${breaking}` : `Pay, break ${breaking}`;
                 return [
                     { label: total > 1 ? 'Break all' : 'Break fusion', run: () => this.skipFusionUpkeep() },
-                    { label, primary: true, disabled: keep === 0 || paid !== keep, run: () => this.confirmFusionUpkeep() }
+                    { label, primary: true, disabled: keep === 0 || paid !== owed, run: () => this.confirmFusionUpkeep() }
                 ];
             }
         });
+    }
+
+    /**
+     * How many cards the fusions being kept cost
+     */
+    upkeepOwed() {
+        return Math.max(0, this.upkeepKeep.size - this.game.freeUpkeep(this.game.player));
     }
 
     /**
@@ -2902,7 +2950,7 @@ class UI {
     toggleUpkeepFusion(cardId) {
         if (this.upkeepKeep.has(cardId)) this.upkeepKeep.delete(cardId);
         else this.upkeepKeep.add(cardId);
-        this.sacrificeCards = this.sacrificeCards.slice(0, this.upkeepKeep.size);
+        this.sacrificeCards = this.sacrificeCards.slice(0, this.upkeepOwed());
     }
 
     /**
@@ -2911,7 +2959,7 @@ class UI {
     skipFusionUpkeep() {
         this.endPrompt();
         this.sacrificeCards = [];
-        this.game.handleFusionUpkeep([], false);
+        this.game.handleFusionUpkeep([], false, []); // not even the one that Binding thread would hold
     }
 
     /**
@@ -2924,11 +2972,11 @@ class UI {
             player.monsterSpaces.map(s => s.card).find(c => c && !c.isFusion && c.id === cardId);
         if (!card || !isMonsterCard(card)) return;
 
-        // One card per fusion being kept
+        // One card per fusion being kept, but for the ones held for free
         const existingIndex = this.sacrificeCards.findIndex(c => c.id === cardId);
         if (existingIndex !== -1) {
             this.sacrificeCards.splice(existingIndex, 1);
-        } else if (this.sacrificeCards.length < this.upkeepKeep.size) {
+        } else if (this.sacrificeCards.length < this.upkeepOwed()) {
             this.sacrificeCards.push(card);
         }
     }
@@ -3059,15 +3107,18 @@ class UI {
     /**
      * Count the finished match and show what it brought
      * @param {string} winner - 'player', 'bot' or 'draw'
+     * @param {string|null} furthest - what a run has to say about how far it got
      */
-    showRecap(winner) {
-        const { twoPlayer, godMode, botLevel } = this.game;
+    showRecap(winner, furthest = null) {
+        const { twoPlayer, godMode, botLevel, ownDecks } = this.game;
         const counts = !godMode || twoPlayer;
-        const level = twoPlayer ? null : botLevel;
+        // The record against each level is for the classic match, where both sides have the same cards
+        const level = twoPlayer || ownDecks ? null : botLevel;
         const before = Progress.furthest();
         if (level && counts) Progress.addMatch(level, winner);
         const after = Progress.furthest();
-        Recap.render({ found: this._found, level, counts, furthest: after !== before });
+        const news = after !== before ? `New best: you beat ${BOT_LEVELS[level].label}` : furthest;
+        Recap.render({ found: this._found, level, counts, news });
     }
 
     /**
@@ -3080,8 +3131,14 @@ class UI {
         const resultElement = document.getElementById('game-result');
         const messageElement = document.getElementById('game-over-message');
         const level = BOT_LEVELS[this.game.botLevel].label;
+        const run = this.game.match.run ? Ladder.finish(winner) : null;
+        document.getElementById('new-game').textContent = run ? run.next : 'Rematch';
+        document.getElementById('game-over-setup').textContent = run ? 'Start screen' : 'Change setup';
 
-        if (this.game.twoPlayer && winner !== 'draw') {
+        if (run) {
+            resultElement.textContent = run.title;
+            messageElement.textContent = run.text;
+        } else if (this.game.twoPlayer && winner !== 'draw') {
             const [won, lost] = winner === 'player' ? [this.game.player, this.game.bot] : [this.game.bot, this.game.player];
             Sfx.play('victory');
             resultElement.textContent = `${won.name} wins!`;
@@ -3096,10 +3153,10 @@ class UI {
             resultElement.textContent = 'Defeat';
             messageElement.textContent = this.game.player.health > 0
                 ? `You conceded on ${level}`
-                : `The bot had ${this.game.bot.health} health left on ${level}`;
+                : `${this.game.ownDecks ? this.game.bot.name : 'The bot'} had ${this.game.bot.health} health left on ${level}`;
         }
 
-        this.showRecap(winner);
+        this.showRecap(winner, run && run.furthest);
         pop.hidden = false;
         pop.scrollTop = 0;
     }
@@ -3192,7 +3249,7 @@ class UI {
         const card = from.querySelector('.card');
         const hit = defenderIndex === null ? to : (to && to.querySelector('.card')) || to;
         const attacker = attackerPlayer.monsterSpaces[attackerIndex].card;
-        const weight = attacker ? calculateMonsterStrength(attacker) : undefined;
+        const weight = attacker ? getAttackStrength(attacker) : undefined;
         await lunge.contact;
         Sfx.play('hit', 0, { weight });
         this._attackMotion = Promise.all([lunge.done, Fx.impact(hit, 'danger', defenderIndex === null ? null : { from: card, weight })]);
@@ -3267,7 +3324,7 @@ class UI {
     async showKingHalved(attacker, attackerIndex, card) {
         Sfx.play('halve');
         this.updateBoard();
-        const halved = applyKingHalvings(calculateMonsterStrength(card), Number(card.kingWeakened) || 1);
+        const halved = applyKingHalvings(getAttackStrength(card), Number(card.kingWeakened) || 1);
         const prefix = attacker === this.game.player ? 'player' : 'bot';
         const space = document.getElementById(`${prefix}-monster-${attackerIndex}`);
         Fx.floatText(space, `÷2 → ${halved}`, 'react');

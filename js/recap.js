@@ -8,17 +8,17 @@ const Recap = (() => {
     /**
      * @param {Object} match
      * @param {{pair: string, made: boolean, isNew: boolean}[]} match.found - what it changed in the book
-     * @param {string|null} match.level - the bot's level; null with two people
+     * @param {string|null} match.level - the bot's level; null with two people, and where decks differ
      * @param {boolean} match.counts - false in God mode
-     * @param {boolean} match.furthest - whether this win was the first on the toughest level beaten so far
+     * @param {string|null} match.news - a line on getting further than ever
      */
-    function render({ found, level, counts, furthest }) {
+    function render({ found, level, counts, news }) {
         const { make } = Book;
         const parts = [];
         if (!counts) {
             parts.push(make('p', 'recap-quiet', 'God mode was on, so this match doesn\'t count.'));
         } else {
-            if (furthest) parts.push(make('p', 'recap-furthest', `New furthest fight: you beat ${BOT_LEVELS[level].label}`));
+            if (news) parts.push(make('p', 'recap-furthest', news));
             parts.push(fusions(found));
             if (level) parts.push(tiles(level));
             const near = nearest(found);

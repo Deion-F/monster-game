@@ -16,7 +16,7 @@ function reopen(page) {
 }
 
 /** A match against the bot, with both hands known and nobody else moving */
-function play(page, hand, { start = '#home-play' } = {}) {
+function play(page, hand, { start = '#start-game' } = {}) {
     page.click(start);
     const { game } = page.window;
     game.bot.performTurn = async () => {};

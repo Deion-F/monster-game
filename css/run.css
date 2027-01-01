@@ -1,0 +1,681 @@
+/* A run: trinkets, the screens between fights, and what it adds to the board. Colors come from the theme that is on. */
+
+/* ------------------------------------------------------------------ */
+/* Trinkets and small cards                                            */
+/* ------------------------------------------------------------------ */
+
+.trinket-icon {
+    --disc: #F2E3C6;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--outline);
+    border-radius: 50%;
+    background: var(--disc);
+    color: #1A0A2E;
+}
+
+.trinket-icon svg {
+    display: block;
+    width: 68%;
+    height: 68%;
+}
+
+.trinket-icon[data-theme="fire"] { --disc: #FF7D87; }
+.trinket-icon[data-theme="stone"] { --disc: #FFC94A; }
+.trinket-icon[data-theme="garden"] { --disc: #74D27C; }
+.trinket-icon[data-theme="sea"] { --disc: #83A6FF; }
+.trinket-icon[data-theme="brood"] { --disc: #D69BF5; }
+.trinket-icon[data-theme="giants"] { --disc: #FFA25E; }
+
+.trinket {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+}
+
+.trinket-words {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--text-soft);
+}
+
+.trinket-words strong {
+    font: 700 16px/1.25 var(--font-display);
+    color: var(--text);
+}
+
+.kit-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.kit-card {
+    display: block;
+    width: 44px;
+    text-align: center;
+}
+
+.kit-card img {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 440 / 620;
+    border: 1.5px solid var(--outline);
+    border-radius: 5px;
+    background: var(--surface-sunken);
+}
+
+.kit-card-name {
+    display: block;
+    margin-top: 2px;
+    font: 600 12px/1.2 var(--font-body);
+    color: var(--text);
+    white-space: nowrap;
+}
+
+.kit-body {
+    display: grid;
+    gap: 12px;
+    outline: none;
+}
+
+.kit-body h3,
+.run h3,
+.run h4 {
+    margin: 8px 0 0;
+    font: 700 17px/1.2 var(--font-display);
+}
+
+.kit-note {
+    margin: -8px 0 0;
+    font-size: 13px;
+    color: var(--text-soft);
+}
+
+.traits {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.35;
+}
+
+.traits div {
+    display: grid;
+    grid-template-columns: 52px 1fr;
+    gap: 8px;
+}
+
+.traits dt {
+    font-weight: 700;
+}
+
+.traits dd {
+    margin: 0;
+    color: var(--text-soft);
+}
+
+.trait-strong dt { color: var(--danger); }
+.trait-weak dt { color: var(--success); }
+
+/* ------------------------------------------------------------------ */
+/* On the board                                                        */
+/* ------------------------------------------------------------------ */
+
+.trinket-strip {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+button.trinket-strip {
+    position: relative;
+    align-items: center;
+    max-width: 190px;
+    min-height: 28px;
+    margin: 4px 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: 600 13px var(--font-body);
+    color: var(--text-soft);
+    cursor: pointer;
+}
+
+button.trinket-strip[hidden] {
+    display: none;
+}
+
+/* The finger has more room than the icons take */
+button.trinket-strip::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+}
+
+.trinket-strip .trinket-icon {
+    width: 28px;
+    height: 28px;
+    margin-right: -5px;
+}
+
+.trinket-strip .trinket-icon:last-child {
+    margin-right: 0;
+}
+
+#bot-trinkets::before {
+    content: 'Its cards';
+    order: 1;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+#bot-trinkets:not(:empty)::before {
+    margin-left: 8px;
+}
+
+.player-stats .trinket-strip {
+    justify-content: flex-end;
+}
+
+button.trinket-strip:focus-visible,
+.run-choice:focus-visible,
+.run-pack:focus-visible,
+.drop-card:focus-visible {
+    outline: 2px solid var(--react);
+    outline-offset: 3px;
+}
+
+.card-bonus {
+    position: absolute;
+    right: 4%;
+    top: 3%;
+    z-index: 2;
+    padding: 0 5px;
+    border: 2px solid var(--outline);
+    border-radius: 9px;
+    background: var(--success);
+    color: #1A0A2E;
+    font: 700 14px/1.3 var(--font-display);
+}
+
+/* ------------------------------------------------------------------ */
+/* Between fights                                                      */
+/* ------------------------------------------------------------------ */
+
+.run-dialog {
+    width: 1180px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 32px);
+}
+
+.modal-dialog .run {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+}
+
+.run-top {
+    padding: 18px 28px 12px;
+}
+
+.run-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+}
+
+.modal-dialog .run-head h2 {
+    flex: 1;
+    margin: 0;
+}
+
+.run-note {
+    max-width: 70ch;
+    margin: 6px 0 0;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--text-soft);
+}
+
+/* Lives: what is lost stays visible as an outline */
+.run-lives {
+    display: flex;
+    gap: 3px;
+    font-size: 24px;
+    line-height: 1;
+}
+
+.life { color: var(--danger); }
+
+.life.lost {
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--line-strong);
+}
+
+.run-steps {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.run-steps li {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--line);
+    border-radius: 50%;
+    font: 700 13px var(--font-display);
+    color: var(--text-muted);
+}
+
+.run-steps .done {
+    border-color: var(--you);
+    background: var(--you);
+    color: var(--on-you);
+}
+
+.run-steps .now {
+    border-color: var(--text);
+    color: var(--text);
+}
+
+.run-body {
+    display: grid;
+    gap: 14px;
+    padding: 4px 28px 20px;
+    outline: none;
+}
+
+.run .run-body:focus-visible { outline: none; }
+.run-body p { margin: 0; }
+
+.run-enemies {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.enemy-tabs {
+    display: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.enemy-tab {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 4px;
+    padding: 7px 4px;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    background: none;
+    color: var(--text-soft);
+    font: 600 13px/1.2 var(--font-body);
+    cursor: pointer;
+}
+
+.enemy-tab img {
+    box-sizing: border-box;
+    width: 44px;
+    height: auto;
+    aspect-ratio: 410 / 577;
+    border: 2px solid var(--outline);
+    border-radius: 6px;
+}
+
+.enemy-tab[aria-pressed="true"] {
+    border-color: var(--you);
+    background: var(--surface-raised);
+    color: var(--text);
+}
+
+/* One enemy. The button sits at the bottom of every panel, whatever is above it */
+.enemy {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 12px;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface-raised);
+}
+
+.enemy-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+}
+
+.enemy-face {
+    box-sizing: border-box;
+    width: 68px;
+    height: auto;
+    aspect-ratio: 410 / 577;
+    border: 2px solid var(--outline);
+    border-radius: 9px;
+}
+
+.enemy-words {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+}
+
+.run .enemy h3 {
+    margin: 0;
+    font-size: 22px;
+}
+
+.enemy-theme {
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.enemy-stats {
+    font-size: 14px;
+    color: var(--text-soft);
+}
+
+.enemy-tough {
+    flex: 1 0 100%;
+    padding: 5px 10px;
+    border-radius: 9px;
+    background: var(--danger);
+    color: #1A0A2E;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.enemy-part {
+    display: grid;
+    gap: 9px;
+}
+
+.run .enemy h4 {
+    margin: 0;
+    font-size: 15px;
+}
+
+.enemy .kit-cards { gap: 5px; }
+.enemy .kit-card { width: 34px; }
+.enemy .kit-card-name { font-size: 11px; }
+.enemy .trinket > .trinket-icon { width: 34px; height: 34px; }
+.enemy-words .trinket-strip .trinket-icon { width: 24px; height: 24px; }
+.enemy .trinket-words { font-size: 13px; }
+.enemy .trinket-words strong { font-size: 15px; }
+
+.enemy-win {
+    padding: 10px;
+    border-radius: 12px;
+    background: var(--surface-sunken);
+}
+
+.enemy-packs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Each reward has its own frame, so a pack of cards reads as one thing to win */
+.enemy-win > .trinket,
+.enemy-win .run-cards {
+    padding: 6px 8px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 10px;
+}
+
+.enemy-win .run-cards { flex: 1 0 auto; }
+
+.run-cards {
+    display: grid;
+    gap: 5px;
+}
+
+.run-cards-note {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-soft);
+}
+
+.run-choice .run-cards { justify-items: center; gap: 10px; }
+.run-choice .run-cards-note { order: 1; font-size: 15px; }
+
+/* Always in view, however much of the enemy is still below */
+.enemy > .dialog-button {
+    position: sticky;
+    bottom: 12px;
+    z-index: 1;
+    margin-top: auto;
+    width: 100%;
+    min-height: 52px;
+    font-size: 18px;
+}
+
+/* Things to take, each pressed as a whole */
+.run-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px;
+}
+
+.run-choice {
+    display: grid;
+    align-content: center;
+    min-height: 180px;
+    padding: 18px;
+    border: 3px solid var(--line-strong);
+    border-radius: 18px;
+    background: var(--surface-raised);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+    transition: border-color 0.15s ease, translate 0.15s ease;
+}
+
+.run-choice:hover {
+    border-color: var(--you);
+    translate: 0 -3px;
+}
+
+.run-choice .trinket {
+    flex-direction: column;
+    text-align: center;
+}
+
+.run-choice .trinket-icon {
+    width: 68px;
+    height: 68px;
+}
+
+.run-choice .trinket-words { gap: 4px; font-size: 15px; }
+.run-choice .trinket-words strong { font-size: 19px; }
+
+.run-choice .kit-cards {
+    justify-content: center;
+    gap: 10px;
+}
+
+.run-choice .kit-card { width: 88px; }
+.run-choice .kit-card-name { font-size: 15px; }
+
+.drop-card {
+    position: relative;
+    padding: 4px;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.drop-card .kit-card { width: 74px; }
+.drop-card:disabled { cursor: default; }
+
+.drop-card[aria-pressed="true"] {
+    border-color: var(--danger);
+}
+
+.drop-card[aria-pressed="true"] img { opacity: 0.35; }
+
+.drop-card[aria-pressed="true"]::after {
+    content: 'Leave';
+    position: absolute;
+    inset: 38% 0 auto;
+    font: 700 16px var(--font-display);
+    color: var(--text);
+}
+
+/* What you carry and the way on stay in view while the rest scrolls */
+.run-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    gap: 10px;
+    padding: 12px 28px 16px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+}
+
+.run-foot .dialog-button {
+    flex: none;
+    min-width: 130px;
+}
+
+.run-foot .dialog-button:last-child { margin-left: auto; }
+
+.run-pack {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 4px 16px;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface-raised);
+    color: var(--text);
+    font: 600 15px var(--font-display);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.run-pack .trinket-strip { flex-wrap: nowrap; }
+
+/* With three enemies side by side every line counts, so your deck moves up beside the title */
+@media (min-width: 901px) {
+    .run-dialog[data-step="choose"] .run {
+        display: grid;
+        grid-template-columns: 1fr auto;
+    }
+
+    .run-dialog[data-step="choose"] .run-top { padding: 14px 0 12px 28px; }
+    .run-dialog[data-step="choose"] .run-steps { flex: 1 0 100%; }
+    .run-dialog[data-step="choose"] .run-head h2 { flex: none; }
+    .run-dialog[data-step="choose"] .run-body { grid-area: 2 / 1 / auto / span 2; }
+
+    .run-dialog[data-step="choose"] .run-foot {
+        position: static;
+        grid-area: 1 / 2;
+        align-items: center;
+        padding: 0 28px 0 12px;
+        border: 0;
+    }
+}
+
+@media (max-width: 900px) {
+    .enemy > .dialog-button { bottom: 74px; }
+    .enemy:not(.looking) { display: none; }
+    .enemy-tabs { display: grid; }
+    .run-enemies { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+    .run-dialog {
+        width: calc(100vw - 16px);
+        max-width: none;
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
+    }
+
+    .run-top { padding: 16px 16px 12px; }
+    .run-body { padding: 2px 16px 16px; }
+    .run-foot { padding: 10px 16px 12px; }
+    .modal-dialog .run-head h2 { font-size: 25px; }
+
+    .run-steps {
+        flex: 1 0 100%;
+        justify-content: space-between;
+    }
+
+    .run-choices { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .run-choice { min-height: 104px; padding: 14px; }
+    .run-choice .trinket { flex-direction: row; text-align: left; gap: 14px; }
+    .run-choice .trinket-icon { width: 54px; height: 54px; }
+    .run-choice .kit-card { width: 72px; }
+    .run-foot .dialog-button { min-width: 0; padding-inline: 14px; }
+}
+
+/* Phones and tall narrow windows: the strips sit on the line with the name */
+@media (max-width: 900px) and (min-height: 540px) {
+    button.trinket-strip {
+        flex: none;
+        flex-wrap: nowrap;
+        align-self: center;
+        max-width: none;
+        min-height: 20px;
+        margin: 0;
+    }
+
+    .trinket-strip .trinket-icon {
+        width: 22px;
+        height: 22px;
+        border-width: 1.5px;
+    }
+
+    /* Which fight it is can wait for a wider screen; who it is can't */
+    .trinket-strip:not([hidden]) ~ .crest-sub { display: none; }
+
+    /* The icons say enough once there are some, and the name needs the room */
+    #bot-trinkets:not(:empty)::before { content: none; }
+
+    #bot-trinkets .trinket-icon:not(:last-child) { margin-right: -11px; }
+
+    .run-pack { gap: 8px; padding-inline: 10px; overflow: hidden; }
+    .run-pack .trinket-strip .trinket-icon { width: 24px; height: 24px; margin-right: -15px; }
+    .run-pack .trinket-strip .trinket-icon:last-child { margin-right: 0; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Start screen and practice                                           */
+/* ------------------------------------------------------------------ */
+
+.home-actions .text-button { grid-column: auto; min-height: 40px; }
+.home-actions .home-wide { grid-column: 1 / -1; }
+
+.enemy-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.enemy-options .choice:first-child { grid-column: 1 / -1; }
+.enemy-options .choice span { font-size: 15px; }

@@ -24,6 +24,7 @@ function initializeGame() {
     // The start screen, set up the way it was last time
     renderModeOptions();
     renderLevelOptions();
+    renderEnemyOptions();
     renderNames();
     Home.bind();
     Book.bind();
@@ -52,9 +53,11 @@ function renderModeOptions() {
     options.innerHTML = '';
     const last = Progress.setup.mode;
     const picked = last && !(MATCH_MODES[last].needsTablet && !fitsTablet()) ? last : DEFAULT_MATCH_MODE;
+    // Playing against the bot has a button of its own on the start screen, so here it stays out of sight
     Object.entries(MATCH_MODES).forEach(([key, mode]) => {
         const label = document.createElement('label');
         label.className = 'mode';
+        label.hidden = !mode.twoPlayer;
         const input = document.createElement('input');
         input.type = 'radio';
         input.name = 'match-mode';
@@ -92,6 +95,8 @@ function showModeFields() {
     const { twoPlayer } = MATCH_MODES[chosenMode()];
     document.querySelectorAll('.only-bot').forEach(el => { el.hidden = twoPlayer; });
     document.querySelectorAll('.only-two').forEach(el => { el.hidden = !twoPlayer; });
+    document.querySelectorAll('.only-enemy').forEach(el => { el.hidden = twoPlayer || chosen('practice-enemy', 'classic') === 'classic'; });
+    document.getElementById('setup-title').textContent = twoPlayer ? 'Two players' : 'Practice match';
     document.getElementById('player-name-title').textContent = twoPlayer ? 'First player' : 'Your name';
     document.getElementById('player-name').placeholder = twoPlayer ? 'Player 1' : 'Player';
 }
@@ -147,6 +152,61 @@ function renderLevelOptions() {
 }
 
 /**
+ * Fill a row of choices with one radio button each
+ * @param {string} id - the element they go in
+ * @param {string} name - the name of the radio buttons
+ * @param {Array<[string, string]>} choices - value and label
+ * @param {string} picked
+ */
+function renderChoices(id, name, choices, picked) {
+    document.getElementById(id).replaceChildren(...choices.map(([value, words]) => {
+        const label = document.createElement('label');
+        label.className = 'choice';
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = name;
+        input.value = value;
+        input.checked = value === picked;
+        const text = document.createElement('span');
+        text.textContent = words;
+        label.append(input, text);
+        return label;
+    }));
+}
+
+/** The choice picked in a row of them */
+function chosen(name, otherwise) {
+    const picked = document.querySelector(`input[name="${name}"]:checked`);
+    return picked ? picked.value : otherwise;
+}
+
+/**
+ * Practice: which enemy, how strong its cards are, and which deck you bring. The classic match has one shared deck.
+ */
+function renderEnemyOptions() {
+    const { enemy, tier, deck } = Progress.setup;
+    renderChoices('enemy-options', 'practice-enemy',
+        [['classic', 'Classic'], ...Object.entries(THEMES).map(([key, theme]) => [key, theme.label])], enemy || 'classic');
+    renderChoices('tier-options', 'practice-tier', [['1', 'Weak'], ['2', 'Medium'], ['3', 'Strong']], String(tier || 1));
+    renderDeckOptions(deck);
+    const show = () => {
+        const key = chosen('practice-enemy', 'classic');
+        document.getElementById('enemy-note').textContent = key === 'classic'
+            ? 'The original match: one shared deck with everything in it, no trinkets.'
+            : `${THEMES[key].strength}. Weakness: ${THEMES[key].weakness.charAt(0).toLowerCase()}${THEMES[key].weakness.slice(1)}.`;
+        showModeFields();
+    };
+    document.getElementById('enemy-options').onchange = show;
+    show();
+}
+
+/** Your run's deck is a choice only while there is a run */
+function renderDeckOptions(picked = chosen('practice-deck')) {
+    const choices = [['starter', 'Starter deck'], ['mirror', 'Same as enemy'], ...(Run.now ? [['run', 'Your run\'s']] : [])];
+    renderChoices('deck-options', 'practice-deck', choices, choices.some(([key]) => key === picked) ? picked : 'mirror');
+}
+
+/**
  * The names typed last time
  */
 function renderNames() {
@@ -168,8 +228,8 @@ function chosenLevel() {
  * Set up global event listeners
  */
 function setupEventListeners() {
-    // Play on the start screen, and Start Game behind Change setup
-    ['home-play', 'start-game'].forEach(id => document.getElementById(id).addEventListener('click', startChosenMatch));
+    // Start Game behind Practice match and Two players
+    document.getElementById('start-game').addEventListener('click', startChosenMatch);
 
     // 'How to Play' uses the inline openTutorialFromWelcome handler in index.html
 
@@ -191,7 +251,12 @@ function setupEventListeners() {
     const newGameBtn = document.getElementById('new-game');
     if (newGameBtn) {
         newGameBtn.addEventListener('click', () => {
-            startNewGame(window.game.seats[0].name);
+            if (window.game.match.run) {
+                document.getElementById('game-over-pop').hidden = true;
+                Ladder.open();
+            } else {
+                startNewGame(window.game.seats[0].name);
+            }
         });
     }
 
@@ -240,13 +305,27 @@ function startChosenMatch() {
     const [playerName, secondName] = chosenNames();
     const mode = chosenMode();
     const typed = id => document.getElementById(id).value.trim();
-    Progress.rememberSetup({ name: typed('player-name'), second: typed('second-name'), mode, level: chosenLevel() });
+    Progress.rememberSetup({ name: typed('player-name'), second: typed('second-name'), mode, level: chosenLevel(),
+        enemy: chosen('practice-enemy'), tier: Number(chosen('practice-tier')), deck: chosen('practice-deck') });
 
     window.game.godMode = !MATCH_MODES[mode].twoPlayer && document.getElementById('god-mode').checked;
     document.body.classList.toggle('god-mode', window.game.godMode);
 
     document.getElementById('welcome-dialog').close();
-    startNewGame(playerName, chosenLevel(), { mode, secondName });
+    startNewGame(playerName, chosenLevel(), { mode, secondName, ...(MATCH_MODES[mode].twoPlayer ? {} : practiceEnemy()) });
+}
+
+/**
+ * The enemy picked for practice, as part of a match (see Game.setupMatch); nothing for the classic one
+ */
+function practiceEnemy() {
+    const theme = chosen('practice-enemy', 'classic');
+    if (theme === 'classic') return {};
+    return {
+        theme,
+        note: `${THEMES[theme].label} · ${BOT_LEVELS[chosenLevel()].label}`,
+        sides: Run.practice({ theme, tier: Number(chosen('practice-tier')), deck: chosen('practice-deck') })
+    };
 }
 
 // Global fallback for inline onclick in welcome dialog

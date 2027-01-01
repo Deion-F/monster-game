@@ -141,7 +141,7 @@ class Fx {
             // The picture's own rank is too small to read at this size
             const name = document.createElement('span');
             name.className = 'fx-chip-name';
-            name.textContent = card.isFusion ? card.fusionStrength
+            name.textContent = card.isFusion ? getCardPower(card)
                 : card.value === CARD_VALUES.JOKER ? card.getSuitSymbol() : describeCard(card);
             el.appendChild(name);
         }

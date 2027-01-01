@@ -44,12 +44,10 @@ async function midGame(page) {
 test('a first visit opens in clay, and only finished themes are offered', { skip }, () => {
     const page = openPage();
     assert.equal(page.document.documentElement.dataset.look, 'clay');
-    for (const place of ['theme-options', 'menu-theme-options']) {
-        assert.deepEqual(picker(page, place).map(i => i.value), ['clay', 'paper', 'glass']);
-        assert.equal(picked(page, place), 'clay');
-        assert.deepEqual(page.$$(`#${place} .theme-name`).map(e => e.textContent), ['Clay', 'Cut paper', 'Stained glass']);
-        page.$$(`#${place} img`).forEach(i => assert.ok(fs.existsSync(path.join(root, i.getAttribute('src')))));
-    }
+    assert.deepEqual(picker(page, 'theme-options').map(i => i.value), ['clay', 'paper', 'glass']);
+    assert.equal(picked(page, 'theme-options'), 'clay');
+    assert.deepEqual(page.$$('#theme-options .theme-name').map(e => e.textContent), ['Clay', 'Cut paper', 'Stained glass']);
+    page.$$('#theme-options img').forEach(i => assert.ok(fs.existsSync(path.join(root, i.getAttribute('src')))));
     page.read('LOOKS').paper.ready = false;
     page.read('Theme').render();
     assert.deepEqual(picker(page, 'theme-options').map(i => i.value), ['clay', 'glass']);
@@ -58,10 +56,12 @@ test('a first visit opens in clay, and only finished themes are offered', { skip
 
 test('the theme picked on the start screen shows at once and is remembered', { skip }, async () => {
     const page = openPage();
+    page.click('#home-theme');
+    assert.ok(page.$('#theme-dialog').open);
     await pick(page, 'theme-options', 'glass');
     assert.equal(page.window.localStorage.getItem('look'), 'glass');
     assert.deepEqual([...new Set(shown(page))], ['glass'], 'the monsters over the start screen');
-    assert.equal(picked(page, 'menu-theme-options'), 'glass', 'the menu agrees');
+    assert.equal(picked(page, 'theme-options'), 'glass', 'the picker agrees');
     page.close();
 });
 
@@ -76,7 +76,7 @@ test('the menu changes the theme in the middle of a game, and nothing of the old
     page.click('#theme-btn');
     assert.ok(page.$('#theme-dialog').open);
     for (const name of ['paper', 'glass', 'clay']) {
-        await pick(page, 'menu-theme-options', name);
+        await pick(page, 'theme-options', name);
         assert.deepEqual([...new Set(shown(page))], [name]);
         assert.equal(page.$('#theme-btn').textContent, `Theme: ${look.current.label}`);
         assert.equal(table(page), before.cards, 'the same cards in the same places');
@@ -99,8 +99,8 @@ test('the new theme waits for its pictures, but not for ever, and the last pick 
     await midGame(page);
     const waiting = [];
     page.window.Image = class { set src(address) { waiting.push({ address, image: this }); } };
-    page.click('#menu-theme-options input[value="paper"]');
-    page.click('#menu-theme-options input[value="glass"]');
+    page.click('#theme-options input[value="paper"]');
+    page.click('#theme-options input[value="glass"]');
     assert.equal(page.document.documentElement.dataset.look, 'clay', 'no blank cards while the pictures are on their way');
     assert.ok(waiting.some(w => w.address.includes('looks/glass/cards/back')));
     waiting.forEach(w => w.image.onload && w.image.onload());

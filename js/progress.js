@@ -48,11 +48,15 @@ const Progress = (() => {
             const { played, wins, streak, best } = plain(plain(saved.levels)[level]);
             if (count(played)) record.levels[level] = { played: count(played), wins: count(wins), streak: count(streak), best: count(best) };
         });
-        const { name, second, mode, level } = plain(saved.setup);
+        const { name, second, mode, level, enemy, tier, deck } = plain(saved.setup);
         if (typeof name === 'string') record.setup.name = name.slice(0, 20);
         if (typeof second === 'string') record.setup.second = second.slice(0, 20);
         if (Object.keys(MATCH_MODES).includes(mode)) record.setup.mode = mode;
         if (Object.keys(BOT_LEVELS).includes(level)) record.setup.level = level;
+        // The enemy of a practice match
+        if (enemy === 'classic' || Object.keys(THEMES).includes(enemy)) record.setup.enemy = enemy;
+        if ([1, 2, 3].includes(tier)) record.setup.tier = tier;
+        if (['starter', 'mirror', 'run'].includes(deck)) record.setup.deck = deck;
         return record;
     }
 

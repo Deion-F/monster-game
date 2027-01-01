@@ -86,6 +86,15 @@ class Card {
             cardElement.appendChild(typeElement);
         }
 
+        // What trinkets add to a card in the hand, where its strength isn't written yet
+        const extra = inHand && !this.isFusion && isMonsterCard(this) && this.owner ? Trinkets.bonus(this) : 0;
+        if (extra) {
+            const bonus = document.createElement('div');
+            bonus.className = 'card-bonus';
+            bonus.textContent = `+${extra}`;
+            cardElement.appendChild(bonus);
+        }
+
         // Compute and render strength (fusion or monster). If King weakened, apply halved value
         if (isMonsterCard(this) && !inHand) {
             const displayStrength = applyKingHalvings(this.kingWeakened ? getAttackStrength(this) : calculateMonsterStrength(this), Number(this.kingWeakened) || 0);

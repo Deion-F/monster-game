@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/dialog.css">
     <link rel="stylesheet" href="css/progress.css">
+    <link rel="stylesheet" href="css/run.css">
     <!-- One sheet for each look. Only the one that is on counts (see js/looks.js) -->
     <link rel="stylesheet" href="css/look-clay.css">
     <link rel="stylesheet" href="css/look-paper.css">
@@ -36,24 +37,21 @@
             <p id="home-saved" class="check-note" hidden>This browser doesn't save, so your progress lasts until you close the game.</p>
             <div class="home-actions">
                 <button id="home-play" type="button" autofocus class="dialog-button primary">
-                    <span>Play</span>
+                    <span id="home-play-title">Start a run</span>
                     <span id="home-play-note" class="home-play-note"></span>
                 </button>
-                <button id="home-setup" type="button" class="dialog-button">Change setup</button>
-                <button id="show-tutorial" type="button" class="dialog-button" onclick="openTutorialFromWelcome(event)">How to play</button>
-                <button id="home-resume" type="button" class="text-button" hidden>Back to your match</button>
+                <button id="home-practice" type="button" class="dialog-button">Practice match</button>
+                <button id="home-two" type="button" class="dialog-button">Two players</button>
+                <button id="home-theme" type="button" class="text-button">Theme</button>
+                <button id="show-tutorial" type="button" class="text-button" onclick="openTutorialFromWelcome(event)">How to play</button>
+                <button id="home-resume" type="button" class="text-button home-wide" hidden>Back to your match</button>
             </div>
         </div>
         <!-- How to play the next match -->
         <div id="setup" class="dialog-content" hidden>
-            <h2>Set up a match</h2>
+            <h2 id="setup-title">Practice match</h2>
             <div class="welcome-form">
-                <fieldset class="choice-group">
-                    <legend>Theme</legend>
-                    <!-- One radio button per finished look in LOOKS, added by js/theme.js -->
-                    <div id="theme-options" class="choice-options theme-options"></div>
-                </fieldset>
-                <fieldset class="choice-group">
+                <fieldset class="choice-group only-two">
                     <legend>Play</legend>
                     <!-- One radio button per way to play in MATCH_MODES, added by js/main.js -->
                     <div id="mode-options" class="mode-options"></div>
@@ -75,11 +73,25 @@
                     </div>
                 </div>
                 <fieldset class="choice-group only-bot">
-                    <legend>Bot level</legend>
+                    <legend>Enemy</legend>
+                    <!-- One radio button for each theme in THEMES, added by js/main.js -->
+                    <div id="enemy-options" class="choice-options enemy-options"></div>
+                    <p id="enemy-note" class="check-note" aria-live="polite"></p>
+                </fieldset>
+                <fieldset class="choice-group only-bot">
+                    <legend>How well it plays</legend>
                     <!-- One radio button per level in BOT_LEVELS, added by js/main.js -->
                     <div id="level-options" class="choice-options"></div>
                     <p id="level-note" class="check-note" aria-live="polite"></p>
                     <p id="level-record" class="check-note level-record"></p>
+                </fieldset>
+                <fieldset class="choice-group only-bot only-enemy">
+                    <legend>Strength of its cards</legend>
+                    <div id="tier-options" class="choice-options"></div>
+                </fieldset>
+                <fieldset class="choice-group only-bot only-enemy">
+                    <legend>Your deck</legend>
+                    <div id="deck-options" class="choice-options"></div>
                 </fieldset>
                 <label class="check-group only-bot" for="god-mode">
                     <input type="checkbox" id="god-mode" name="god-mode" />
@@ -113,6 +125,7 @@
                 </div>
                 <div class="crest-label">
                     <span id="bot-name" class="player-name">Bot</span>
+                    <button id="bot-trinkets" type="button" class="trinket-strip" hidden></button>
                     <span id="bot-sub" class="crest-sub"></span>
                     <button id="peek-hand" type="button" class="peek-button only-tabletop"></button>
                 </div>
@@ -204,6 +217,7 @@
                 <div class="crest-group player-stats">
                     <div class="crest-label">
                         <span id="player-name-label" class="player-name">You</span>
+                        <button id="player-trinkets" type="button" class="trinket-strip" hidden></button>
                         <span id="player-sub" class="crest-sub"></span>
                         <span id="player-low" class="low-tag" hidden>Low health</span>
                     </div>
@@ -326,11 +340,33 @@
             </div>
         </dialog>
 
+
+        <!-- What one side brings to a match in a run: trinkets and cards, filled by js/kit.js -->
+        <dialog id="kit-dialog" class="modal-dialog" aria-labelledby="kit-title">
+            <div class="dialog-content">
+                <h2 id="kit-title"></h2>
+                <div id="kit-body" class="kit-body" tabindex="-1" autofocus></div>
+                <div class="dialog-buttons">
+                    <button id="kit-close" type="button" class="dialog-button primary">Close</button>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- A run between its fights: choosing an enemy, taking rewards. Filled by js/ladder.js -->
+        <dialog id="run-dialog" class="modal-dialog run-dialog" aria-labelledby="run-title">
+            <div class="dialog-content run">
+                <header id="run-top" class="run-top"></header>
+                <div id="run-body" class="run-body" tabindex="-1" autofocus></div>
+                <footer id="run-foot" class="run-foot"></footer>
+            </div>
+        </dialog>
+
         <dialog id="theme-dialog" class="modal-dialog" aria-labelledby="theme-title">
             <div class="dialog-content">
                 <h2 id="theme-title">Theme</h2>
                 <fieldset class="choice-group" aria-labelledby="theme-title">
-                    <div id="menu-theme-options" class="choice-options theme-options"></div>
+                    <!-- One radio button per finished look in LOOKS, added by js/theme.js -->
+                    <div id="theme-options" class="choice-options theme-options"></div>
                 </fieldset>
                 <p class="check-note">Changes the cards, board, sounds and motion. Your game goes on as it is.</p>
                 <div class="dialog-buttons">
@@ -398,6 +434,8 @@
     <script src="js/progress.js"></script>
     <script src="js/book.js"></script>
     <script src="js/recap.js"></script>
+    <script src="js/kit.js"></script>
+    <script src="js/ladder.js"></script>
     <script src="js/home.js"></script>
         <script src="js/card.js"></script>
         <script src="js/deck.js"></script>

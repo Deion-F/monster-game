@@ -35,7 +35,7 @@ Enemy health also climbs fight by fight.
 - **Bedrock charm:** Your diamonds have +1 strength.
 - **Stone skin:** Your monsters have +1 strength while they defend.
 - **Thorn collar:** When an attack on your monster fails, the attacker loses 3 more health.
-- **Healing spring:** End a turn without attacking to heal 3.
+- **Healing spring:** End a turn without attacking to heal 2.
 
 ### Fusion heavy
 - **Petal charm:** Your clubs have +1 strength.

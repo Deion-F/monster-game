@@ -17,60 +17,80 @@ const text = (page, selector) => page.$(selector).textContent.replace(/\s+/g, ' 
 const source = image => image.getAttribute('src');
 
 describe('Start screen', { skip }, () => {
-    test('a first visit has nothing to show yet, and plays against Easy', () => {
+    const runs = record => JSON.stringify({ version: 1, run: null, record });
+
+    test('a first visit has nothing to show yet, and starts a run', () => {
         const page = open(null);
         assert.ok(page.$('#welcome-dialog').open);
         assert.equal(page.$('#setup').hidden, true);
-        assert.match(text(page, '#home-player'), /Favorite card.*None yet.*Furthest fight.*None yet.*Easy is the first to beat/);
+        assert.match(text(page, '#home-player'), /Favorite card.*None yet.*Furthest fight.*None yet.*Fights won in one run/);
         assert.equal(text(page, '#home-book-count'), '0 of 576');
-        assert.equal(text(page, '#home-record'), '');
-        assert.equal(text(page, '#home-play-note'), 'Vs Bot on Easy');
+        assert.equal(text(page, '#home-play-title'), 'Start a run');
         page.click('#home-play');
-        assert.equal(page.window.game.botLevel, 'easy');
+        assert.ok(page.$('#run-dialog').open);
+        assert.equal(text(page, '#run-title'), 'Pick your first trinket');
         assert.deepEqual(page.errors, []);
         page.close();
     });
 
-    test('shows the favorite card, furthest fight, record and book, and plays like last time', () => {
-        const page = open();
+    test('shows the favorite card, the furthest fight of a run and the book', () => {
+        const page = openPage({ saved: { progress: JSON.stringify(progress), run: runs({ runs: 4, wins: 0, best: 6 }) } });
         assert.equal(text(page, '#home-greeting'), 'Welcome back, Ash.');
-        assert.match(text(page, '#home-player'), /8 of spades.*Played 14 times.*Medium.*Hard is next/);
+        assert.match(text(page, '#home-player'), /8 of spades.*Played 14 times.*Furthest fight.*6 of 9/);
         assert.equal(source(page.$('#home-player img')), 'assets/looks/clay/cards/spades-8.webp');
-        assert.deepEqual(page.$$('#home-record dd').map(d => d.textContent), ['5', '9', '2']);
         assert.equal(text(page, '#home-book-count'), '8 of 576');
-        page.click('#home-play');
-        assert.equal(page.window.game.botLevel, 'medium');
-        assert.equal(page.window.game.seats[0].name, 'Ash');
         page.close();
     });
 
-    test('Change setup leads to the other ways to play, and what was picked is remembered', () => {
+    test('a practice match starts on Easy, and plays like last time after that', () => {
+        for (const [record, level, name] of [[null, 'easy', 'Player'], [progress, 'medium', 'Ash']]) {
+            const page = open(record);
+            page.click('#home-practice');
+            assert.equal(text(page, '#setup-title'), 'Practice match');
+            page.click('#start-game');
+            const { game } = page.window;
+            assert.deepEqual([game.botLevel, game.seats[0].name, game.twoPlayer, !!game.ownDecks], [level, name, false, false]);
+            assert.deepEqual(page.errors, []);
+            page.close();
+        }
+    });
+
+    test('Two players leads to the other ways to play, and what was picked is remembered', () => {
         let page = open();
-        page.click('#home-setup');
+        page.click('#home-practice');
         assert.equal(page.$('#home').hidden, true);
         assert.match(text(page, '#level-record'), /2 of 5 won/);
         page.click('input[name="bot-level"][value="hard"]');
         assert.equal(text(page, '#level-record'), 'Not played yet');
         page.click('#setup-back');
-        assert.equal(text(page, '#home-play-note'), 'Vs Bot on Hard');
+        page.click('#home-two');
+        assert.equal(text(page, '#setup-title'), 'Two players');
+        assert.deepEqual(page.$$('#mode-options .mode').filter(m => !m.hidden).map(m => m.querySelector('input').value), ['pass', 'tabletop']);
+        page.click('#setup-back');
+        page.click('#home-practice');
+        assert.ok(page.$('input[name="bot-level"][value="hard"]').checked);
         startMatch(page, 'pass', ['Kit', 'Lee']);
         const saved = page.window.localStorage.getItem('progress');
         page.close();
         page = openPage({ saved: { progress: saved } });
-        assert.equal(text(page, '#home-play-note'), 'Pass & Play: Kit and Lee');
+        page.click('#home-two');
+        assert.ok(page.$('input[name="match-mode"][value="pass"]').checked);
+        page.click('#start-game');
+        assert.deepEqual([...page.window.game.seats.map(s => s.name)], ['Kit', 'Lee']);
         page.close();
     });
 
-    test('a tabletop setup falls back to the bot on a phone', () => {
+    test('a tabletop setup falls back to Pass & Play on a phone', () => {
         const page = open({ ...progress, setup: { ...progress.setup, mode: 'tabletop' } }, { width: 390, height: 844, touch: true });
-        assert.equal(text(page, '#home-play-note'), 'Vs Bot on Medium');
+        page.click('#home-two');
+        assert.ok(page.$('input[name="match-mode"][value="pass"]').checked);
         page.close();
     });
 
     test('New game in the middle of a match can go back to it', () => {
         const page = open();
         assert.equal(page.$('#home-resume').hidden, true);
-        page.click('#home-play');
+        page.click('#start-game');
         page.click('#new-game-btn');
         assert.equal(page.$('#home-resume').hidden, false);
         page.click('#home-resume');
@@ -83,7 +103,7 @@ describe('Start screen', { skip }, () => {
 describe('Recap', { skip }, () => {
     /** End a match in which these fusions were made, as [pair, by you] */
     function finish(page, winner, made = []) {
-        page.click('#home-play');
+        page.click('#start-game');
         const { game } = page.window;
         game.bot.performTurn = async () => {};
         const Card = page.read('Card');
@@ -180,7 +200,7 @@ describe('Monster Book', { skip }, () => {
         const page = open();
         page.click('#home-book');
         assert.ok(page.$$('#book-body img').every(i => i.loading === 'lazy' || i.getAttribute('loading') === 'lazy' || i.loading === undefined));
-        page.click('#menu-theme-options input[value="paper"]');
+        page.click('#theme-options input[value="paper"]');
         await page.until(() => page.document.documentElement.dataset.look === 'paper', 'the paper theme');
         assert.ok(page.$$('#book-body img').every(i => source(i).startsWith('assets/looks/paper/')));
         page.click('#book-close');
