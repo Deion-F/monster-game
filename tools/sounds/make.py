@@ -114,7 +114,62 @@ def clay():
     return {k: room(v, .09, .22, 2600) for k, v in s.items()}
 
 
-LOOKS = {'clay': clay}
+def grains(d, rate, lo, hi, shape=lambda u: 1, g=.003):
+    """Crackle: many tiny clicks, the sound of fibres giving way"""
+    n = int(d * SR); y = np.zeros(n + 2000)
+    for _ in range(int(rate * d)):
+        u = R.random(); k = int(u * n); m = max(4, int(g * SR * (.5 + R.random())))
+        y[k:k + m] += R.standard_normal(m) * np.exp(-np.arange(m) / (m / 4)) * shape(u) * (R.random() ** 2 + .15)
+    y = band(y[:n], lo, hi)
+    return y / (np.std(y) + 1e-9)
+
+
+def paper():
+    """Card stock slapped down, sheets sliding, scissors and tears. Dry and crisp, with a low knock under what matters"""
+    s = {}
+    slap = lambda f, g=1: mix(.1, (0, g, nb(.1, 900 * f, 6500, .0006, .009)), (0, .5 * g, nb(.08, 180 * f, 700 * f, .001, .014)))
+    slide = lambda d, a, b, pk: sweep(d, [(0, a), (d, b)], .55) * env(T(d), d * pk, d * .16)
+    # As in clay: a phone's speaker leaves out the low note, so its octave has to carry the knock
+    knock = lambda d, a, b, dec: .8 * th(d, a, b, .02, dec) + .62 * th(d, 2 * a, 2 * b, .02, dec * .8) + .3 * th(d, 3.1 * a, 3 * b, .02, dec * .6)
+    tap = lambda f, g=1, dec=.05: mix(.26, (0, g, th(.26, 1.25 * f, f, .008, dec)), (0, .3 * g, th(.14, 2.9 * f, 2.76 * f, .01, dec * .35)), (0, .34 * g, slap(1.3)))  # a fingertip on a taut paper box
+    tear = lambda d, rate=1700, up=lambda u: .4 + u * .8: grains(d, rate, 800, 8000, up, .0016) * np.minimum(T(d) / .02, 1) * np.minimum((d - T(d)) / .02, 1)
+    snip = lambda g=1: mix(.15, (0, .22 * g, slide(.07, 3200, 6200, .7)), (.06, .9 * g, nb(.05, 2600, 9000, .0004, .005)), (.06, .35 * g, nb(.05, 700, 1600, .0006, .008)))
+
+    for i, p in enumerate(PENT):
+        s[f'draw-{i + 1}'] = mix(.18, (0, .28, slide(.05, 2200 * st(p), 4200 * st(p), .7)), (.02, .75, slap(st(p) * .9)), (.02, .35, th(.1, 330 * st(p), 300 * st(p), .02, .022)))
+    s['select'] = mix(.12, (0, .22, slide(.06, 2600, 4600, .5)), (.035, .6, slap(1.6)))
+    s['place'] = mix(.26, (0, 1, slap(.75, 1.1)), (0, .6, knock(.14, 200, 115, .035)), (.03, .13, slide(.12, 3000, 1800, .1)))
+    # Slid in under the edge of another sheet
+    s['trap-set'] = mix(.34, (0, .4, slide(.16, 1500, 3000, .6)), (.13, .7, slap(.6)), (.13, .4, knock(.12, 160, 105, .03)))
+    # Two sheets folded together: rustle, rustle, and a crease run flat under a thumbnail
+    s['fusion'] = mix(.85, (0, .34, slide(.2, 1600, 3600, .6)), (.15, .4, slide(.24, 2200, 5200, .75)), (.05, .1, grains(.34, 500, 1200, 7000, lambda u: .3 + u)), (.42, 1.15, slap(.7)), (.42, .8, knock(.2, 190, 92, .06)), (.47, .26, sweep(.2, [(0, 1300), (.2, 3800)], .4) * env(T(.2), .05, .06)), (.47, .34, tap(523, 1, .07)), (.62, .3, slap(1.7)))
+    # Joker: a riffle of the whole deck, and a springy pop-up at the end
+    s['joker'] = mix(.95, *[(.5 * (i / 14) ** .8, .22 + .03 * i, slap(.9 + .06 * i)) for i in range(14)], (.52, .9, slap(.7)), (.52, .6, knock(.16, 210, 100, .05)), *[(.54 + .085 * i, .5 * .9 ** i, tap(f, 1, .06)) for i, f in enumerate([392, 523, 659])])
+    s['shuffle'] = mix(.95, *[(.012 + .44 * i / 24, .2 + .2 * np.sin(np.pi * i / 24), slap(.85 + .25 * ((i * 7) % 5) / 5)) for i in range(25)], (.46, .3, slide(.2, 3800, 1700, .2)), (.7, .7, slap(.7)), (.7, .35, knock(.12, 170, 110, .03)))
+    # A paper dart
+    s['attack'] = mix(.34, (0, .36, sweep(.3, [(0, 1100), (.3, 4200)], .45) * np.sin(np.pi * np.linspace(0, 1, int(.3 * SR)) ** .7) ** 1.5), (.02, .05, grains(.26, 260, 1500, 7000, lambda u: u)))
+    s['hit'] = mix(.36, (0, 1.15, slap(.6, 1.3)), (0, 1, knock(.24, 200, 76, .055)), (.02, .1, grains(.2, 600, 900, 7000, lambda u: 1 - u)))
+    s['destroy'] = mix(.75, (0, .34, tear(.4)), (.1, .2, th(.3, 190, 120, .15, .09)), (.4, .26, slide(.28, 2600, 1200, .2)), (.52, .22, slap(.9)), (.61, .14, slap(1.1)))
+    s['damage'] = mix(.42, (0, .18, tear(.13, 2000)), (0, .7, knock(.16, 260, 120, .04)), (.14, .9, slap(.65)), (.14, .8, knock(.2, 200, 88, .05)))
+    # It folds itself open, step by step, and snaps
+    s['trap'] = mix(.75, *[(.06 * i, .22 + .08 * i, slap(1.0 + .22 * i)) for i in range(4)], (.08, .3, slide(.22, 1500, 5200, .9)), (.3, 1.3, slap(.65, 1.2)), (.3, 1, knock(.26, 220, 82, .06)), (.33, .1, grains(.22, 500, 1200, 8000, lambda u: 1 - u)))
+    # Queen: crumpled in a fist
+    s['cancel'] = mix(.62, (0, .8, slap(.7)), (0, .5, knock(.14, 230, 110, .04)), (.03, .36, grains(.4, 420, 700, 5500, lambda u: (1 - u) ** .6 * (.4 + .6 * abs(np.sin(u * 15))), .005)), (.36, .3, slap(.55)))
+    # Jack: bent back and let go, like a card flicked against a thumb
+    s['redirect'] = mix(.55, *[(.02 + .2 * (1 - (1 - i / 9) ** 1.6), .7 * .84 ** i, mix(.06, (0, .6, slap(1.1)), (0, .5, th(.05, 430 + 26 * i, 400 + 26 * i, .01, .014)))) for i in range(9)], (.26, .3, slide(.12, 2200, 4800, .6)), (.36, .9, slap(.8)), (.36, .4, tap(440, 1, .05)))
+    # King: one cut, and two halves fall
+    s['halve'] = mix(.72, (0, 1, snip()), (.2, .8, slap(.8)), (.2, .4, knock(.12, 240, 150, .035)), (.36, .8, slap(.55)), (.36, .6, knock(.16, 150, 84, .05)))
+    # Ace: a stamp
+    s['battle-end'] = mix(.75, (0, 1.1, slap(.55, 1.2)), (0, 1.1, knock(.3, 230, 72, .075)), (.19, 1.2, slap(.45, 1.2)), (.19, 1.2, knock(.4, 165, 62, .11)), (.3, .2, slide(.24, 2600, 1200, .2)))
+    s['turn'] = mix(.5, (0, .26, slide(.14, 2000, 4200, .6)), (.1, .7, tap(330)), (.22, .9, tap(494, 1, .07)))
+    s['phase'] = mix(.2, (0, .8, tap(392, 1, .035)))
+    fan = lambda at, d, a, b: [(at + d * i / 12, .2 + .02 * i, slap(a + (b - a) * i / 12)) for i in range(13)]
+    s['victory'] = mix(1.9, *[(.11 * i, .6 + .05 * i, tap(330 * st(k), 1, .07)) for i, k in enumerate([0, 4, 7, 12, 16])], *fan(.56, .3, .8, 1.6), *[(.9, .62, mix(.7, (0, 1, th(.7, 1.02 * f, f, .01, .2)), (0, .25, th(.5, 2.76 * f, 2.76 * f, .01, .05)))) for f in [330, 415.3, 494, 659]], (.9, 1, slap(.7)), (.9, .7, knock(.3, 200, 82, .09)), (.98, .12, grains(.7, 120, 1800, 8000, lambda u: 1 - u, .004)), (1.16, .4, tap(988)), (1.27, .4, tap(1319)))
+    s['defeat'] = mix(1.9, *[(.2 * i, .8, tap(f, 1, .08)) for i, f in enumerate([440, 370, 294])], (.62, .24, tear(.5, 1100, lambda u: 1.1 - .6 * u)), (.7, .28, th(.7, 250, 150, .3, .2)), (1.2, .34, slide(.3, 2400, 900, .3)), (1.42, .9, slap(.5)), (1.42, .9, knock(.3, 150, 70, .09)))
+    return {k: room(v, .06, .16, 5200) for k, v in s.items()}
+
+
+LOOKS = {'clay': clay, 'paper': paper}
 # How loud each sound is next to the others. Often heard means quieter
 LEVEL = {'draw': .5, 'select': .34, 'place': .66, 'trap-set': .56, 'fusion': .85, 'joker': .8, 'shuffle': .5, 'attack': .4, 'hit': .9,
          'destroy': .72, 'damage': .66, 'trap': .9, 'cancel': .78, 'redirect': .7, 'halve': .74, 'battle-end': .95, 'turn': .5, 'phase': .34,

@@ -1,6 +1,6 @@
 /**
  * The game's looks. A look brings its own cards, sounds and motion, and each is described in one file:
- * js/look-clay.js. This file keeps the list and knows which look is on.
+ * js/look-clay.js, js/look-paper.js. This file keeps the list and knows which look is on.
  *
  * A look:
  * - label:  its name in the menu

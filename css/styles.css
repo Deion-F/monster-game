@@ -2854,6 +2854,12 @@ body:not(.mode-tabletop) .only-tabletop {
     background: none !important;
 }
 
+/* A piece of a card that came apart */
+.fx-piece {
+    position: absolute;
+    inset: 0;
+}
+
 .fx-destroy .card {
     box-shadow: 0 0 0 3px var(--danger), 0 0 24px rgba(255, 93, 108, 0.6);
 }

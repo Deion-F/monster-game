@@ -1,0 +1,250 @@
+/*
+ * The cut paper look: the board, the buttons and the words, cut from the same paper as its cards.
+ * - Everything raised is a flat sheet: a thin light line where its cut edge shows, and a hard shadow to one side.
+ * - Everything empty is a window cut through the sheet, with the sheet's shadow falling into it.
+ * - Corners are cut by hand, so no two on a sheet are quite the same.
+ * - The table is midnight blue card, so that the cards on it stay the brightest thing.
+ *
+ * It only dresses what css/styles.css lays out. :where keeps these rules as weak as the ones they stand on,
+ * so a mark like "can attack" still wins. Nothing here moves or blurs, which would cost a phone.
+ */
+@font-face {
+    font-family: 'Lilita One';
+    src: url('../assets/looks/paper/lilita-one.woff2') format('woff2');
+    font-weight: 300 700;
+    font-display: swap;
+}
+
+:root[data-look="paper"] {
+    --sunflower: #FFBA3A;
+    --sunflower-light: #FFCE6E;
+    --sunflower-shade: #BB7C12;
+    --violet: #C0A2FF;
+    --violet-light: #D2BCFF;
+    --coral-red: #FF7C82;
+    --berry: #B43A5E;
+    --plum: #7E3F8C;
+    --lime: #9BD873;
+    --turquoise: #4FD2CE;
+    --tangerine: #FF9257;
+    --deep-teal: #17655F;
+
+    --ink-900: #090D1E;
+    --ink-800: #121830;
+    --ink-700: #1A213F;
+    --ink-600: #252E54;
+    --ink-500: #333E6B;
+    --ink-400: #4A5789;
+    --ink-300: #8C98C8;
+
+    --text: #FFF6E2;
+    --text-soft: #E6E4EE;
+    --text-muted: #BFC5E2;
+    --backdrop: rgba(7, 10, 24, 0.8);
+    --label-fill: rgba(18, 24, 48, 0.9);
+
+    --card-back: url('../assets/looks/paper/cards/back.webp') 0 0 / 100% 100% no-repeat var(--ink-500);
+
+    --font-display: 'Lilita One', 'Inter', sans-serif;
+
+    /* The light on a cut edge, and the shadow a sheet throws on the one below */
+    --edge: inset 1px 1px 0 rgba(255, 250, 235, 0.34);
+    --cast: 2px 3px 0 rgba(5, 8, 20, 0.6);
+    --window: inset 3px 4px 0 rgba(5, 8, 20, 0.5), 1px 1px 0 rgba(255, 250, 235, 0.14);
+
+    --shadow-card: 2px 3px 0 rgba(5, 8, 20, 0.6);
+    --shadow-back: var(--shadow-card);
+    --shadow-hand: 2px 4px 0 rgba(5, 8, 20, 0.55);
+}
+
+:where(:root[data-look="paper"]) body {
+    background: radial-gradient(110% 75% at 50% 45%, #222B52 0%, var(--ground) 100%) no-repeat var(--ground);
+}
+
+/* The board is a sheet on two others, with the two sides cut out of it */
+:where(:root[data-look="paper"]) .board-panel {
+    background: var(--ink-500);
+    border-color: var(--ink-500);
+    border-radius: 14px 22px 12px 20px;
+    box-shadow: var(--edge), 5px 6px 0 var(--ink-700), 9px 11px 0 var(--ink-900);
+}
+
+:where(:root[data-look="paper"]) .field {
+    border-radius: 12px 7px 14px 8px;
+}
+
+:where(:root[data-look="paper"]) .field::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 4px 5px 0 rgba(5, 8, 20, 0.4);
+}
+
+/* Empty spaces are windows the size of a card */
+:where(:root[data-look="paper"]) .monster-space,
+:where(:root[data-look="paper"]) .trap-space {
+    border: 2px solid transparent;
+    border-radius: calc(var(--card-height) * 0.05);
+    background-color: rgba(9, 13, 30, 0.5);
+    background-clip: border-box;
+}
+
+:where(:root[data-look="paper"]) .monster-space:where(:not(:has(.card))),
+:where(:root[data-look="paper"]) .trap-space:where(:not(:has(.card))) {
+    box-shadow: var(--window);
+}
+
+:where(:root[data-look="paper"]) .pile-slot {
+    border: 0;
+    background: rgba(9, 13, 30, 0.5);
+    box-shadow: var(--window);
+}
+
+:where(:root[data-look="paper"]) .pile-layer {
+    border: 0;
+    background: var(--ink-400);
+    box-shadow: var(--edge), 1px 1px 0 var(--ink-900);
+}
+
+:where(:root[data-look="paper"]) .pile-layer.top {
+    background: var(--card-back);
+    box-shadow: var(--shadow-card);
+}
+
+/* Cards: the picture is the whole card */
+:where(:root[data-look="paper"]) .card.has-art,
+:where(:root[data-look="paper"]) .fx-chip.has-art {
+    background-color: transparent;
+}
+
+:where(:root[data-look="paper"]) .card {
+    border-radius: calc(var(--card-height) * 0.0515);
+}
+
+:where(:root[data-look="paper"]) .monster-strength,
+:where(:root[data-look="paper"]) .fusion-value {
+    box-shadow: 0 0 0 2px var(--card-face), 2px 3px 0 2px rgba(5, 8, 20, 0.6);
+}
+
+:where(:root[data-look="paper"]) .upkeep-badge {
+    box-shadow: var(--edge), 1px 2px 0 rgba(5, 8, 20, 0.6);
+}
+
+/* Everything you can press is a sheet lying loose on the table */
+:where(:root[data-look="paper"]) .action-button,
+:where(:root[data-look="paper"]) .icon-button,
+:where(:root[data-look="paper"]) .dialog-button,
+:where(:root[data-look="paper"]) .prompt-button,
+:where(:root[data-look="paper"]) .peek-button,
+:where(:root[data-look="paper"]) .sheet-choice {
+    border-color: transparent;
+    background-clip: border-box;
+    background-origin: border-box;
+    box-shadow: var(--edge), var(--cast);
+}
+
+:where(:root[data-look="paper"]) .action-button,
+:where(:root[data-look="paper"]) .dialog-button,
+:where(:root[data-look="paper"]) .peek-button { border-radius: 7px 13px 8px 11px; }
+:where(:root[data-look="paper"]) .icon-button { border-radius: 10px 7px 12px 8px; }
+:where(:root[data-look="paper"]) .prompt-button { border-radius: 6px 10px 7px 9px; }
+
+:where(:root[data-look="paper"]) .dialog-button.primary,
+:where(:root[data-look="paper"]) .prompt-button.primary {
+    box-shadow: var(--edge), var(--cast);
+}
+
+:where(:root[data-look="paper"]) .action-button:disabled,
+:where(:root[data-look="paper"]) .icon-button:disabled {
+    background: rgba(9, 13, 30, 0.5);
+    box-shadow: var(--window);
+}
+
+/* Pressed: flat on the table, so its shadow is covered. Only its place changes, so nothing is laid out again */
+:where(:root[data-look="paper"]) .action-button:active:not(:disabled),
+:where(:root[data-look="paper"]) .icon-button:active:not(:disabled),
+:where(:root[data-look="paper"]) .dialog-button:active:not(:disabled),
+:where(:root[data-look="paper"]) .prompt-button:active:not(:disabled) {
+    translate: 2px 2px;
+    scale: 0.985;
+}
+
+/* Trays that hold choices are windows; the one that is picked is a sheet laid in it */
+:where(:root[data-look="paper"]) .phase-steps,
+:where(:root[data-look="paper"]) .choice-options {
+    border-radius: 9px 13px 8px 12px;
+    background: rgba(9, 13, 30, 0.55);
+    box-shadow: var(--window);
+}
+
+:where(:root[data-look="paper"]) .phase-steps li,
+:where(:root[data-look="paper"]) .choice span { border-radius: 6px 9px 7px 8px; }
+
+:where(:root[data-look="paper"]) .phase-steps li[aria-current="step"],
+:where(:root[data-look="paper"]) .choice input:checked + span {
+    box-shadow: var(--edge), 1px 2px 0 rgba(5, 8, 20, 0.6);
+}
+
+:where(:root[data-look="paper"]) .mode-body {
+    border-radius: 9px 13px 8px 12px;
+}
+
+:where(:root[data-look="paper"]) .mode input:checked + .mode-body {
+    box-shadow: var(--edge), var(--cast);
+}
+
+:where(:root[data-look="paper"]) .welcome-monsters img {
+    box-shadow: 3px 4px 0 rgba(5, 8, 20, 0.6);
+}
+
+/* Panels and notices: one sheet on another, a little askew in color */
+:where(:root[data-look="paper"]) .modal-dialog,
+:where(:root[data-look="paper"]) .game-over-pop {
+    border: 3px solid var(--ink-500);
+    outline: 0;
+    border-radius: 14px 22px 12px 20px;
+    box-shadow: 5px 6px 0 var(--ink-700), 9px 11px 0 var(--ink-900);
+}
+
+:where(:root[data-look="paper"]) .fx-banner {
+    border-radius: 9px 14px 8px 13px;
+    background: var(--surface);
+    outline: 0;
+    box-shadow: var(--edge), 3px 4px 0 rgba(5, 8, 20, 0.65);
+}
+
+:where(:root[data-look="paper"]) .prompt-panel,
+:where(:root[data-look="paper"]) .attack-preview,
+:where(:root[data-look="paper"]) .game-menu {
+    border-radius: 9px 14px 8px 13px;
+}
+
+:where(:root[data-look="paper"]) .input-group input[type="text"] {
+    border-color: transparent;
+    border-radius: 7px 10px 6px 9px;
+    background: rgba(9, 13, 30, 0.55);
+    box-shadow: var(--window);
+}
+
+/* Health: a strip of paper laid round a ring */
+:where(:root[data-look="paper"]) .crest-dots { display: none; }
+:where(:root[data-look="paper"]) .crest-fill { stroke-width: 11; stroke-linecap: butt; }
+
+:where(:root[data-look="paper"]) .crest {
+    box-shadow: 3px 4px 0 2px var(--ink-900);
+}
+
+@media (max-width: 900px) and (min-height: 540px) {
+    :where(:root[data-look="paper"]) .field { border-radius: 0; }
+    :where(:root[data-look="paper"]) .crest { box-shadow: none; }
+
+    :where(:root[data-look="paper"]) .crest-group::after {
+        height: 10px;
+        border-radius: 2px;
+        box-shadow: inset 0 1px 0 rgba(255, 250, 235, 0.4), 0 0 0 2px var(--outline);
+    }
+
+    /* The sheet stands on the foot of the screen */
+    :where(:root[data-look="paper"]) .prompt-panel.sheet { border-radius: 14px 20px 0 0; }
+}

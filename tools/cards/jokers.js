@@ -32,7 +32,7 @@ function clay(){const {C,DEFS,P,O,F,G,flat,roll,groove,pit,frame,fang,block}=K;c
  ,frame('#FFC12E')+`<g clip-path="url(#card)">${P('M-130-6H-82V90C-82 104-88 110-100 110H-130Z','#2C1030','M')}<g filter="url(#S)">${J(-99,13,.98,18,'stroke="#FFF6E6" stroke-width="4.4"')}</g></g>`)}
 
 /** Paper: a mask torn out of four sheets, on a folded paper spring, with the dark showing through the tear it grins with */
-function paper(){const H=require('./paper').H,{DEFS,P,G,path,E,hole}=H;const R='#D9304F',B='#3D63DD',GR='#2FA06E',Y='#FFB52B',V='#4A1C78',INK='#1D0B2B',W='#FFF4DF';
+function paper(){const H=require('./paper-back'),{DEFS,P,G,path,E,hole}=H;const R='#D9304F',B='#3D63DD',GR='#2FA06E',Y='#FFB52B',V='#4A1C78',INK='#1D0B2B',W='#FFF4DF';
  const tear=(x0,x1,y,amp,seed,k)=>{const r=rng(seed);return [...Array(k+1)].map((_,i)=>[n(x0+(x1-x0)*i/k),n(y(i/k)+(r()-.5)*amp)])};
  const pts=a=>a.map(p=>p.join(' ')).join('L');
  const curl=(x,y,k,c,t)=>at(x,y,k,P('M0 0C30-6 44 22 26 40C10 54-16 44-14 24C-12 10 8 8 12 20C14 28 4 32 0 26C6 26 6 20 0 20C-6 24-2 36 10 34C26 30 22 8 0 10Z',c,'b'),t);

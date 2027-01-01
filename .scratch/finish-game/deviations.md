@@ -36,3 +36,7 @@ Choices the designs and rules don't settle. Each works now and is easy to change
 | 19 | 576 fusions, not one for every two monsters | Two of the same number can't fuse, so those pairs never show |
 | 19 | `tests/art.test.js` checks picture files instead of drawing code | Same promises: 53 different faces, 576 different fusions, the same one whichever card was picked first |
 | 19 | The letters are Fredoka, kept in the repo with its open licence | Round like the clay. One small file, and nothing to wait for from another site |
+| 20 | The letters are Lilita One, kept in the repo with its open licence | Looks cut with scissors. One small file |
+| 20 | A torn card is two copies of it, each cut to half | Moving copies is free for a phone; tearing one picture is not |
+| 20 | The timing test notes the moment of each card and sound instead of the wait | On a busy computer the waits of two cards could be equal though the cards were not |
+| 20 | A turned trap leaves its turn out of the landing | In Tabletop it would have swung round to face the wrong person |

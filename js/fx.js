@@ -421,6 +421,19 @@ class Fx {
 
         const reduced = Fx.reducedMotion();
         const broken = Look.current.motion.destroy;
+        if (kind === 'destroy' && !reduced && broken.pieces) {
+            // It comes apart: a copy of the card for each piece, cut to its shape once and then only moved
+            broken.pieces.forEach(({ clip, hinge, frames }) => {
+                const piece = document.createElement('div');
+                piece.className = 'fx-piece';
+                piece.style.clipPath = clip;
+                piece.style.transformOrigin = hinge;
+                piece.appendChild(cardEl.cloneNode(true));
+                wrap.appendChild(piece);
+                Fx.play(piece, frames, { duration: broken.ms, fill: 'forwards' });
+            });
+            cardEl.remove();
+        }
         const frames = {
             destroy: reduced ? [{ opacity: 1 }, { opacity: 0 }] : broken.frames,
             leave: [
@@ -441,7 +454,8 @@ class Fx {
         const duration = { destroy: reduced ? 400 : broken.ms, leave: 380, reveal: Fx.REVEAL_MS }[kind];
         if (kind === 'reveal' && !reduced) {
             const land = Look.current.motion.land(1);
-            Fx.play(wrap, land.frames, { duration: land.ms, delay: Fx.SLAM_MS });
+            // `rotate` is what turns it to face its owner on a tabletop, so a landing leaves that alone
+            Fx.play(wrap, land.frames.map(({ rotate, ...frame }) => frame), { duration: land.ms, delay: Fx.SLAM_MS });
         }
         return Fx.play(wrap, frames, { duration, easing: kind === 'leave' ? 'ease-in-out' : 'linear', fill: 'forwards' }).then(() => wrap.remove());
     }

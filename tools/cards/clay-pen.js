@@ -1,6 +1,6 @@
 // Modelling clay: the tools every clay card is made with. x from the card's middle, y from its top; card 250 x 352.
 const kit=require('./kit');const {n,rng,both,at,rank,pip}=kit;
-// The suits mark where back pieces, headgear and eyes begin. A card leaves the marks out; a fusion (clay-fusion.js) reads them from `last`
+// The suits mark where back pieces, headgear and eyes begin. A card leaves the marks out; a fusion (fusion.js) reads them from `last`
 const last={};const card=(defs,inner,over,r)=>{last.pic=inner;return kit.card(defs,inner.replace(/<!--\w+-->/g,''),over,r)};
 const C={w:'#FFF6E6',k:'#2A0E24',mouth:'#5E0A2C',tongue:'#F4607C',bone:'#FFE9CC',horn:'#FFDFB8',y:'#FFC61A'};
 const lump=(id,r,s,sp,sh,wide)=>`<filter id="${id}" x="-30%" y="-30%" width="160%" height="170%" color-interpolation-filters="sRGB">

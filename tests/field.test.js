@@ -121,7 +121,8 @@ test('when the board turns to the other person, their ground is there at once', 
     page.close();
 });
 
-for (const look of ['clay']) test(`${look}: text and role colors can be read on every surface`, () => {
+const looks = fs.readdirSync(path.join(root, 'css')).map(file => /^look-(\w+)\.css$/.exec(file)).filter(Boolean).map(m => m[1]);
+for (const look of looks) test(`${look}: text and role colors can be read on every surface`, () => {
     // A look's own colors stand in front of the shared ones
     const sheets = [`css/look-${look}.css`, 'css/styles.css'].map(file => fs.readFileSync(path.join(root, file), 'utf8'));
     const value = name => {
