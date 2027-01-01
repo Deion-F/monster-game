@@ -44,3 +44,4 @@ Choices the designs and rules don't settle. Each works now and is easy to change
 | 21 | Detailed pictures are saved a little rougher until they are under 40 KB | Leaded glass has far more fine lines than clay |
 | 22 | The theme changes once the new pictures are there, after 2.5 seconds at the latest | Otherwise the cards would go blank for a moment on a slow connection |
 | 22 | In the menu the themes are on a small screen of their own, not in the list | Room for a picture of each, and the menu stays short on a phone |
+| 23 | All ten numbers changed in stained glass, not only the 0 | One number in other letters next to the rest would look like a mistake |

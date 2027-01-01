@@ -123,3 +123,15 @@ test('the sounds of the new theme are fetched when it is picked, and not before'
     assert.ok(!fetched.some(url => url.includes('/glass/')));
     page.close();
 });
+
+test('stained glass writes its numbers in the upright letters of its cards, so a 0 is not a small o', () => {
+    const css = fs.readFileSync(path.join(root, 'css/look-glass.css'), 'utf8');
+    const faces = css.match(/@font-face \{[^}]*\}/g);
+    const numbers = faces.find(face => /unicode-range: U\+0*30-0*39;/i.test(face));
+    assert.ok(numbers, 'no letters set aside for the numbers');
+    const family = numbers.match(/font-family: '([^']+)'/)[1];
+    assert.ok(css.match(/--font-display: ([^;]+);/)[1].startsWith(`'${family}'`), 'the numbers come from other letters first');
+    const file = path.join(root, 'css', numbers.match(/url\('([^']+)'\)/)[1]);
+    assert.ok(fs.statSync(file).size < 20 * 1024);
+    assert.ok(fs.existsSync(file.replace(/\.woff2$/, '-LICENSE.txt')));
+});

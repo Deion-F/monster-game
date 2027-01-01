@@ -15,6 +15,16 @@
     font-display: swap;
 }
 
+/* Only the numbers, in the letters the cards are numbered with: Metamorphous's own 0 is as small as an o */
+@font-face {
+    font-family: 'Germania One';
+    src: url('../assets/looks/glass/germania-one.woff2') format('woff2');
+    font-weight: 300 700;
+    font-display: swap;
+    size-adjust: 110%;
+    unicode-range: U+30-39;
+}
+
 :root[data-look="glass"] {
     --sunflower: #FFC445;
     --sunflower-light: #FFDB82;
@@ -45,7 +55,7 @@
 
     --card-back: url('../assets/looks/glass/cards/back.webp') 0 0 / 100% 100% no-repeat var(--ink-500);
 
-    --font-display: 'Metamorphous', 'Inter', serif;
+    --font-display: 'Germania One', 'Metamorphous', 'Inter', serif;
 
     /* Lead round a pane, and the light caught just inside it */
     --lead: 0 0 0 2px #05060B, 0 0 0 3px rgba(178, 190, 222, 0.3);
