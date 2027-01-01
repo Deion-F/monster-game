@@ -30,3 +30,5 @@ Choices the designs and rules don't settle. Each works now and is easy to change
 | 13 | The ground follows the number printed on the card, so a halved monster keeps its land | A land that shrinks for one battle would be motion for nothing |
 | 13 | The bot is violet instead of the old lilac purple | It has to stay apart from the blue of spades |
 | 17 | Traps are answered before the attacker moves | The strike used to land, then wait for the trap prompt, then do its damage. Damage at contact needs the prompt first |
+| 18 | Sounds are plain WAV files | Older iPhones can't play the old format at all, and a compressed file starts a little late |
+| 18 | On an iPhone with the silent switch on, the game is silent | The sounds now go the way game sounds usually go, and that switch turns those off |

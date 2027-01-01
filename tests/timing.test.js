@@ -101,18 +101,47 @@ test('a trap is answered before the attacker moves, and an Ace stops it in place
     page.close();
 });
 
-test('a sound that is off stays off, also one already on its way', { skip }, async () => {
-    const page = openPage();
-    const Sfx = page.read('Sfx');
-    let started = 0;
-    page.window.HTMLMediaElement.prototype.play = () => { started++; return Promise.resolve(); };
-    Sfx.muted = false;
-    Sfx.play('draw', 200);
-    Sfx.muted = true;
-    await new Promise(resolve => setTimeout(resolve, 20));
-    assert.equal(started, 0);
-    Sfx.muted = false;
-    Sfx.play('draw', 200);
-    await page.until(() => started === 1, 'the sound');
+/** What Fx asks the browser to animate */
+function watchMotion(page) {
+    const asked = [];
+    page.window.Element.prototype.animate = function (frames, options) {
+        asked.push({ el: this, frames, options });
+        return { finished: Promise.resolve(), cancel() {} };
+    };
+    return asked;
+}
+
+test('two monsters meet at the moment their fusion springs out and sounds', { skip }, () => {
+    const page = play();
+    const { read, document } = page;
+    read('startNewGame')('You');
+    const game = page.window.game, Card = read('Card');
+    const nine = new Card('hearts', '9'), four = new Card('clubs', '4');
+    [nine, four].forEach(c => c.flipFaceUp());
+    Object.assign(game, { currentPlayer: game.player, currentPhase: 'Setup', gameOver: false });
+    game.player.monsterSpaces.forEach(s => { s.card = null; });
+    game.player.monsterSpaces[0].card = nine;
+    game.player.hand.push(four);
+    game.ui.updateGameState();
+    const asked = watchMotion(page);
+    page.sounds.length = 0;
+    game.createFusion(nine, four, 0);
+    const meet = read('Fx.MEET_MS');
+    assert.equal(page.sounds.find(s => s.name === 'fusion').wait, meet);
+    const parts = asked.filter(a => a.el.classList.contains('fx-ghost'));
+    assert.equal(parts.length, 2);
+    parts.forEach(p => assert.equal(p.options.duration, meet));
+    const fused = document.querySelector('#player-monster-0 .card');
+    assert.ok(asked.some(a => a.el === fused && a.options.delay === meet), 'it springs out then');
+    page.close();
+});
+
+test('motion only moves, sizes and fades, so a phone never repaints for it', { skip }, async () => {
+    const page = play();
+    const asked = watchMotion(page);
+    await attack(page, '9', '4');
+    const free = ['transform', 'translate', 'scale', 'rotate', 'opacity', 'offset', 'easing', 'strokeDashoffset'];
+    assert.ok(asked.length > 8);
+    asked.flatMap(a => a.frames).forEach(frame => Object.keys(frame).forEach(key => assert.ok(free.includes(key), `${key} repaints`)));
     page.close();
 });

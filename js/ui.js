@@ -23,6 +23,7 @@ class UI {
         this._boardCards = new Map(); // card id -> card, as of the last board render
         this._handIds = new Set(); // card ids in hand as of the last render, to animate new draws
         this._nextDeal = 0; // when the next dealt card may set off
+        this._leftHand = new Map(); // card id -> where it was in the hand, for cards that just left it
         this._lastHealth = null; // health as of the last render, to show damage taken
         this._previewArrow = null; // dashed arrow while previewing an attack
         this._zoomTimer = null; // pending field-card zoom
@@ -383,10 +384,13 @@ class UI {
         const existing = new Map();
         [...handContainer.children].forEach(el => {
             if (handIds.has(el.dataset.cardId)) existing.set(el.dataset.cardId, el);
-            else el.remove();
+            else {
+                this._leftHand.set(el.dataset.cardId, el.getBoundingClientRect());
+                el.remove();
+            }
         });
 
-        const now = performance.now();
+        const now = performance.now(), dealt = [];
         hand.forEach((card, i) => {
             let cardElement = existing.get(card.id);
             if (!cardElement) {
@@ -399,7 +403,7 @@ class UI {
                     // first turn comes in a later update, and still waits for the opening hand
                     const wait = Math.max(0, this._nextDeal - now);
                     this._nextDeal = now + wait + Fx.DEAL_GAP;
-                    Fx.enter(cardElement, 'draw', wait);
+                    dealt.push({ cardElement, wait });
                     Sfx.play('draw', wait + Fx.landsAfter('draw'));
                 }
             }
@@ -417,6 +421,9 @@ class UI {
         });
         this._handIds = handIds;
         this.layoutHand();
+        // They fly from the deck to their own place, so the places have to be known first
+        const deck = dealt.length ? document.getElementById('deck-stack').getBoundingClientRect() : null;
+        dealt.forEach(({ cardElement, wait }) => Fx.enter(cardElement, 'draw', wait, { from: deck }));
         if (this.prompt) this.applyPromptMarks();
     }
 
@@ -620,6 +627,20 @@ class UI {
     }
 
     /**
+     * Where a card that is now on the board came from: its place in the hand, or the other side's hand.
+     * A fusion undone puts a card back that was in nobody's hand
+     * @returns {DOMRect|null}
+     */
+    whereItWas(card, space) {
+        if (!card) return null;
+        const own = this._leftHand.get(card.id);
+        if (own) return own;
+        if (!space.closest('.bot-area')) return null;
+        const last = document.getElementById('bot-hand-fan').lastElementChild;
+        return last ? last.getBoundingClientRect() : null;
+    }
+
+    /**
      * Ask for a card's next exit from the board to use a specific animation
      * @param {string} cardId
      * @param {'destroy'|'reveal'} kind
@@ -641,7 +662,7 @@ class UI {
             return;
         }
 
-        const sounds = new Set(); // one of each per render, however many slots changed
+        const sounds = new Map(); // one of each per render, however many slots changed
         before.forEach((old, spaceId) => {
             const space = document.getElementById(spaceId);
             const el = space.querySelector('.card');
@@ -662,16 +683,29 @@ class UI {
                     ghostEl = view.getElement();
                 }
                 Fx.ghost(ghostEl, old.rect, slotClass, kind, Fx.turned(space));
-                if (kind === 'destroy') sounds.add('destroy');
+                if (kind === 'destroy') sounds.set('destroy', { wait: 0, weight: card ? calculateMonsterStrength(card) : undefined });
             }
             if (el) {
                 const card = now.get(newId);
-                Fx.enter(el, card && card.isFusion ? 'fusion' : 'place');
-                sounds.add(card && card.isFusion ? 'fusion' : slotClass === 'trap-space' ? 'trap-set' : 'place');
+                const weight = card && slotClass === 'monster-space' ? calculateMonsterStrength(card) : undefined;
+                if (card && card.isFusion) {
+                    // The one that was in the slot is pulled out of it, the other comes from the hand
+                    const parts = card.fusionCards.map(part => {
+                        const face = part.clone();
+                        face.flipFaceUp();
+                        return { el: face.getElement(), from: part.id === old.cardId ? null : this.whereItWas(part, space) };
+                    });
+                    Fx.fuse(el, parts.sort((a, b) => (a.from ? 1 : 0) - (b.from ? 1 : 0)), slotClass);
+                    sounds.set('fusion', { wait: Fx.MEET_MS });
+                } else {
+                    Fx.enter(el, 'place', 0, { from: this.whereItWas(card, space), weight });
+                    // A card that is put down sounds as it lands
+                    sounds.set(slotClass === 'trap-space' ? 'trap-set' : 'place', { wait: Fx.landsAfter('place'), weight });
+                }
             }
         });
-        // A card that is put down sounds as it lands
-        sounds.forEach(name => Sfx.play(name, name === 'place' || name === 'trap-set' ? Fx.landsAfter('place') : 0));
+        sounds.forEach(({ wait, weight }, name) => Sfx.play(name, wait, { weight }));
+        this._leftHand.clear();
         this._boardCards = now;
     }
 
@@ -3090,10 +3124,13 @@ class UI {
         Fx.clearArrows();
         Sfx.play('attack');
         const lunge = Fx.lunge(from.querySelector('.card') || from, to);
+        const card = from.querySelector('.card');
         const hit = defenderIndex === null ? to : (to && to.querySelector('.card')) || to;
+        const attacker = attackerPlayer.monsterSpaces[attackerIndex].card;
+        const weight = attacker ? calculateMonsterStrength(attacker) : undefined;
         await lunge.contact;
-        Sfx.play('hit');
-        this._attackMotion = Promise.all([lunge.done, Fx.impact(hit, 'danger')]);
+        Sfx.play('hit', 0, { weight });
+        this._attackMotion = Promise.all([lunge.done, Fx.impact(hit, 'danger', defenderIndex === null ? null : { from: card, weight })]);
     }
 
     /**
@@ -3107,7 +3144,7 @@ class UI {
      * A trap was just sprung: its face flips up on the board (see animateBoardChanges) and a banner names it
      */
     async showTrapActivated(owner, trap) {
-        Sfx.play('trap');
+        Sfx.play('trap', Fx.SLAM_MS);
         Fx.announce({
             text: `${this.isYou(owner) ? 'You spring' : `${owner.name} springs`} ${describeCard(trap)}: ${getTrapName(trap.value)}`,
             tone: 'react',

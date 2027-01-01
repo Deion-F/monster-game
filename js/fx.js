@@ -290,7 +290,7 @@ class Fx {
     }
 
     /**
-     * Attacker winds up, lunges part of the way toward its target, and springs back
+     * Attacker draws back, lunges part of the way toward its target, flattens against it and springs back
      * @returns {{contact: Promise, done: Promise}} contact: it touches the target, done: it is home again
      */
     static lunge(el, targetEl) {
@@ -310,24 +310,44 @@ class Fx {
             if (Fx.turned(el)) { dx = -dx; dy = -dy; } // the card moves in its own upside-down space
         }
         el.classList.add('fx-lifted');
+        const { stretch, flatten } = Look.current.motion;
         // Each leg has its own easing. One easing over the whole move would shift the moment of contact
         const done = Fx.play(el, [
-            { transform: 'translate(0, 0) scale(1)', easing: 'ease-out' },
-            { transform: `translate(${-dx * 0.08}px, ${-dy * 0.08}px) scale(1.03)`, offset: 0.3, easing: 'ease-in' },
-            { transform: `translate(${dx}px, ${dy}px) scale(1.07)`, offset: Fx.CONTACT, easing: 'ease-out' },
-            { transform: 'translate(0, 0) scale(1)' }
+            { translate: '0 0', scale: '1 1', offset: 0, easing: 'ease-out' },
+            { translate: `${-dx * 0.12}px ${-dy * 0.12}px`, scale: '1.04 0.98', offset: 0.34, easing: 'cubic-bezier(.7, 0, 1, .7)' },
+            { translate: `${dx}px ${dy}px`, scale: stretch, offset: Fx.CONTACT, easing: 'ease-out' },
+            { translate: `${dx * 0.97}px ${dy * 0.97}px`, scale: flatten, offset: Fx.CONTACT + 0.08, easing: 'ease-in-out' },
+            { translate: '0 0', scale: '1 1', offset: 1 }
         ], { duration: Fx.LUNGE_MS }).then(() => el.classList.remove('fx-lifted'));
         return { contact: delay(Fx.LUNGE_MS * Fx.CONTACT), done };
     }
 
     /**
      * Shake an element with a colored ring, for hits and damage
+     * @param {HTMLElement} el
+     * @param {string} [tone]
+     * @param {Object} [blow] - a card that is struck gives way instead of shaking
+     * @param {HTMLElement} [blow.from] - what struck it
+     * @param {number} [blow.weight] - the strength behind it
      */
-    static impact(el, tone = 'danger') {
+    static impact(el, tone = 'danger', blow = null) {
         if (!el) return Promise.resolve();
         el.classList.add(`fx-ring-${tone}`);
         const done = () => el.classList.remove(`fx-ring-${tone}`);
         if (Fx.reducedMotion()) return delay(350).then(done);
+        if (blow && blow.from) {
+            // Pushed away from the blow, further the heavier it is, and back
+            const a = Fx.center(blow.from.getBoundingClientRect()), b = Fx.center(el.getBoundingClientRect());
+            const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+            const push = (5 + Fx.heft(blow.weight) * 13) * (Fx.turned(el) ? -1 : 1);
+            const land = Look.current.motion.land(0.5 + Fx.heft(blow.weight) * 0.6);
+            const at = k => `${((b.x - a.x) / len * push * k).toFixed(1)}px ${((b.y - a.y) / len * push * k).toFixed(1)}px`;
+            return Promise.all([
+                Fx.play(el, [{ translate: '0 0' }, { translate: at(1), offset: 0.2 }, { translate: at(-0.25), offset: 0.6 }, { translate: '0 0' }],
+                    { duration: 360, easing: 'ease-out' }),
+                Fx.play(el, land.frames, { duration: land.ms })
+            ]).then(done);
+        }
         return Fx.play(el, [
             { transform: 'translateX(0)' },
             { transform: 'translateX(-6px)' },
@@ -335,6 +355,11 @@ class Fx {
             { transform: 'translateX(-3px)' },
             { transform: 'translateX(0)' }
         ], { duration: 360, easing: 'ease-out' }).then(done);
+    }
+
+    /** How big a strength is, from 0 (a 2) to 1 (14 and up) */
+    static heft(strength = 6) {
+        return Math.min(1, Math.max(0, (strength - 2) / 12));
     }
 
     /**
@@ -395,61 +420,112 @@ class Fx {
         Fx.layer().appendChild(wrap);
 
         const reduced = Fx.reducedMotion();
+        const broken = Look.current.motion.destroy;
         const frames = {
-            destroy: reduced
-                ? [{ opacity: 1 }, { opacity: 0 }]
-                : [
-                    { transform: 'scale(1) rotate(0)', filter: 'brightness(1)', opacity: 1 },
-                    { transform: 'scale(1.06) rotate(-2deg)', filter: 'brightness(1.35)', opacity: 1, offset: 0.18 },
-                    { transform: 'scale(1.02) rotate(2deg)', opacity: 1, offset: 0.32 },
-                    { transform: 'scale(0.5) rotate(18deg) translateY(16px)', filter: 'brightness(0.8)', opacity: 0 }
-                ],
+            destroy: reduced ? [{ opacity: 1 }, { opacity: 0 }] : broken.frames,
             leave: [
                 { opacity: 1, transform: 'scale(1)' },
                 { opacity: 0, transform: reduced ? 'scale(1)' : 'scale(0.9) translateY(8px)' }
             ],
+            // A trap turns over as it rises, and slams down with its face up
             reveal: reduced
                 ? [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
                 : [
-                    { transform: 'perspective(600px) rotateY(90deg)', opacity: 0.5 },
-                    { transform: 'perspective(600px) rotateY(0deg) scale(1.1)', opacity: 1, offset: 0.16 },
-                    { transform: 'perspective(600px) scale(1.1)', opacity: 1, offset: 0.8 },
-                    { transform: 'perspective(600px) translateY(-20px) scale(1)', opacity: 0 }
+                    { transform: 'perspective(600px) rotateY(90deg) scale(1)', opacity: 1, offset: 0, easing: 'ease-out' },
+                    { transform: 'perspective(600px) rotateY(0deg) scale(1.3)', opacity: 1, offset: Fx.SLAM_MS * 0.6 / Fx.REVEAL_MS, easing: 'cubic-bezier(.7, 0, 1, .7)' },
+                    { transform: 'perspective(600px) rotateY(0deg) scale(1.1)', opacity: 1, offset: Fx.SLAM_MS / Fx.REVEAL_MS },
+                    { transform: 'perspective(600px) rotateY(0deg) scale(1.1)', opacity: 1, offset: 0.84 },
+                    { transform: 'perspective(600px) translateY(-20px) scale(1)', opacity: 0, offset: 1 }
                 ]
         }[kind];
-        const duration = { destroy: 750, leave: 380, reveal: 1600 }[kind];
-        return Fx.play(wrap, frames, { duration, easing: 'ease-in-out', fill: 'forwards' }).then(() => wrap.remove());
+        const duration = { destroy: reduced ? 400 : broken.ms, leave: 380, reveal: Fx.REVEAL_MS }[kind];
+        if (kind === 'reveal' && !reduced) {
+            const land = Look.current.motion.land(1);
+            Fx.play(wrap, land.frames, { duration: land.ms, delay: Fx.SLAM_MS });
+        }
+        return Fx.play(wrap, frames, { duration, easing: kind === 'leave' ? 'ease-in-out' : 'linear', fill: 'forwards' }).then(() => wrap.remove());
     }
 
     /**
-     * A card that just arrived somewhere: drops in from slightly above
+     * A card that just arrived somewhere: it flies in from where it was, and lands
      * @param {HTMLElement} el
-     * @param {'place'|'fusion'|'draw'} kind
+     * @param {'place'|'draw'} kind
      * @param {number} [wait] - ms to wait first, for staggering
+     * @param {Object} [how]
+     * @param {DOMRect} [how.from] - where it was: the deck, a hand. Without it the card drops in from just above
+     * @param {number} [how.weight] - its strength: a big monster lands harder
      */
-    static enter(el, kind = 'place', wait = 0) {
+    static enter(el, kind = 'place', wait = 0, { from, weight } = {}) {
         if (!el) return Promise.resolve();
-        if (kind === 'fusion') el.classList.add('fx-ring-fusion');
+        if (Fx.reducedMotion()) {
+            return Fx.play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: Fx.ENTER_MS[kind], delay: wait, fill: 'backwards' });
+        }
         // Uses the individual translate/scale properties so it composes with any
         // transform the card already has (such as its angle in the hand fan)
-        const reduced = Fx.reducedMotion();
-        const from = reduced ? { translate: '0 0', scale: '1' }
-            : kind === 'draw' ? { translate: '0 24px', scale: '0.96' } : { translate: '0 -18px', scale: '1.08' };
-        return Fx.play(el, [
-            { opacity: 0, ...from },
-            { opacity: 1, translate: '0 0', scale: '1' }
-        ], { duration: Fx.ENTER_MS[kind], delay: wait, easing: 'cubic-bezier(.2,.8,.3,1.2)', fill: 'backwards' })
-            .then(() => delay(kind === 'fusion' ? 500 : 0))
-            .then(() => el.classList.remove('fx-ring-fusion'));
+        const motion = Look.current.motion;
+        let start = { translate: '0 -18px', scale: '1.08 1.08', opacity: 0 };
+        const to = el.getBoundingClientRect();
+        if (from && from.width && to.width) {
+            const a = Fx.center(from), b = Fx.center(to), turn = Fx.turned(el) ? -1 : 1;
+            const size = (from.height / to.height).toFixed(3);
+            start = { translate: `${((a.x - b.x) * turn).toFixed(1)}px ${((a.y - b.y) * turn).toFixed(1)}px`, scale: `${size} ${size}`, opacity: 1 };
+        } else if (kind === 'draw') {
+            start = { translate: '0 24px', scale: '0.96 0.96', opacity: 0 };
+        }
+        const flight = Fx.landsAfter(kind);
+        const land = motion.land(kind === 'draw' ? 0.6 : 0.55 + Fx.heft(weight) * 0.55);
+        el.classList.add('fx-lifted');
+        if (wait > 0) Fx.play(el, [{ opacity: 0 }, { opacity: 0 }], { duration: wait }); // not seen before its turn
+        Fx.play(el, land.frames, { duration: land.ms, delay: wait + flight });
+        return Fx.play(el, [{ ...start, easing: motion.fly }, { translate: '0 0', scale: '1 1', opacity: 1 }],
+            { duration: flight, delay: wait, fill: 'backwards' }).then(() => el.classList.remove('fx-lifted'));
+    }
+
+    /**
+     * Two monsters become one: both are pulled to the slot, pressed together, and the new one springs out
+     * @param {HTMLElement} el - the fusion, already in its slot
+     * @param {Array<{el: HTMLElement, from: DOMRect|null}>} parts - the two monsters. One without `from` was in the slot
+     * @param {string} slotClass - so the two keep their slot styling
+     */
+    static fuse(el, parts, slotClass = 'monster-space') {
+        if (!el) return Promise.resolve();
+        el.classList.add('fx-ring-fusion');
+        const settle = () => delay(500).then(() => el.classList.remove('fx-ring-fusion'));
+        if (Fx.reducedMotion()) {
+            return Fx.play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: Fx.MEET_MS, fill: 'backwards' }).then(settle);
+        }
+        const motion = Look.current.motion, slot = el.getBoundingClientRect(), w = slot.width;
+        const turned = Fx.turned(el), home = Fx.center(slot);
+        parts.forEach((part, i) => {
+            const side = i ? 1 : -1;
+            const wrap = document.createElement('div');
+            wrap.className = `fx-ghost ${slotClass}${turned ? ' turned' : ''}`;
+            Object.assign(wrap.style, { left: `${slot.left}px`, top: `${slot.top}px`, width: `${w}px`, height: `${slot.height}px` });
+            wrap.appendChild(part.el);
+            Fx.layer().appendChild(wrap);
+            const a = part.from && part.from.width ? Fx.center(part.from) : home;
+            Fx.play(wrap, [
+                { translate: `${a.x - home.x}px ${a.y - home.y}px`, scale: '1 1', offset: 0, easing: 'ease-out' },
+                { translate: `${side * w * 0.72}px 0px`, scale: '1 1', offset: 0.5, easing: 'cubic-bezier(.6, 0, .9, .6)' },
+                { translate: `${side * w * 0.58}px 0px`, scale: '1.05 0.97', offset: 0.72, easing: 'cubic-bezier(.5, 0, 1, .6)' },
+                { translate: `${side * w * 0.25}px 0px`, scale: motion.press.scale, offset: 1 }
+            ], { duration: Fx.MEET_MS, fill: 'forwards' }).then(() => wrap.remove());
+        });
+        Fx.play(el, [{ opacity: 0 }, { opacity: 0 }], { duration: Fx.MEET_MS });
+        return Fx.play(el, motion.fused.frames, { duration: motion.fused.ms, delay: Fx.MEET_MS }).then(settle);
     }
 }
 
 /**
- * How long after its turn to move a card lands: the entrance overshoots, so it touches down before it ends
+ * How long after it sets off a card lands
  */
-Fx.landsAfter = kind => Math.round(Fx.ENTER_MS[kind] * 0.46);
-Fx.ENTER_MS = { draw: 320, place: 320, fusion: 480 };
-Fx.DEAL_GAP = 130; // between one dealt card and the next
+Fx.landsAfter = kind => Fx.FLIGHT_MS[kind];
+Fx.FLIGHT_MS = { draw: 270, place: 230 };
+Fx.ENTER_MS = { draw: 610, place: 570 }; // with the landing
+Fx.DEAL_GAP = 150; // between one dealt card and the next
+Fx.MEET_MS = 420; // two monsters are pulled together before they are one
+Fx.REVEAL_MS = 1600;
+Fx.SLAM_MS = 300; // how far into that a trap slams down
 Fx.LUNGE_MS = 560;
 Fx.CONTACT = 0.62; // how far into the lunge the attacker touches its target
 
