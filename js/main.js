@@ -193,10 +193,13 @@ function renderEnemyOptions() {
         const key = chosen('practice-enemy', 'classic');
         document.getElementById('enemy-note').textContent = key === 'classic'
             ? 'The original match: one shared deck with everything in it, no trinkets.'
-            : `${THEMES[key].strength}. Weakness: ${THEMES[key].weakness.charAt(0).toLowerCase()}${THEMES[key].weakness.slice(1)}.`;
+            : !document.getElementById('god-mode').checked
+                ? 'A deck and trinkets of its own. What it is good at, and where it is weak, is for you to find out.'
+                : `${THEMES[key].strength}. Weakness: ${THEMES[key].weakness.charAt(0).toLowerCase()}${THEMES[key].weakness.slice(1)}.`;
         showModeFields();
     };
     document.getElementById('enemy-options').onchange = show;
+    document.getElementById('god-mode').onchange = show;
     show();
 }
 

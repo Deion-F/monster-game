@@ -195,11 +195,11 @@ const Run = (() => {
         const option = run.options[run.picked];
         if (winner === 'player') {
             run.beaten.push(option.enemy);
-            record.best = Math.max(record.best, run.fight + 1);
+            if (!run.helped) record.best = Math.max(record.best, run.fight + 1);
             run.picks = RUN_SETTINGS.PICKS + (option.tough ? 1 : 0);
             run.stage = 'reward';
             if (run.fight === LADDER.length - 1) {
-                record.wins++;
+                if (!run.helped) record.wins++;
                 run.stage = 'won';
             }
         } else {
@@ -236,6 +236,17 @@ const Run = (() => {
     });
 
     const end = () => { change(saved => { saved.run = null; }); };
+
+    /**
+     * God mode tells what enemies are good and bad at, and lets you look at their hidden cards. A run that had it on
+     * once (helped) never counts in the record, also after it is turned off again.
+     */
+    const setGod = on => step(['starter', 'choose', 'fight', 'reward', 'drop'], (run, record) => {
+        run.god = on;
+        if (!on || run.helped) return;
+        run.helped = true;
+        record.runs = Math.max(0, record.runs - 1);
+    });
 
     // ------------------------------------------------------------------
     // Setting up the match (see Game.setupMatch)
@@ -280,7 +291,7 @@ const Run = (() => {
     }
 
     return {
-        start, pickStarter, fight, finish, takeReward, drops, drop, end, match, practice, healthOf,
+        start, pickStarter, fight, finish, takeReward, drops, drop, end, setGod, match, practice, healthOf,
         get now() { return read().run; },
         get record() { return read().record; },
         get keeps() { read(); return keeps; }

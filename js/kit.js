@@ -116,7 +116,7 @@ const Kit = (() => {
         document.getElementById('kit-title').textContent = mine ? 'Your trinkets' : player.name;
         const parts = [];
         const { theme } = mine ? {} : game.match;
-        if (theme) parts.push(traits(theme));
+        if (theme && game.godMode) parts.push(traits(theme)); // otherwise the player finds out by playing
         if (player.trinkets.length) {
             if (!mine) parts.push(el('h3', player.trinkets.length === 1 ? 'Trinket' : 'Trinkets'));
             parts.push(...player.trinkets.map(id => full(id)));
@@ -135,7 +135,7 @@ const Kit = (() => {
         dialog.scrollTop = 0;
     }
 
-    /** What an enemy is good at and where it is weak */
+    /** What an enemy is good at and where it is weak: only for God mode */
     function traits(theme) {
         const { strength, weakness } = THEMES[theme];
         const list = el('dl', '', 'traits');

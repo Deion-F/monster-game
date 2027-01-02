@@ -16,7 +16,8 @@ Monster Card Battle is a 2-player strategic card game where each player tries to
 - Responsive design for both desktop and mobile play
 - The board fills the screen: each player's hand fans out from a corner, with large health crests in the opposite corners
 - Three themes, clay, cut paper and stained glass, each with its own cards, board, sounds and motion. Pick one on the start screen or in the menu, also in the middle of a game
-- Runs, the main way to play: nine fights with a deck of your own that starts small and weak. Before each fight you pick one of three enemies (18 in six themes, each with a strength and a weakness), seeing its cards, its trinkets and its rewards. Win cards and trinkets (26 small buffs that are always on and add up to a build). Three losses end the run; it is saved between fights
+- Runs, the main way to play: nine fights with a deck of your own that starts small and weak. Before each fight you pick one of three enemies (18 in six themes, each with a strength and a weakness to discover), seeing its cards, its trinkets and its rewards. Win cards and trinkets (26 small buffs that are always on and add up to a build). Three losses end the run; it is saved between fights
+- God mode, in a run or a practice match: tells what an enemy is good and bad at and lets you look at the bot's hand and set traps. Nothing played with it counts
 - Practice match: the classic match with one shared deck against any bot level, or any kind of enemy at any strength with a deck of your choice
 - Start screen with the player's progress: favorite card (the monster they play most), furthest fight of a run, wins, matches, best streak and the Monster Book
 - Monster Book: all 576 fusions, a page for each monster that can lead one. Fusions you made have a gold edge, ones the bot made are seen, the rest are dark

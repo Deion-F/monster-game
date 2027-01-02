@@ -19,7 +19,7 @@ class TutorialManager {
                 content: `
                     <p>A run is nine fights, each harder than the last. You start with a small, weak deck and one trinket, and build from there.</p>
                     <ul>
-                        <li>Before each fight, pick one of three enemies. You see its cards, its trinkets, what it is good and bad at, and what you can win</li>
+                        <li>Before each fight, pick one of three enemies. You see its cards, its trinkets and what you can win. What it is good at, and where it is weak, is for you to find out</li>
                         <li>Win and take two of its three rewards, or all three from a Tough enemy. Then leave up to two weak cards behind</li>
                         <li>Trinkets always work, and they add up: look for ones that help each other</li>
                         <li>You and your enemy each draw from your own deck. Your health is full at the start of every fight</li>

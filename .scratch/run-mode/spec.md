@@ -3,7 +3,7 @@
 Main goal: cool, interesting combos, and enemies with a clear strength and weakness.
 
 ## The run
-- 9 fights. Each round you pick one of three enemies. You see its cards, its trinkets, what it is good and bad at, and its three possible rewards.
+- 9 fights. Each round you pick one of three enemies. You see its cards, its trinkets and its three possible rewards. Its strength and weakness are for the player to discover (Deion, Jan 1); only God mode tells them, and a run that had God mode on once doesn't count.
 - Win and you take two of those three rewards: packs of cards or trinkets. Then you may leave up to two cards behind, so the deck stays sharp.
 - From fight 3, one of the three enemies is marked Tough: one step stronger, and you take all three rewards.
 - You have 3 lives for the run. A loss costs one and you choose again. Health is full at the start of every fight.

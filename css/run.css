@@ -679,3 +679,22 @@ button.trinket-strip:focus-visible,
 
 .enemy-options .choice:first-child { grid-column: 1 / -1; }
 .enemy-options .choice span { font-size: 15px; }
+
+/* God mode is on for this run */
+.run-god {
+    padding: 2px 10px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    opacity: 0.85;
+}
+
+.god-body {
+    display: grid;
+    gap: 12px;
+    max-width: 64ch;
+}
+
+.god-body p {
+    margin: 0;
+}

@@ -30,7 +30,7 @@ function fight(page, winner, index = 0) {
 }
 
 describe('A run on the screen', { skip }, () => {
-    test('shows three trinkets, then three enemies with their cards, strength, weakness and rewards', () => {
+    test('shows three trinkets, then three enemies with their cards and rewards, but not what they are good and bad at', () => {
         const page = openPage();
         page.click('#home-play');
         assert.equal(page.$$('.run-choice').length, 3);
@@ -41,9 +41,8 @@ describe('A run on the screen', { skip }, () => {
         const ENEMIES = page.read('ENEMIES'), THEMES = page.read('THEMES'), TRINKETS = page.read('TRINKETS');
         run(page).options.forEach((option, i) => {
             const enemy = ENEMIES[option.enemy], words = panels[i].textContent;
-            for (const part of [enemy.name, THEMES[enemy.theme].label, THEMES[enemy.theme].strength, THEMES[enemy.theme].weakness]) {
-                assert.ok(words.includes(part), part);
-            }
+            for (const part of [enemy.name, THEMES[enemy.theme].label]) assert.ok(words.includes(part), part);
+            for (const secret of [THEMES[enemy.theme].strength, THEMES[enemy.theme].weakness]) assert.ok(!words.includes(secret), secret);
             const shown = [...panels[i].querySelectorAll('.enemy-part')[0].querySelectorAll('.kit-card-name')]
                 .reduce((sum, name) => sum + Number((name.textContent.match(/×(\d+)/) || [0, 1])[1]), 0);
             assert.equal(shown, page.read('readCards')(enemy.deck).length, 'every card of its deck');
@@ -51,6 +50,59 @@ describe('A run on the screen', { skip }, () => {
             assert.equal(panels[i].querySelectorAll('.enemy-win .run-cards, .enemy-win .trinket').length, option.rewards.length);
         });
         assert.deepEqual(page.errors, []);
+        page.close();
+    });
+
+    test('strengths and weaknesses show only in God mode, and such a run no longer counts', () => {
+        const page = start();
+        const THEMES = page.read('THEMES'), ENEMIES = page.read('ENEMIES');
+        const secrets = Object.values(THEMES).flatMap(t => [t.strength, t.weakness]);
+        const told = () => secrets.filter(s => page.window.document.body.textContent.includes(s)).length;
+        const winWith = index => {
+            page.$$('.enemy .dialog-button')[index].click();
+            page.click('#bot-trinkets');
+            const seen = told();
+            page.click('#kit-close');
+            page.window.game.endGame('player');
+            page.click('#new-game');
+            press(page, 'Take nothing');
+            press(page, 'Keep them all');
+            return seen;
+        };
+        assert.equal(told(), 0);
+        assert.equal(winWith(0), 0, 'not in the match either');
+        assert.equal(page.read('Run').record.best, 1);
+
+        press(page, 'God mode');
+        assert.match(text(page, '#run-body'), /doesn't count/);
+        press(page, 'Turn on');
+        assert.equal(page.read('Run').record.runs, 0);
+        assert.equal(told(), new Set(run(page).options.map(o => ENEMIES[o.enemy].theme)).size * 2);
+        assert.ok(winWith(1) > 0);
+        assert.equal(page.window.game.godMode, true);
+        assert.equal(page.read('Run').record.best, 1, 'the second win is not a new best');
+
+        press(page, 'God mode');
+        press(page, 'Turn off');
+        assert.equal(page.$$('#run-dialog .traits').length, 0);
+        winWith(0);
+        assert.equal(page.window.game.godMode, false);
+        assert.equal(page.read('Run').record.best, 1, 'turning it off does not make the run count again');
+        assert.deepEqual(page.errors, []);
+        page.close();
+    });
+
+    test('practice tells what an enemy is good and bad at only with God mode', () => {
+        const page = openPage();
+        const { strength } = page.read('THEMES').sea;
+        const told = () => page.window.document.body.textContent.includes(strength);
+        page.click('#home-practice');
+        page.click('input[name="practice-enemy"][value="sea"]');
+        assert.ok(!told());
+        page.click('#god-mode');
+        assert.ok(told());
+        page.click('#god-mode');
+        assert.ok(!told());
         page.close();
     });
 

@@ -11,3 +11,4 @@
 | 35 | Two of three rewards after a win, not one; all three from a Tough enemy | With one, a run ended before a build came together: 17% of careful runs won, and sticking to a theme was no better than picking at random |
 | 35 | From turn 31 each turn costs its player health | Two late decks could stall each other for 160 turns |
 | 35 | Small but fierce and Pack call give 2, Heavy tread 4, Marrow bone two cards | Swarm and big monster decks lost to everything |
+| 36 | A run that had God mode on once no longer counts, also after turning it off | Otherwise a look at every fight would still give a record |

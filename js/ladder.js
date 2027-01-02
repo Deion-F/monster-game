@@ -62,7 +62,7 @@ const Ladder = (() => {
         lives.setAttribute('role', 'img');
         lives.setAttribute('aria-label', plural(run.lives, run.lives === 1 ? 'life' : 'live'));
         for (let i = 0; i < RUN_SETTINGS.LIVES; i++) lives.appendChild(make('span', i < run.lives ? 'life' : 'life lost', '♥'));
-        head.append(heading, lives, steps);
+        head.append(heading, ...(run.god ? [make('span', 'run-god', 'God mode')] : []), lives, steps);
         const parts = [head];
         if (note) parts.push(make('p', 'run-note', note));
         $('run-top').replaceChildren(...parts);
@@ -100,7 +100,7 @@ const Ladder = (() => {
             list.appendChild(el);
         });
         $('run-body').replaceChildren(list);
-        foot(pack(run), home());
+        foot(pack(run), godButton(), home());
     }
 
     /** One thing to take, pressed as a whole */
@@ -127,7 +127,7 @@ const Ladder = (() => {
         const list = make('div', 'run-enemies');
         run.options.forEach((option, i) => list.appendChild(enemyPanel(run, option, i)));
         $('run-body').replaceChildren(enemyTabs(run), list);
-        foot(pack(run), home());
+        foot(pack(run), godButton(), home());
     }
 
     /** A phone has room for one enemy at a time: three small faces switch between them. Wide screens show all three. */
@@ -171,7 +171,7 @@ const Ladder = (() => {
         }
         head.append(face, words);
         if (option.tough) head.append(make('span', 'enemy-tough', 'Tough: take all three'));
-        panel.append(head, Kit.traits(enemy.theme));
+        panel.append(head, ...(run.god ? [Kit.traits(enemy.theme)] : []));
 
         const cards = make('div', 'enemy-part');
         cards.append(make('h4', '', `Its deck · ${readCards(enemy.deck).length}`), Kit.cards(readCards(enemy.deck)));
@@ -246,6 +246,7 @@ const Ladder = (() => {
         top(run, won ? 'You beat the ladder!' : 'The run is over',
             won ? `All ${LADDER.length} enemies, with ${plural(run.lives, run.lives === 1 ? 'life' : 'live')} left.`
                 : `You won ${beaten} of ${LADDER.length} fights.${beaten && beaten >= Run.record.best ? ' That is your furthest yet.' : ''}`);
+        if (run.helped) $('run-top').append(make('p', 'run-note', 'God mode was on, so this run doesn\'t count.'));
         const record = Run.record;
         const parts = [Recap.figures([[`${record.best}/${LADDER.length}`, 'furthest'], [record.wins, record.wins === 1 ? 'run won' : 'runs won'], [record.runs, record.runs === 1 ? 'run' : 'runs']], 'Your runs')];
         parts.push(...carried(run));
@@ -277,17 +278,39 @@ const Ladder = (() => {
         foot(button('Back', () => { view = null; confirming = false; next(); }, 'primary'));
     }
 
+    const godButton = () => button('God mode', () => { view = 'god'; next(); });
+
+    /** Turn God mode on or off for this run, with what that means for it */
+    function renderGod(run) {
+        top(run, `God mode is ${run.god ? 'on' : 'off'}`);
+        const body = make('div', 'god-body');
+        body.append(
+            make('p', '', 'Normally you find out by playing what an enemy is good at and where it is weak. God mode tells you. On a computer it also shows its hand and set traps when you hover over them.'),
+            make('p', '', run.helped
+                ? 'This run has had God mode on, so it no longer counts for your furthest fight or your runs won.'
+                : 'A run that has God mode on even once doesn\'t count for your furthest fight or your runs won.'),
+            make('p', '', 'Fusions made while it is on don\'t go into the Monster Book.'));
+        $('run-body').replaceChildren(body);
+        const back = () => { view = null; next(); };
+        foot(button('Back', back), button(run.god ? 'Turn off' : 'Turn on', () => { Run.setGod(!run.god); back(); }, 'primary'));
+    }
+
     function render() {
         const run = Run.now;
         if (!run) return;
         $('run-dialog').dataset.step = view || run.stage;
         if (view === 'kit') return void renderKit(run);
+        if (view === 'god') return void renderGod(run);
         const draw = { starter: renderStarter, choose: renderChoose, fight: renderChoose, reward: renderReward, drop: renderDrop, won: renderEnd, over: renderEnd };
         draw[run.stage](run);
     }
 
     const toHome = () => { close(); Home.open(); };
-    const home = () => button('Start screen', toHome);
+    const home = () => {
+        const el = button('Home', toHome);
+        el.setAttribute('aria-label', 'Start screen');
+        return el;
+    };
 
     // ------------------------------------------------------------------
     // The fight itself
@@ -299,8 +322,8 @@ const Ladder = (() => {
         const { level, sides } = Run.match();
         const { theme } = ENEMIES[run.options[run.picked].enemy];
         close();
-        window.game.godMode = false;
-        document.body.classList.remove('god-mode');
+        window.game.godMode = !!run.god;
+        document.body.classList.toggle('god-mode', window.game.godMode);
         startNewGame(Progress.setup.name || 'Player', level, {
             mode: 'bot', sides, run: true, theme, note: `Fight ${run.fight + 1} · ${THEMES[theme].label}`
         });
